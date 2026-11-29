@@ -1,6 +1,7 @@
 import { useLayoutEffect } from "react";
 import { useShell } from "./AppShell";
 import { cn } from "@/lib/utils";
+import { AccessGlobe } from "./AccessGlobe";
 
 interface MainLayoutProps {
   children: React.ReactNode;
@@ -72,8 +73,9 @@ export function MainLayout({
         )}
       >
         {mobileHeader && (
-          <div className="sm:hidden" style={{ padding: "12px 16px" }}>
-            {mobileHeader}
+          <div className="sm:hidden flex items-center gap-3" style={{ padding: "12px 16px" }}>
+            <div className="min-w-0 flex-1">{mobileHeader}</div>
+            <AccessGlobe />
           </div>
         )}
         <div
@@ -89,7 +91,11 @@ export function MainLayout({
             <h1 className={titleClassName}>{title}</h1>
             {subtitle && <span className={subtitleClass}>{subtitle}</span>}
           </div>
-          {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+          {/* Globo do verificador sempre por último, no canto direito. */}
+          <div className="flex items-center gap-2 shrink-0">
+            {actions}
+            <AccessGlobe />
+          </div>
         </div>
       </header>
 
