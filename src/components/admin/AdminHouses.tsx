@@ -15,6 +15,7 @@ import { REGULATION_OPTIONS, SITE_HINT, type AdminHouse, type HouseRegulation } 
 import { Segmented } from "@/components/ui/segmented";
 import { cn } from "@/lib/utils";
 import { HouseLogoPicker } from "@/components/admin/HouseLogoPicker";
+import { HouseFlagToggles, type HouseFlags } from "@/components/admin/HouseFlagToggles";
 
 const GRID = "sm:grid sm:items-center sm:gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_90px_64px]";
 
@@ -24,6 +25,8 @@ const PAGE = 10;
 const FILTERS = [
   { id: "offshore", label: "Offshore", test: (h: AdminHouse) => h.regulation === "offshore" },
   { id: "federal", label: "Federal", test: (h: AdminHouse) => h.regulation === "federal" },
+  { id: "vpn", label: "Pede VPN", test: (h: AdminHouse) => h.requiresVpn },
+  { id: "crypto", label: "Cripto", test: (h: AdminHouse) => h.acceptsCrypto },
   { id: "noAlias", label: "Sem apelido", test: (h: AdminHouse) => h.aliases.length === 0 },
   { id: "alias", label: "Com apelido", test: (h: AdminHouse) => h.aliases.length > 0 },
   { id: "noSite", label: "Sem site", test: (h: AdminHouse) => h.isActive && !h.websiteUrl },
@@ -49,6 +52,8 @@ function HouseRow({ house }: { house: AdminHouse }) {
     setSite,
     regulation,
     setRegulation,
+    flags,
+    setFlags,
     adding,
     setAdding,
     newAlias,
@@ -81,6 +86,7 @@ function HouseRow({ house }: { house: AdminHouse }) {
             className="flex-1"
           />
         </div>
+        <HouseFlagToggles value={flags} onChange={setFlags} className="sm:col-start-1 sm:col-span-2" />
         <div className="flex gap-2 sm:col-span-2 sm:justify-end">
           <Button size="sm" loading={pending} onClick={saveEdit}>
             {pending ? "Salvando…" : "Salvar"}
@@ -118,6 +124,22 @@ function HouseRow({ house }: { house: AdminHouse }) {
         {house.regulation === "offshore" && (
           <span className="text-[10px] font-medium tracking-wider px-1.5 py-0.5 rounded bg-accent/15 text-accent-text">
             OFFSHORE
+          </span>
+        )}
+        {house.requiresVpn && (
+          <span
+            className="text-[10px] font-medium tracking-wider px-1.5 py-0.5 rounded bg-warning/15 text-warning"
+            title="Site bloqueado no Brasil: só abre com VPN"
+          >
+            VPN
+          </span>
+        )}
+        {house.acceptsCrypto && (
+          <span
+            className="text-[10px] font-medium tracking-wider px-1.5 py-0.5 rounded bg-foreground/[0.07] opacity-70"
+            title="Aceita depósito e saque em cripto"
+          >
+            CRIPTO
           </span>
         )}
         {!house.isActive && (
@@ -192,13 +214,14 @@ function NewHouseForm({ onDone }: { onDone: () => void }) {
   const [site, setSite] = useState("");
   // Nova casa nasce offshore: depois da MP as federais estão fora do ar.
   const [regulation, setRegulation] = useState<HouseRegulation>("offshore");
+  const [flags, setFlags] = useState<HouseFlags>({ requiresVpn: false, acceptsCrypto: false });
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
     create.mutate(
-      { name: name.trim(), aliases: splitAliases(aliases), websiteUrl: site.trim() || null, regulation },
+      { name: name.trim(), aliases: splitAliases(aliases), websiteUrl: site.trim() || null, regulation, ...flags },
       {
         onSuccess: (house) => {
           actionToast.success({ title: `${house.name} cadastrada` });
@@ -231,6 +254,7 @@ function NewHouseForm({ onDone }: { onDone: () => void }) {
           className="flex-1"
         />
       </div>
+      <HouseFlagToggles value={flags} onChange={setFlags} className="sm:col-start-1 sm:col-span-2" />
       <div className="flex gap-2 sm:col-span-2 sm:justify-end">
         <Button type="submit" size="sm" disabled={!name.trim()} loading={create.isPending}>
           {create.isPending ? "Cadastrando…" : "Cadastrar"}
@@ -278,6 +302,8 @@ export function AdminHouses() {
           <span className="font-medium text-foreground">SUPERBET</span>.
           <br />
           Site: casa federal só aceita .bet.br (ou liminar, como Zeroum); offshore aceita o domínio de fora — vira o botão de abrir a casa.
+          <br />
+          “Precisa de VPN” liga o verificador: quem abre o site com a conexão saindo pelo Brasil é avisado antes.
           <br />
           Cadastro global: vale para todos os usuários.
         </>

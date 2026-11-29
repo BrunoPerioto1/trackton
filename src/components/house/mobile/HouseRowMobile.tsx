@@ -7,6 +7,8 @@ import { ListRow } from "@/components/ui/list-group";
 import { houseActivity } from "@/lib/house-activity";
 import { houseMoney } from "@/lib/house-groups";
 import { HouseActivityBadge } from "../HouseActivityBadge";
+import { HouseFlagBadges } from "../HouseFlags";
+import { useNetworkCheck } from "@/hooks/queries/use-network-check";
 import { stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +41,8 @@ export function HouseRowMobile({ house, onTap, onLongPress, index = 0, staleDays
   const real = Number(house.realHouseBalance);
   const money = houseMoney(house);
   const subtitle = subtitleParts(house, money.open, real);
+  // Uma consulta só pra lista toda: o react-query junta as linhas na mesma chave.
+  const vpn = useNetworkCheck(!!house.requiresVpn);
   // O toque longo dispara onLongPress, mas o navegador ainda emite o click
   // logo depois (ao soltar o dedo) — sem essa flag, esse click "fantasma"
   // também chamaria onTap e navegaria pro detalhe por cima do sheet aberto.
@@ -67,6 +71,7 @@ export function HouseRowMobile({ house, onTap, onLongPress, index = 0, staleDays
         <span className="flex items-center gap-1.5 min-w-0">
           <span className="truncate">{houseDisplayName(house.houseName)}</span>
           <HouseActivityBadge activity={houseActivity(house.lastBetAt, money.available, staleDays)} />
+          <HouseFlagBadges requiresVpn={house.requiresVpn} acceptsCrypto={house.acceptsCrypto} vpn={vpn} />
         </span>
       }
       subtitle={

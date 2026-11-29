@@ -21,11 +21,19 @@ export function useHouseRowEditor(house: AdminHouse) {
   const [aliases, setAliases] = useState(house.aliases.join(", "));
   const [site, setSite] = useState(house.websiteUrl ?? "");
   const [regulation, setRegulation] = useState<HouseRegulation>(house.regulation);
+  const [flags, setFlags] = useState({ requiresVpn: house.requiresVpn, acceptsCrypto: house.acceptsCrypto });
   const [adding, setAdding] = useState(false);
   const [newAlias, setNewAlias] = useState("");
 
   const save = (
-    params: { name?: string; aliases: string[]; websiteUrl?: string | null; regulation?: HouseRegulation },
+    params: {
+      name?: string;
+      aliases: string[];
+      websiteUrl?: string | null;
+      regulation?: HouseRegulation;
+      requiresVpn?: boolean;
+      acceptsCrypto?: boolean;
+    },
     done: () => void) =>
     update.mutate(
       { id: house.id, ...params },
@@ -41,7 +49,7 @@ export function useHouseRowEditor(house: AdminHouse) {
 
   const saveEdit = () =>
     save(
-      { name: name.trim() || house.name, aliases: splitAliases(aliases), websiteUrl: site.trim() || null, regulation },
+      { name: name.trim() || house.name, aliases: splitAliases(aliases), websiteUrl: site.trim() || null, regulation, ...flags },
       () => setEditing(false),
     );
 
@@ -68,6 +76,7 @@ export function useHouseRowEditor(house: AdminHouse) {
     setAliases(house.aliases.join(", "));
     setSite(house.websiteUrl ?? "");
     setRegulation(house.regulation);
+    setFlags({ requiresVpn: house.requiresVpn, acceptsCrypto: house.acceptsCrypto });
     setEditing(false);
   };
 
@@ -85,6 +94,8 @@ export function useHouseRowEditor(house: AdminHouse) {
     setSite,
     regulation,
     setRegulation,
+    flags,
+    setFlags,
     adding,
     setAdding,
     newAlias,

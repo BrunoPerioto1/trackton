@@ -11,6 +11,7 @@ import { SortSelect, type SortOption } from "@/components/ui/sort-select";
 import { ListGroup, ListRow } from "@/components/ui/list-group";
 import { HouseAvatar } from "@/components/ui/house-avatar";
 import { HouseLogoPicker } from "@/components/admin/HouseLogoPicker";
+import { HouseFlagToggles, type HouseFlags } from "@/components/admin/HouseFlagToggles";
 import { adminLogoUrl } from "@/lib/house-logo";
 import { useAdminHouses, useCreateAdminHouse, useUpdateAdminHouse } from "@/hooks/queries/use-admin";
 import { useHouseCatalog, type CatalogSort } from "@/hooks/admin/use-admin-houses-view";
@@ -29,6 +30,8 @@ const FILTERS = [
   { id: "all", label: "Todas", test: () => true },
   { id: "offshore", label: "Offshore", test: (h: AdminHouse) => h.regulation === "offshore" },
   { id: "federal", label: "Federal", test: (h: AdminHouse) => h.regulation === "federal" },
+  { id: "vpn", label: "Pede VPN", test: (h: AdminHouse) => h.requiresVpn },
+  { id: "crypto", label: "Cripto", test: (h: AdminHouse) => h.acceptsCrypto },
   { id: "noAlias", label: "Sem apelido", test: (h: AdminHouse) => h.aliases.length === 0 },
   { id: "alias", label: "Com apelido", test: (h: AdminHouse) => h.aliases.length > 0 },
   { id: "noSite", label: "Sem site", test: (h: AdminHouse) => h.isActive && !h.websiteUrl },
@@ -61,6 +64,10 @@ function HouseSheet({ house, onClose }: { house: AdminHouse | null; onClose: () 
   const [active, setActive] = useState(house?.isActive ?? true);
   // Nova casa nasce offshore: depois da MP as federais estão fora do ar.
   const [regulation, setRegulation] = useState<HouseRegulation>(house?.regulation ?? "offshore");
+  const [flags, setFlags] = useState<HouseFlags>({
+    requiresVpn: house?.requiresVpn ?? false,
+    acceptsCrypto: house?.acceptsCrypto ?? false,
+  });
   const pending = create.isPending || update.isPending;
   // `house` é a foto de quando a folha abriu; o logo é salvo na hora, então
   // o seletor lê a linha atual da lista.
@@ -77,7 +84,7 @@ function HouseSheet({ house, onClose }: { house: AdminHouse | null; onClose: () 
     if (!name.trim()) return;
     // Apelido digitado e não confirmado com Enter também entra.
     const all = draft.trim() && !aliases.includes(draft.trim()) ? [...aliases, draft.trim()] : aliases;
-    const params = { name: name.trim(), aliases: all, websiteUrl: site.trim() || null, regulation };
+    const params = { name: name.trim(), aliases: all, websiteUrl: site.trim() || null, regulation, ...flags };
     // O 400 aqui é informativo — nome repetido com outra grafia, apelido que
     // já aponta pra outra casa. A mensagem do servidor diz qual.
     const onError = (err: unknown) => actionToast.error({ description: getErrorMessage(err, "Não foi possível salvar a casa.") });
@@ -193,6 +200,10 @@ function HouseSheet({ house, onClose }: { house: AdminHouse | null; onClose: () 
         />
       </FormField>
 
+      <FormField label="Acesso e pagamento">
+        <HouseFlagToggles value={flags} onChange={setFlags} stacked />
+      </FormField>
+
       {/* Cadastro novo já nasce ativo: o POST não aceita isActive. */}
       {house && (
         <div className="flex items-center gap-3 pt-0.5">
@@ -233,6 +244,12 @@ function HouseRow({ house, onEdit }: { house: AdminHouse; onEdit: () => void }) 
           <span className="truncate">{houseDisplayName(house.name)}</span>
           {house.regulation === "offshore" && (
             <span className="shrink-0 rounded-full bg-accent/15 px-1.5 py-px text-[10.5px] font-medium text-accent-text">Offshore</span>
+          )}
+          {house.requiresVpn && (
+            <span className="shrink-0 rounded-full bg-warning/15 px-1.5 py-px text-[10.5px] font-medium text-warning">VPN</span>
+          )}
+          {house.acceptsCrypto && (
+            <span className="shrink-0 rounded-full bg-foreground/[0.08] px-1.5 py-px text-[10.5px] font-medium text-zinc-300">Cripto</span>
           )}
           {!house.isActive && (
             <span className="shrink-0 rounded-full bg-foreground/[0.08] px-1.5 py-px text-[10.5px] font-medium text-zinc-400">Inativa</span>

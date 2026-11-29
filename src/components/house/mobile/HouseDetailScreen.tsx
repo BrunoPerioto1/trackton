@@ -7,6 +7,10 @@ import { HouseBalanceDto } from "@/api/routes/get-houses";
 import { formatMoney, formatInt, formatPercent, houseDisplayName, signColor } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionLabel } from "@/components/ui/section-label";
+import { HouseFlagBadges } from "../HouseFlags";
+import { useHouseSiteOpener } from "@/hooks/use-house-site-opener";
+import { vpnStatusText } from "@/lib/vpn";
+import { cn } from "@/lib/utils";
 
 function StatRow({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) {
   return (
@@ -26,6 +30,7 @@ interface HouseDetailScreenProps {
 
 export function HouseDetailScreen({ house, onBack, onNewTransaction, onOpenHistory }: HouseDetailScreenProps) {
   const navigate = useNavigate();
+  const site = useHouseSiteOpener(!!house.requiresVpn);
 
   const profit = Number(house.totalBetProfit);
   const realBalance = Number(house.realHouseBalance);
@@ -66,7 +71,36 @@ export function HouseDetailScreen({ house, onBack, onNewTransaction, onOpenHisto
           <p className={`text-sm font-medium tabular-nums mt-0.5 ${signColor(profit)}`}>
             {formatMoney(profit, { signed: true })} de lucro · ROI {formatPercent(roi)}
           </p>
+          {(house.requiresVpn || house.acceptsCrypto) && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <HouseFlagBadges requiresVpn={house.requiresVpn} acceptsCrypto={house.acceptsCrypto} vpn={site.vpn} />
+            </div>
+          )}
         </div>
+
+        {/* Verificador: a casa bloqueia o Brasil, então diz na hora se a
+            conexão está saindo por fora. "Verificar" pra quem acabou de ligar. */}
+        {house.requiresVpn && (
+          <div
+            className={cn(
+              "mt-4 flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm",
+              site.vpn.status === "on" && "border-success/30 bg-success/[0.06]",
+              site.vpn.status === "off" && "border-warning/30 bg-warning/[0.06]",
+              (site.vpn.status === "unknown" || site.vpn.status === "checking") && "border-border",
+            )}
+          >
+            <p className="flex-1 min-w-0 text-zinc-300">{vpnStatusText(site.vpn.status, site.vpn.country)}</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="shrink-0"
+              loading={site.vpn.isFetching}
+              onClick={() => void site.vpn.recheck()}
+            >
+              Verificar
+            </Button>
+          </div>
+        )}
 
         <div className="mt-5 border-t border-border divide-y divide-border">
           {realBalance < 0 && <StatRow label="A conferir" value={formatMoney(realBalance)} valueClass="text-danger" />}
@@ -100,13 +134,19 @@ export function HouseDetailScreen({ house, onBack, onNewTransaction, onOpenHisto
           </Button>
           {house.websiteUrl && (
             <Button asChild variant="secondary" className="min-h-[44px] gap-1.5">
-              <a href={house.websiteUrl} target="_blank" rel="noopener noreferrer" aria-label={`Abrir site da ${houseDisplayName(house.houseName)}`}>
+              <a
+                href={house.websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => site.open(house, e)}
+                aria-label={`Abrir site da ${houseDisplayName(house.houseName)}`}>
                 Site <ArrowSquareOut size={15} />
               </a>
             </Button>
           )}
         </div>
       </div>
+      {site.dialog}
     </div>,
     document.body,
   );

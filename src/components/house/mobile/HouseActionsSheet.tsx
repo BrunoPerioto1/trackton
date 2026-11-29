@@ -1,5 +1,6 @@
 import { ArrowSquareOut, ClockCounterClockwise, ListBullets, PlusCircle } from "@phosphor-icons/react";
-import { openHouseSite, siteLabel } from "@/lib/house-url";
+import { siteLabel } from "@/lib/house-url";
+import { useHouseSiteOpener } from "@/hooks/use-house-site-opener";
 import { BottomSheet } from "@/components/apostas/BottomSheet";
 import { Button } from "@/components/ui/button";
 import { HouseBalanceDto } from "@/api/routes/get-houses";
@@ -17,14 +18,16 @@ interface HouseActionsSheetProps {
 // lista — mesma função do DropdownMenu do desktop, só que como sheet mobile.
 // Sem editar/excluir casa: o usuário não cadastra casas, só movimenta.
 export function HouseActionsSheet({ house, onClose, onNewTransaction, onViewBets, onOpenHistory }: HouseActionsSheetProps) {
-  if (!house) return null;
+  // Hook antes do return: a folha monta fechada (house null) e abre depois.
+  const site = useHouseSiteOpener(!!house?.requiresVpn);
+  if (!house) return site.dialog;
 
   const rows = [
     { icon: PlusCircle, label: "Nova movimentação", onClick: () => onNewTransaction(house) },
     { icon: ListBullets, label: "Ver apostas", onClick: () => onViewBets(house) },
     { icon: ClockCounterClockwise, label: "Histórico de movimentações", onClick: () => onOpenHistory(house) },
     ...(house.websiteUrl
-      ? [{ icon: ArrowSquareOut, label: `Abrir ${siteLabel(house.websiteUrl)}`, onClick: () => openHouseSite(house.websiteUrl!) }]
+      ? [{ icon: ArrowSquareOut, label: `Abrir ${siteLabel(house.websiteUrl)}`, onClick: () => site.open(house) }]
       : []),
   ];
 
@@ -60,6 +63,7 @@ export function HouseActionsSheet({ house, onClose, onNewTransaction, onViewBets
           ))}
         </div>
       </div>
+      {site.dialog}
     </BottomSheet>
   );
 }

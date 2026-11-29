@@ -14,6 +14,9 @@ import { formatMoney, houseDisplayName, signColor } from "@/lib/format";
 import { HouseAvatar } from "@/components/ui/house-avatar";
 import { formatIdleDays, houseActivity } from "@/lib/house-activity";
 import { HouseActivityBadge } from "./HouseActivityBadge";
+import { HouseFlagBadges } from "./HouseFlags";
+import { useHouseSiteOpener } from "@/hooks/use-house-site-opener";
+import { vpnStatusText } from "@/lib/vpn";
 import { houseMoney } from "@/lib/house-groups";
 
 interface HouseListItemProps {
@@ -47,6 +50,7 @@ export function HouseListItem({ house, maxBalance, staleDays, onViewDetails, onO
   // Saldo zerado não ganha barra: um traço de 2px em "R$ 0,00" só polui.
   const width = maxBalance > 0 ? (balance / maxBalance) * 100 : 0;
   const activity = houseActivity(house.lastBetAt, balance, staleDays);
+  const site = useHouseSiteOpener(!!house.requiresVpn);
 
   return (
     <div className={cn(HOUSE_GRID, "px-2 -mx-2 py-2.5 rounded-md border-b border-border last:border-b-0 hover:bg-foreground/[0.03] transition-colors")}>
@@ -56,6 +60,7 @@ export function HouseListItem({ house, maxBalance, staleDays, onViewDetails, onO
         <div className="flex items-center gap-1.5 min-w-0">
           <p className="text-sm font-medium truncate">{houseDisplayName(house.houseName)}</p>
           <HouseActivityBadge activity={activity} />
+          <HouseFlagBadges requiresVpn={house.requiresVpn} acceptsCrypto={house.acceptsCrypto} vpn={site.vpn} />
         </div>
         {/* A opacidade fica só no texto de apoio: no <p> inteiro ela apagava
             também o "a conferir" e o botão (opacity-100 no filho não desfaz a
@@ -125,8 +130,13 @@ export function HouseListItem({ house, maxBalance, staleDays, onViewDetails, onO
             href={house.websiteUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => site.open(house, e)}
             aria-label={`Abrir site da ${house.houseName}`}
-            title={`Abrir ${siteLabel(house.websiteUrl)}`}
+            title={
+              house.requiresVpn
+                ? `Abrir ${siteLabel(house.websiteUrl)} · ${vpnStatusText(site.vpn.status, site.vpn.country)}`
+                : `Abrir ${siteLabel(house.websiteUrl)}`
+            }
           >
             <ArrowSquareOut size={16} />
           </a>
@@ -145,6 +155,7 @@ export function HouseListItem({ house, maxBalance, staleDays, onViewDetails, onO
           <DropdownMenuItem onClick={() => onOpenHistory?.(house)}>Histórico</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {site.dialog}
     </div>
   );
 }

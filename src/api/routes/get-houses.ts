@@ -31,8 +31,12 @@ export interface HouseMetricsDto {
 export interface HouseBalanceDto {
   houseId: number;
   houseName: string;
-  /** Site da casa (.bet.br, federal); null = sem link cadastrado. */
+  /** Site da casa (federal .bet.br ou offshore); null = sem link cadastrado. */
   websiteUrl: string | null;
+  /** Site bloqueado no Brasil: só abre com VPN ligada. */
+  requiresVpn?: boolean;
+  /** Aceita depósito/saque em criptomoeda. */
+  acceptsCrypto?: boolean;
   totalBets: string | number;
   settledBets: string | number;
   totalStake: string | number;
@@ -76,5 +80,20 @@ export async function getHouseMetrics() {
 // GET /house
 export async function getAllHouses() {
   const response = await api.houses.get<FindAllHousesDTO[]>('/all');
+  return response.data;
+}
+
+/**
+ * País de saída da conexão, visto pela API (geolocalização do IP na Vercel).
+ * abroad true = saída fora do Brasil (VPN ligada); null = não deu pra saber.
+ */
+export interface NetworkCheckDto {
+  country: string | null;
+  abroad: boolean | null;
+}
+
+// GET /house/network-check
+export async function getNetworkCheck() {
+  const response = await api.houses.get<NetworkCheckDto>('/network-check');
   return response.data;
 }

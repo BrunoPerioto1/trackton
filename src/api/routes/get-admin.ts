@@ -52,6 +52,10 @@ export type AdminHouse = {
   aliases: string[];
   websiteUrl: string | null;
   regulation: HouseRegulation;
+  /** Site bloqueado no Brasil: só abre com VPN. */
+  requiresVpn: boolean;
+  /** Aceita depósito/saque em criptomoeda. */
+  acceptsCrypto: boolean;
   betCount: number;
   /** Versão do avatar no banco; null = sem logo (iniciais). */
   logoVersion: number | null;
@@ -81,6 +85,8 @@ export type CreateAdminHouseParams = {
   aliases?: string[];
   websiteUrl?: string | null;
   regulation?: HouseRegulation;
+  requiresVpn?: boolean;
+  acceptsCrypto?: boolean;
 };
 export type UpdateAdminHouseParams = {
   name?: string;
@@ -88,6 +94,8 @@ export type UpdateAdminHouseParams = {
   isActive?: boolean;
   websiteUrl?: string | null;
   regulation?: HouseRegulation;
+  requiresVpn?: boolean;
+  acceptsCrypto?: boolean;
 };
 
 export type UpdateAdminUserParams = {
