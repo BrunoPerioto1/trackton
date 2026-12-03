@@ -18,6 +18,9 @@ export type PlanSummary = {
   price: number;
 };
 
+/** Tip de casa recusada: 'warn' chega com aviso, 'skip' nem chega. */
+export type RefusedHouseMode = "warn" | "skip";
+
 export type MeResponse = {
   dashboardPreferences?: unknown;
   id: number;
@@ -37,6 +40,9 @@ export type MeResponse = {
   /** Verificador de acesso: o bot cruza com o que cada casa exige. */
   hasVpn?: boolean;
   hasCrypto?: boolean;
+  /** Casas que o usuário não aposta (ids de betting_houses). */
+  refusedHouseIds?: number[];
+  refusedHouseMode?: RefusedHouseMode;
   /** Pro até; vencido = Grátis; null = Pro sem prazo. */
   accessUntil?: string | null;
   /** Só no GET /users/me: o PATCH devolve a conta sem ele. */

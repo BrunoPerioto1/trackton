@@ -19,6 +19,7 @@ import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { ExportDataCard } from "./ExportDataCard";
 import { HouseAccessCard } from "./HouseAccessCard";
+import { RefusedHousesCard } from "./RefusedHousesCard";
 import { SETTINGS_CARD, SettingsActionRow, SettingsSection } from "./SettingsSection";
 import { TelegramCard } from "./TelegramCard";
 
@@ -175,6 +176,14 @@ export function PerfilDesktopView({ me, summary }: { me: MeResponse; summary: Pr
         description="O que você tem pra entrar nas casas de fora. A tip chega com “✅ Pode acessar” ou com o que falta."
       >
         <HouseAccessCard me={me} onSaved={setMe} />
+      </SettingsSection>
+
+      <SettingsSection
+        id="refused-houses-title"
+        title="Casas recusadas"
+        description="Casas em que você não aposta. A tip delas chega com “🚫 Você recusou a …” ou nem chega."
+      >
+        <RefusedHousesCard me={me} onSaved={setMe} />
       </SettingsSection>
 
       <SettingsSection

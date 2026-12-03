@@ -7,6 +7,7 @@ import { usePreferencesForm } from "@/hooks/use-preferences-form";
 import { PreferencesFields } from "@/components/perfil/PreferencesFields";
 import { PageHeader } from "@/components/ui/page-header";
 import { HouseAccessCard } from "@/components/perfil/HouseAccessCard";
+import { RefusedHousesCard } from "@/components/perfil/RefusedHousesCard";
 
 export default function PreferencesPage() {
   const { me, setMe } = useMe();
@@ -33,6 +34,11 @@ export default function PreferencesPage() {
               <h2 id="house-access-title" className="text-sm font-medium">Acesso às casas</h2>
               <p className="text-xs text-muted">A tip chega com “✅ Pode acessar” ou com o que falta. Salva na hora.</p>
               <HouseAccessCard me={me} onSaved={setMe} />
+            </section>
+            <section aria-labelledby="refused-houses-title" className="space-y-2">
+              <h2 id="refused-houses-title" className="text-sm font-medium">Casas recusadas</h2>
+              <p className="text-xs text-muted">A tip dessas casas chega com “🚫 Você recusou a …” ou nem chega. Salva na hora.</p>
+              <RefusedHousesCard me={me} onSaved={setMe} />
             </section>
           </div>
 
