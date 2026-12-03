@@ -12,6 +12,8 @@ export interface UpdateMeParams {
   staleHouseDays?: number;
   hasVpn?: boolean;
   hasCrypto?: boolean;
+  refusedHouseIds?: number[];
+  refusedHouseMode?: "warn" | "skip";
   // Exigida pelo servidor só quando o e-mail muda.
   currentPassword?: string;
 }
