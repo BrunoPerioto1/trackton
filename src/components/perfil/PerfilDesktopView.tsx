@@ -181,7 +181,7 @@ export function PerfilDesktopView({ me, summary }: { me: MeResponse; summary: Pr
       <SettingsSection
         id="refused-houses-title"
         title="Casas recusadas"
-        description="Casas em que você não aposta. A tip delas chega com “🚫 Você recusou a …” ou nem chega."
+        description="Casas em que você não aposta. O bot avisa na tip ou deixa de enviar."
       >
         <RefusedHousesCard me={me} onSaved={setMe} />
       </SettingsSection>
