@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useHouses } from "@/hooks/queries/use-houses";
 import {
   TipContextLine,
+  TipHouseChoice,
   TipOddField,
   TipStakeFields,
 } from "./tip-planilhar-form";
@@ -85,6 +86,7 @@ export function TipPlanilharSheet({
       }
     >
       <div className="space-y-4 pb-2">
+        <TipHouseChoice form={form} />
         <TipStakeFields tip={tip} form={form} />
 
         <div className="border-t border-border">

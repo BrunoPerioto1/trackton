@@ -17,6 +17,7 @@ import {
 import { useHouses } from "@/hooks/queries/use-houses";
 import {
   TipContextLine,
+  TipHouseChoice,
   TipOddField,
   TipStakeFields,
 } from "./tip-planilhar-form";
@@ -57,6 +58,7 @@ export function TipPlanilharDialog({
         </DialogHeader>
 
         <div className="space-y-3">
+          <TipHouseChoice form={form} />
           <TipStakeFields tip={tip} form={form} />
 
           {form.editing && (

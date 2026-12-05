@@ -1,15 +1,18 @@
 import type { PlanilharTipDto, TipItem } from "../api/routes/get-tips";
+import { defaultHouseOption, tipHouseOptions } from "./tip-houses";
 
 // Usa os valores revisados na tela, mesmo que a banca mude durante o lote.
+// Casa principal recusada no Perfil: o lote grava na alternativa, como o bot.
 export function tipPlanilharDefaults(tip: TipItem): PlanilharTipDto {
-  if (!Number.isFinite(tip.recommendedStake) || !(tip.recommendedStake! > 0) ||
-      !Number.isFinite(tip.odd) || !(tip.odd! > 1)) {
+  const casa = tipHouseOptions(tip)[defaultHouseOption(tip)];
+  if (!Number.isFinite(casa.recommendedStake) || !(casa.recommendedStake! > 0) ||
+      !Number.isFinite(casa.odd) || !(casa.odd! > 1)) {
     throw new Error("Confira stake e odd em Editar antes de planilhar esta tip.");
   }
   return {
-    stake: tip.recommendedStake!,
-    odd: tip.odd!,
-    ...(tip.houseId ? { houseId: tip.houseId } : {}),
+    stake: casa.recommendedStake!,
+    odd: casa.odd!,
+    ...(casa.houseId ? { houseId: casa.houseId } : {}),
   };
 }
 

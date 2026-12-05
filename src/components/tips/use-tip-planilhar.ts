@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { parsePtBrNumber } from "@/lib/format";
+import { defaultHouseOption, tipHouseOptions } from "@/lib/tip-houses";
 import type { PlanilharTipDto, TipItem } from "@/api/routes/get-tips";
 
 export const toInput = (value: number | null) => value?.toFixed(2).replace(".", ",") ?? "";
@@ -10,10 +11,27 @@ export const toInput = (value: number | null) => value?.toFixed(2).replace(".", 
 // `initial` vem do "Odd mudou?": a stake e a odd de agora substituem as da tip,
 // e o bloco da odd já abre — a odd diferente é o motivo de estar ali.
 export function useTipPlanilhar(tip: TipItem, initial?: { stake: number | null; odd: number }) {
-  const [stake, setStake] = useState(toInput(initial?.stake ?? tip.recommendedStake));
-  const [odd, setOdd] = useState(toInput(initial?.odd ?? tip.odd));
-  const [houseIds, setHouseIds] = useState<number[]>([]);
+  // Onde a pessoa apostou: a casa da tip ou uma alternativa ("Abrir na Stake").
+  // Cada uma tem odd e stake próprias; escolher preenche as duas.
+  const houseOptions = tipHouseOptions(tip);
+  const [houseOption, setHouseOption] = useState(initial ? 0 : defaultHouseOption(tip));
+  const start = houseOptions[houseOption];
+  const [stake, setStake] = useState(toInput(initial?.stake ?? start.recommendedStake));
+  const [odd, setOdd] = useState(toInput(initial?.odd ?? start.odd));
+  const [houseIds, setHouseIds] = useState<number[]>(
+    !start.main && start.houseId ? [start.houseId] : [],
+  );
   const [editing, setEditing] = useState(initial !== undefined);
+
+  const pickHouse = (index: number) => {
+    const option = houseOptions[index];
+    if (!option) return;
+    setHouseOption(index);
+    setStake(toInput(option.recommendedStake));
+    setOdd(toInput(option.odd));
+    // Na principal o servidor já sabe a casa (e lê a editada no bot).
+    setHouseIds(!option.main && option.houseId ? [option.houseId] : []);
+  };
 
   const stakeValue = parsePtBrNumber(stake);
   const oddValue = parsePtBrNumber(odd);
@@ -26,6 +44,9 @@ export function useTipPlanilhar(tip: TipItem, initial?: { stake: number | null; 
   });
 
   return {
+    houseOptions,
+    houseOption,
+    pickHouse,
     stake,
     setStake,
     odd,
