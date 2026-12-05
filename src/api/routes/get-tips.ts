@@ -3,7 +3,21 @@ import { unwrap } from '../request';
 
 export type TipStatus = 'pending' | 'planilhada' | 'caiu';
 
+/** Outra casa onde a mesma tip vale (a linha "Abrir na Stake · 🏷 1,92 …"). */
+export interface TipAltHouse {
+  house: string;
+  houseId: number;
+  odd: number;
+  percent: number;
+  recommendedStake: number | null;
+  potentialProfit: number | null;
+}
+
 export interface TipItem {
+  /** Opcional: a API anterior não manda. */
+  altHouses?: TipAltHouse[];
+  /** A casa principal está nas recusadas do Perfil. */
+  houseRefused?: boolean;
   id: number;
   createdAt: string;
   status: TipStatus;
