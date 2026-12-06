@@ -42,6 +42,8 @@ export type MeResponse = {
   hasCrypto?: boolean;
   /** Casas que o usuário não aposta (ids de betting_houses). */
   refusedHouseIds?: number[];
+  /** Recusadas cuja tip nem chega; as outras chegam com aviso. */
+  refusedHouseSkipIds?: number[];
   refusedHouseMode?: RefusedHouseMode;
   /** Pro até; vencido = Grátis; null = Pro sem prazo. */
   accessUntil?: string | null;

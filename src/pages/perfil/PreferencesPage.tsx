@@ -37,7 +37,7 @@ export default function PreferencesPage() {
             </section>
             <section aria-labelledby="refused-houses-title" className="space-y-2">
               <h2 id="refused-houses-title" className="text-sm font-medium">Casas recusadas</h2>
-              <p className="text-xs text-muted">A tip dessas casas chega com “🚫 Você recusou a …” ou nem chega. Salva na hora.</p>
+              <p className="text-xs text-muted">A tip dessas casas chega com “🚫 Você recusou a …” ou nem chega, você escolhe por casa. Salva na hora.</p>
               <RefusedHousesCard me={me} onSaved={setMe} />
             </section>
           </div>
