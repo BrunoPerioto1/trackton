@@ -8,10 +8,17 @@ import type { TipItem, TipStatus } from "@/api/routes/get-tips";
 // arranjo de BetRowDesktop. O evento vem primeiro e o início logo depois: na
 // fila sem horário a coluna de início fica vazia sem empurrar o evento.
 // Status só fora da fila pendente (nela é sempre "Pendente").
-const TIP_GRID_BASE = "grid items-center gap-4";
-const TIP_COLS = "grid-cols-[minmax(0,1fr)_80px_108px_56px_96px]";
-const TIP_COLS_STATUS = "grid-cols-[minmax(0,1fr)_80px_108px_56px_96px_96px]";
-const tipGrid = (showStatus: boolean) => cn(TIP_GRID_BASE, showStatus ? TIP_COLS_STATUS : TIP_COLS);
+const tipGrid = (showStatus: boolean, showStart: boolean) =>
+  cn(
+    "grid items-center gap-4",
+    showStart
+      ? showStatus
+        ? "grid-cols-[minmax(0,1fr)_80px_108px_56px_96px_96px]"
+        : "grid-cols-[minmax(0,1fr)_80px_108px_56px_96px]"
+      : showStatus
+        ? "grid-cols-[minmax(0,1fr)_108px_56px_96px_96px]"
+        : "grid-cols-[minmax(0,1fr)_108px_56px_96px]",
+  );
 
 const statusMeta: Record<TipStatus, { label: string; variant: "pending" | "won" | "canceled" }> = {
   pending: { label: "Pendente", variant: "pending" },
@@ -23,12 +30,14 @@ export function TipColumnHeaderDesktop({
   selectAll,
   selectionMode,
   showStatus = false,
+  showStart = true,
 }: {
   /** Checkbox de "selecionar todas" na coluna de seleção (no lugar da linha à parte). */
   selectAll?: { checked: boolean | "indeterminate"; onToggle: () => void; count: number };
   /** Fora do modo de seleção a coluna fica reservada, mas vazia (igual Apostas). */
   selectionMode?: boolean;
   showStatus?: boolean;
+  showStart?: boolean;
 }) {
   return (
     <div className="flex items-center border-b border-border py-2.5">
@@ -43,9 +52,9 @@ export function TipColumnHeaderDesktop({
           />
         </div>
       )}
-      <div className={cn(tipGrid(showStatus), "flex-1 px-3 text-[11px] font-medium uppercase tracking-wider text-muted")}>
+      <div className={cn(tipGrid(showStatus, showStart), "flex-1 px-3 text-[11px] font-medium uppercase tracking-wider text-muted")}>
         <span>Evento</span>
-        <span>Início</span>
+        {showStart && <span>Início</span>}
         <span>Casa</span>
         <span className="text-right">Odd</span>
         <span className="text-right">Stake</span>
@@ -78,6 +87,7 @@ export function TipRowDesktop({
   onToggle,
   selectionMode,
   showStatus = false,
+  showStart = true,
 }: {
   tip: TipItem;
   selected: boolean;
@@ -87,6 +97,7 @@ export function TipRowDesktop({
   /** Alguma tip marcada: clique na linha marca/desmarca em vez de abrir o painel. */
   selectionMode?: boolean;
   showStatus?: boolean;
+  showStart?: boolean;
 }) {
   const status = statusMeta[tip.status];
 
@@ -122,10 +133,10 @@ export function TipRowDesktop({
       onMouseDown={(event) => { if (event.shiftKey) event.preventDefault(); }}
       aria-current={selected}
       className={cn(
-        tipGrid(showStatus),
+        tipGrid(showStatus, showStart),
         // O hover mora no container (linha inteira, checkbox incluso); aqui
         // só o foco de teclado, sem o contorno do clique.
-        "min-w-0 flex-1 rounded-md px-3 py-2.5 text-left outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground/25",
+        "min-w-0 flex-1 rounded-md px-3 py-2 text-left outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground/25",
         // Linha aberta no painel: barra fina à esquerda, a mesma marcada ou não
         // — antes somava um fundo e um contorno por cima do da seleção.
         selected && "shadow-[inset_2px_0_0_0_var(--color-accent)]",
@@ -141,7 +152,7 @@ export function TipRowDesktop({
         )}
       </span>
 
-      <TipStartCell eventStartAt={tip.eventStartAt} />
+      {showStart && <TipStartCell eventStartAt={tip.eventStartAt} />}
 
       {/* Quebra em duas linhas em vez de cortar: "Esportes da Sorte" nao cabe
           numa linha sem uma coluna larga demais, e a linha ja tem duas alturas

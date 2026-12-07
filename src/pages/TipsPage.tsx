@@ -273,8 +273,8 @@ export default function TipsPage() {
 
       {/* Desktop: busca larga e, ao lado, os filtros. As abas moram no
           header (desktopHeader), junto do resumo e do atualizar. */}
-      <div className="-mx-6 -mt-6 mb-2 hidden items-center gap-2 px-6 py-3.5 md:flex">
-        <SearchField value={busca} onChange={setBusca} placeholder="Buscar evento ou mercado" className="h-10 min-w-0 flex-1 rounded-md" />
+      <div className="-mt-3 mb-1 hidden items-center gap-2 md:flex">
+        <SearchField value={busca} onChange={setBusca} placeholder="Buscar evento ou mercado" className="h-9 w-[320px] rounded-md text-sm" />
 
         <HouseMultiSelect
           houses={houses}
@@ -282,7 +282,7 @@ export default function TipsPage() {
           onChange={setHouseIds}
           label="Casa"
           align="end"
-          className="h-10 rounded-md border border-foreground/10 px-3 transition-colors hover:bg-foreground/[0.03]"
+          className="h-9 rounded-md border border-foreground/10 px-3 transition-colors hover:bg-foreground/[0.03]"
         />
 
         {tab === "pending" && (
@@ -295,7 +295,7 @@ export default function TipsPage() {
             noun={["início", "inícios"]}
             searchable={false}
             align="end"
-            className="h-10 rounded-md border border-foreground/10 px-3 transition-colors hover:bg-foreground/[0.03]"
+            className="h-9 rounded-md border border-foreground/10 px-3 transition-colors hover:bg-foreground/[0.03]"
           />
         )}
       </div>
@@ -372,6 +372,9 @@ export default function TipsPage() {
                 tips={tips}
                 groups={gruposDaLista}
                 showStatus={tab !== "pending"}
+                // Coluna Início só quando alguma tip da lista tem horário: toda
+                // vazia ("—" em todas) era só espaço.
+                showStart={tips.some((t) => t.eventStartAt)}
                 selectedId={selecionada?.id ?? null}
                 onSelect={(tip) => {
                   setSelecionadaId(tip.id);
