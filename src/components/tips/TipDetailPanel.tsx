@@ -5,13 +5,16 @@ import {
   Calculator,
   CaretRight,
   Check,
-  Clock,
+  Alarm as AlarmIcon,
+  ClockCountdown,
+  Question,
   Warning,
   XCircle,
 } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatMoney, formatKickoff, formatTime, formatOdd, formatPercent, houseDisplayName } from "@/lib/format";
+import { formatMoney, formatTime, formatOdd, formatPercent, houseDisplayName, kickoffParts } from "@/lib/format";
+import { tipTiming, type TipTimingTone } from "@/lib/tip-schedule";
 import { cn } from "@/lib/utils";
 import type { TipItem } from "@/api/routes/get-tips";
 import type { TipPlanilharInitial } from "./TipCardMobileItem";
@@ -23,6 +26,46 @@ function Stat({ label, value, className }: { label: string; value: string; class
     <div className="min-w-0">
       <p className="text-[11px] font-medium uppercase tracking-wider text-muted">{label}</p>
       <p className={cn("mt-1 truncate text-lg font-semibold tabular-nums", className)}>{value}</p>
+    </div>
+  );
+}
+
+const TONE_STYLE: Record<TipTimingTone, { icon: string; bg: string }> = {
+  soon: { icon: "text-accent-text", bg: "bg-accent/[0.12]" },
+  upcoming: { icon: "text-zinc-400", bg: "bg-foreground/[0.06]" },
+  live: { icon: "text-warning", bg: "bg-warning/[0.12]" },
+  old: { icon: "text-warning", bg: "bg-warning/[0.12]" },
+  unknown: { icon: "text-zinc-500", bg: "bg-foreground/[0.06]" },
+};
+
+/**
+ * Relógio do jogo, embaixo das ações: quanto falta ou há quanto começou, e o
+ * dia e a hora por extenso. Na tabela a coluna Início mostra só a hora (ou o
+ * dia); o relativo mora aqui.
+ */
+function TipStartInfo({ eventStartAt }: { eventStartAt: string | null }) {
+  const { headline, tone } = tipTiming(eventStartAt);
+  const style = TONE_STYLE[tone];
+  const Icon = !eventStartAt ? Question : tone === "live" || tone === "old" ? ClockCountdown : AlarmIcon;
+  let detail = "Confronto não reconhecido";
+  if (eventStartAt) {
+    const date = new Date(eventStartAt);
+    const { dia, hora, eHoje } = kickoffParts(date);
+    const quando =
+      eHoje || dia === "Amanhã"
+        ? `${dia} às ${hora}`
+        : `${date.toLocaleDateString("pt-BR", { weekday: "long" }).replace(/^./, (c) => c.toUpperCase())}, ${dia} às ${hora}`;
+    detail = tone === "live" ? `${quando} · odd provavelmente indisponível` : quando;
+  }
+  return (
+    <div className="flex shrink-0 items-center gap-3 border-t border-border px-5 py-3.5">
+      <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", style.bg)}>
+        <Icon size={18} weight="bold" className={style.icon} />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{eventStartAt ? headline : "Sem horário"}</span>
+        <span className="block truncate text-xs text-muted">{detail}</span>
+      </span>
     </div>
   );
 }
@@ -75,15 +118,6 @@ export function TipDetailPanel({
         {tip.market && <p className="mt-1 text-sm opacity-70">{tip.market}</p>}
         {meta && <p className="mt-1 text-xs opacity-45">{meta}</p>}
 
-        {/* "recebida" lá em cima é da tip; esta é do jogo. Separadas de
-            propósito — juntas na mesma linha uma passa pela outra. */}
-        {tip.eventStartAt && (
-          <p className="mt-2 flex items-center gap-1.5 text-xs opacity-70">
-            <Clock size={13} weight="bold" />
-            Início do jogo · {formatKickoff(tip.eventStartAt)}
-          </p>
-        )}
-
         {tip.isAviso && (
           <p className="mt-3 flex items-center gap-1.5 text-xs text-warning">
             <Warning size={14} weight="fill" /> SOBRECARGA — confira a odd na casa antes de apostar
@@ -111,10 +145,6 @@ export function TipDetailPanel({
             label="Lucro potencial"
             value={tip.potentialProfit !== null ? formatMoney(tip.potentialProfit) : "—"}
             className="text-success"
-          />
-          <Stat
-            label="Limite"
-            value={tip.limit !== null ? formatMoney(tip.limit) : "—"}
           />
         </div>
 
@@ -193,6 +223,8 @@ export function TipDetailPanel({
           </p>
         )}
       </div>
+
+      {tip.status === "pending" && <TipStartInfo eventStartAt={tip.eventStartAt} />}
 
       {/* Monta só aberto: o campo de odd nasce da tip a cada abertura. */}
       {calcOpen && fair !== null && (

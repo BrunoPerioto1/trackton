@@ -20,6 +20,8 @@ interface HouseMultiSelectProps {
   icon?: Icon;
   /** `end` quando o gatilho fica na ponta direita da barra. */
   align?: "start" | "end";
+  /** Sem campo de busca: para listas curtas (o filtro de Início das Tips). */
+  searchable?: boolean;
 }
 
 // Multi-seleção de casas das barras de filtro do desktop (Apostas, Tips,
@@ -36,6 +38,7 @@ export function HouseMultiSelect({
   allLabel = "Todas",
   icon: IconComponent,
   align = "start",
+  searchable = true,
 }: HouseMultiSelectProps) {
   const [search, setSearch] = useState("");
 
@@ -78,7 +81,7 @@ export function HouseMultiSelect({
       </PopoverTrigger>
 
       <PopoverContent align={align} className="w-[260px] p-2">
-        <div className="relative mb-2">
+        {searchable && <div className="relative mb-2">
           <MagnifyingGlass className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500" />
           <Input
             placeholder={`Buscar ${noun[0]}`}
@@ -86,7 +89,7 @@ export function HouseMultiSelect({
             onChange={(e) => setSearch(e.target.value)}
             className="h-9 pl-8 text-sm"
           />
-        </div>
+        </div>}
 
         <div className="max-h-[260px] overflow-y-auto">
           {filtered.map((h) => (

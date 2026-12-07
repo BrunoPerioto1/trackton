@@ -24,6 +24,9 @@ interface MainLayoutProps {
   // Desktop: contagem ao lado do título, na linha de base ("Apostas 2.280
   // registros"), como nos headers v2 do Claude Design.
   inlineSubtitle?: boolean;
+  // Desktop: conteúdo próprio no lugar do título (Tips põe as abas aqui). O
+  // globo continua no canto e a linha ganha a divisória de baixo das abas.
+  desktopHeader?: React.ReactNode;
 }
 
 /**
@@ -49,6 +52,7 @@ export function MainLayout({
   mobileFullBleed = false,
   wideGutter = false,
   inlineSubtitle = false,
+  desktopHeader,
 }: MainLayoutProps) {
   const titleWrapperClass =
     titleWrapperClassName ?? (inlineSubtitle ? "flex items-baseline gap-3 min-w-0" : "flex flex-col gap-0.5 min-w-0");
@@ -82,17 +86,25 @@ export function MainLayout({
           // Altura fixa: com e sem subtitulo o header ocupa o mesmo espaco.
           // Sem divisoria embaixo em nenhuma tela — o respiro separa.
           className={cn(
-            "items-center justify-between gap-4 px-6 py-4 sm:min-h-[84px]",
+            "items-center justify-between gap-4 px-6",
+            desktopHeader ? "border-b border-border pt-3" : "py-4 sm:min-h-[84px]",
             mobileHeader ? "hidden sm:flex" : "flex",
             wideGutter && "md:px-8",
           )}
         >
-          <div className={titleWrapperClass}>
-            <h1 className={titleClassName}>{title}</h1>
-            {subtitle && <span className={subtitleClass}>{subtitle}</span>}
-          </div>
+          {desktopHeader ? (
+            <div className="min-w-0 flex-1 self-end">
+              <h1 className="sr-only">{title}</h1>
+              {desktopHeader}
+            </div>
+          ) : (
+            <div className={titleWrapperClass}>
+              <h1 className={titleClassName}>{title}</h1>
+              {subtitle && <span className={subtitleClass}>{subtitle}</span>}
+            </div>
+          )}
           {/* Globo do verificador sempre por último, no canto direito. */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className={cn("flex items-center gap-2 shrink-0", desktopHeader && "pb-2")}>
             {actions}
             <AccessGlobe />
           </div>

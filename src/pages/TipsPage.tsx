@@ -171,12 +171,6 @@ export default function TipsPage() {
   const gruposDaLista: TipListGroup[] | undefined = grupos?.map((g) => ({
     key: g.id,
     label: g.label,
-    hint:
-      g.id === "upcoming"
-        ? "por horário de início"
-        : g.id === "started"
-          ? "odd provavelmente indisponível"
-          : "confronto não reconhecido",
     tips: g.tips,
     action: g.id === "started" ? marcarComecadas(g.tips) : undefined,
   }));
@@ -196,24 +190,51 @@ export default function TipsPage() {
       : houseIds.length === 1
         ? houseDisplayName(houses.find((h) => h.id === houseIds[0])?.name ?? "1 casa")
         : `${houseIds.length} casas`;
-  const toggleInicio = (id: string) =>
-    setInicio(inicio.includes(id) ? inicio.filter((v) => v !== id) : [...inicio, id]);
+  // O filtro de Início reaproveita a multi-seleção de Casa, que trabalha com
+  // ids numéricos: o índice da opção faz esse papel.
+  const inicioOptions = TIP_GROUP_OPTIONS.map((o, i) => ({ id: i, name: `${o.label} (${contagemInicio[o.value] ?? 0})` }));
+  const inicioIds = TIP_GROUP_OPTIONS.flatMap((o, i) => (inicio.includes(o.value) ? [i] : []));
 
   return (
     <MainLayout
       title="Tips"
       hideBottomNav={selectionMode}
       subtitle={subtitle}
-      actions={
-        // No desktop nao ha pull-to-refresh: a tip chega de fora do app, e sem
-        // isso a unica forma de buscar a proxima e' recarregar a pagina.
-        <RefreshButton
-          onRefresh={() => void refetch()}
-          isFetching={isFetching}
-          updatedAt={dataUpdatedAt}
-          label="Atualizar tips"
-          className="hidden md:flex"
-        />
+      desktopHeader={
+        <div className="flex items-end gap-6">
+          <div role="tablist" className="flex items-end gap-6">
+            {tabs.map((t) => {
+              const ativa = tab === t.value;
+              return (
+                <button
+                  key={t.value}
+                  role="tab"
+                  aria-selected={ativa}
+                  onClick={() => setTab(t.value)}
+                  className={cn(
+                    "-mb-px flex items-center gap-2 border-b-2 pb-3 text-sm transition-colors duration-150",
+                    ativa ? "border-accent font-medium text-foreground" : "border-transparent text-zinc-400 hover:text-foreground",
+                  )}
+                >
+                  {t.label}
+                  {summary && (
+                    <span className={cn("text-[13px] tabular-nums", ativa ? "text-zinc-400" : "text-zinc-500")}>
+                      {summary[t.countKey]}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {/* Resumo discreto e o atualizar (no desktop não há puxar pra baixo:
+              a tip chega de fora do app). */}
+          <div className="ml-auto flex items-center gap-1 pb-2 text-xs text-zinc-500">
+            {summary && summary.pendingStake > 0 && (
+              <span className="tabular-nums">{formatMoney(summary.pendingStake, { cents: false })} em stake ·</span>
+            )}
+            <RefreshButton onRefresh={() => void refetch()} isFetching={isFetching} updatedAt={dataUpdatedAt} label="Atualizar tips" className="px-1" />
+          </div>
+        </div>
       }
       mobileHeader={
         <PageHeader
@@ -250,79 +271,32 @@ export default function TipsPage() {
     >
       <PullToRefreshIndicator distance={pull.distance} refreshing={pull.refreshing} />
 
-      {/* Desktop: abas sublinhadas logo abaixo do título (são a visão da
-          página), depois a linha de filtros, cada uma entre divisórias de
-          largura cheia. */}
-      <div role="tablist" className="-mx-6 -mt-6 hidden items-end gap-6 border-b border-border px-6 md:flex">
-        {tabs.map((t) => {
-          const ativa = tab === t.value;
-          return (
-            <button
-              key={t.value}
-              role="tab"
-              aria-selected={ativa}
-              onClick={() => setTab(t.value)}
-              className={cn(
-                "-mb-px flex items-center gap-2 border-b-2 pb-2.5 text-sm transition-colors duration-150",
-                ativa ? "border-accent font-medium text-foreground" : "border-transparent text-zinc-400 hover:text-foreground",
-              )}
-            >
-              {t.label}
-              {summary && (
-                <span
-                  className={cn(
-                    "min-w-[20px] rounded px-1.5 py-px text-center text-[11px] tabular-nums leading-4",
-                    ativa
-                      ? "bg-accent/[0.22] text-foreground"
-                      : "bg-foreground/[0.06] text-zinc-400",
-                  )}
-                >
-                  {summary[t.countKey]}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="-mx-6 hidden items-center gap-3 border-b border-border px-6 py-3.5 md:flex">
-        <SearchField value={busca} onChange={setBusca} placeholder="Buscar evento ou mercado" className="h-10 w-[340px]" />
+      {/* Desktop: busca larga e, ao lado, os filtros. As abas moram no
+          header (desktopHeader), junto do resumo e do atualizar. */}
+      <div className="-mx-6 -mt-6 mb-2 hidden items-center gap-2 px-6 py-3.5 md:flex">
+        <SearchField value={busca} onChange={setBusca} placeholder="Buscar evento ou mercado" className="h-10 min-w-0 flex-1 rounded-md" />
 
         <HouseMultiSelect
           houses={houses}
           selected={houseIds}
           onChange={setHouseIds}
           label="Casa"
+          align="end"
           className="h-10 rounded-md border border-foreground/10 px-3 transition-colors hover:bg-foreground/[0.03]"
         />
 
         {tab === "pending" && (
-          <>
-            <span className="mx-1 h-5 w-px bg-foreground/10" />
-            <span className="text-xs font-medium uppercase tracking-wider text-muted">Início</span>
-            <div className="flex items-center gap-0.5">
-              {TIP_GROUP_OPTIONS.map((o) => {
-                const ativo = inicio.includes(o.value);
-                return (
-                  <button
-                    key={o.value}
-                    type="button"
-                    aria-pressed={ativo}
-                    onClick={() => toggleInicio(o.value)}
-                    className={cn(
-                      "flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition-colors duration-150",
-                      ativo
-                        ? "bg-accent/[0.14] text-foreground"
-                        : "text-zinc-300 hover:bg-foreground/[0.04]",
-                    )}
-                  >
-                    {o.label}
-                    <span className="tabular-nums text-zinc-500">{contagemInicio[o.value] ?? 0}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </>
+          <HouseMultiSelect
+            houses={inicioOptions}
+            selected={inicioIds}
+            onChange={(ids) => setInicio(ids.map((i) => TIP_GROUP_OPTIONS[i].value))}
+            label="Início"
+            allLabel="Todos"
+            noun={["início", "inícios"]}
+            searchable={false}
+            align="end"
+            className="h-10 rounded-md border border-foreground/10 px-3 transition-colors hover:bg-foreground/[0.03]"
+          />
         )}
       </div>
 
@@ -397,6 +371,7 @@ export default function TipsPage() {
               <TipsListDesktop
                 tips={tips}
                 groups={gruposDaLista}
+                showStatus={tab !== "pending"}
                 selectedId={selecionada?.id ?? null}
                 onSelect={(tip) => {
                   setSelecionadaId(tip.id);

@@ -44,6 +44,7 @@ export function TipsListDesktop({
   checkedIds,
   onToggle,
   selectAll,
+  showStatus = false,
 }: {
   tips: TipItem[];
   /** Agrupamento pronto (fila pendente, por horário do jogo). Sem ele, por dia de chegada. */
@@ -53,6 +54,8 @@ export function TipsListDesktop({
   checkedIds: Set<number>;
   onToggle?: (id: number, shiftKey: boolean) => void;
   selectAll?: { checked: boolean | "indeterminate"; onToggle: () => void; count: number };
+  /** Coluna de status: só fora da fila pendente. */
+  showStatus?: boolean;
 }) {
   const grupos: TipListGroup[] =
     groups ??
@@ -65,8 +68,8 @@ export function TipsListDesktop({
 
   return (
     <div className="min-w-0 overflow-x-auto">
-      <div className="min-w-[900px]">
-      <TipColumnHeaderDesktop selectAll={onToggle ? selectAll : undefined} selectionMode={checkedIds.size > 0} />
+      <div className="min-w-[640px]">
+      <TipColumnHeaderDesktop selectAll={onToggle ? selectAll : undefined} selectionMode={checkedIds.size > 0} showStatus={showStatus} />
       {grupos.map((grupo) => (
         <section key={grupo.key} className="min-w-0">
           <SectionLabel className="border-b border-border px-3 py-2.5" count={grupo.tips.length} action={grupo.action}>
@@ -83,6 +86,7 @@ export function TipsListDesktop({
                 checked={checkedIds.has(tip.id)}
                 onToggle={onToggle ? (shiftKey) => onToggle(tip.id, shiftKey) : undefined}
                 selectionMode={checkedIds.size > 0}
+                showStatus={showStatus}
               />
             ))}
           </div>
