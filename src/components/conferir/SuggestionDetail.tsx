@@ -42,30 +42,53 @@ const quandoDe = (s: SettlementSuggestion) =>
 
 const rotuloCls = "text-[11px] font-medium uppercase tracking-wider";
 
-/** Placar grande, com o lado que perdeu apagado. Sem "A x B" no jogo, só o placar. */
+/**
+ * Placar em uma linha, como contexto: o que decide a maioria dos mercados
+ * (assistências, escanteios, cartões…) é o que o bot apurou, não o placar.
+ */
 function Placar({ s }: { s: SettlementSuggestion }) {
   const [casa, fora] = s.game.split(/\s+x\s+/i);
   const temPlacar = s.homeScore != null && s.awayScore != null;
   const tom = (meu: number | null, outro: number | null) =>
-    meu != null && outro != null && meu < outro ? "text-zinc-400" : "text-foreground";
+    meu != null && outro != null && meu < outro ? "text-zinc-500" : "text-zinc-200";
   return (
-    <div className="rounded-xl border border-foreground/10 px-4 py-4">
-      <p className={cn(rotuloCls, "mb-2.5 text-zinc-500")}>Placar final</p>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
-        <span className={cn("line-clamp-2 break-words text-[15px] font-semibold leading-tight", tom(s.homeScore, s.awayScore))}>{fora ? casa : ""}</span>
-        <span className="flex items-baseline gap-2 text-3xl font-semibold tabular-nums">
-          {temPlacar ? (
-            <>
-              <span className={tom(s.homeScore, s.awayScore)}>{s.homeScore}</span>
-              <span className="text-base text-zinc-600">×</span>
-              <span className={tom(s.awayScore, s.homeScore)}>{s.awayScore}</span>
-            </>
-          ) : (
-            <span className="text-zinc-500">—</span>
-          )}
-        </span>
-        <span className={cn("line-clamp-2 break-words text-right text-[15px] leading-tight", tom(s.awayScore, s.homeScore))}>{fora ?? ""}</span>
-      </div>
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-foreground/10 px-4 py-2.5 text-[13.5px]">
+      <span className="shrink-0 text-zinc-500">Placar final</span>
+      <span className="flex min-w-0 items-baseline justify-end gap-1.5 tabular-nums">
+        <span className={cn("truncate", tom(s.homeScore, s.awayScore))}>{fora ? casa : ""}</span>
+        {temPlacar ? (
+          <span className="shrink-0 font-semibold">
+            <span className={tom(s.homeScore, s.awayScore)}>{s.homeScore}</span>
+            <span className="mx-1 text-zinc-600">×</span>
+            <span className={tom(s.awayScore, s.homeScore)}>{s.awayScore}</span>
+          </span>
+        ) : (
+          <span className="text-zinc-500">—</span>
+        )}
+        <span className={cn("truncate", tom(s.awayScore, s.homeScore))}>{fora ?? ""}</span>
+      </span>
+    </div>
+  );
+}
+
+/** O que o bot apurou do mercado ("Pascal Siakam: 4 assistências"), em destaque. */
+function Apurado({ s }: { s: SettlementSuggestion }) {
+  const v = visualDe(s);
+  const color = usePerformanceColor();
+  const cor = v.sign ? color(v.sign) : "var(--color-text)";
+  const partes = itens(s.explanation ?? "", ";");
+  if (!partes.length) return null;
+  return (
+    <div>
+      <p className={cn(rotuloCls, "mb-2 text-zinc-500")}>Resultado do mercado</p>
+      <ul className="space-y-2 rounded-xl border border-foreground/10 px-4 py-3.5">
+        {partes.map((e, i) => (
+          <li key={i} className="flex items-start gap-2.5 text-[17px] font-semibold leading-snug text-foreground">
+            <v.Icone size={20} weight="fill" className="mt-0.5 shrink-0" style={{ color: cor }} />
+            {e}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -87,7 +110,7 @@ function Ficha({ s }: { s: SettlementSuggestion }) {
   );
 }
 
-/** "O bot propõe: Ganhou · Lucro +R$ 55,00", com o porquê embaixo. */
+/** "O bot propõe: Ganhou · Lucro +R$ 55,00". O porquê fica em Apurado. */
 function Veredito({ s }: { s: SettlementSuggestion }) {
   const v = visualDe(s);
   const color = usePerformanceColor();
@@ -106,16 +129,6 @@ function Veredito({ s }: { s: SettlementSuggestion }) {
         <span>{v.rotulo}</span>
         <span>{v.sign ? `${lucro > 0 ? "+" : ""}${formatMoney(lucro)}` : formatMoney(s.stake)}</span>
       </div>
-      {s.explanation && (
-        <ul className="mt-3 space-y-1.5 border-t pt-3 text-[13.5px] text-zinc-200" style={{ borderColor: "inherit" }}>
-          {itens(s.explanation, ";").map((e, i) => (
-            <li key={i} className="flex items-start gap-2.5">
-              <v.Icone size={17} className="mt-px shrink-0" style={{ color: cor }} />
-              {e}
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
@@ -123,10 +136,11 @@ function Veredito({ s }: { s: SettlementSuggestion }) {
 function Corpo({ s }: { s: SettlementSuggestion }) {
   return (
     <div className="space-y-4">
-      <Placar s={s} />
       <Selecoes market={s.market} />
-      <Ficha s={s} />
+      <Apurado s={s} />
       <Veredito s={s} />
+      <Ficha s={s} />
+      <Placar s={s} />
     </div>
   );
 }
