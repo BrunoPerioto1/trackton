@@ -52,10 +52,10 @@ function Placar({ s }: { s: SettlementSuggestion }) {
   const tom = (meu: number | null, outro: number | null) =>
     meu != null && outro != null && meu < outro ? "text-zinc-500" : "text-zinc-200";
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-foreground/10 px-4 py-2.5 text-[13.5px]">
-      <span className="shrink-0 text-zinc-500">Placar final</span>
-      <span className="flex min-w-0 items-baseline justify-end gap-1.5 tabular-nums">
-        <span className={cn("truncate", tom(s.homeScore, s.awayScore))}>{fora ? casa : ""}</span>
+    <div className="rounded-xl border border-foreground/10 px-4 py-2.5 text-[13.5px]">
+      <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Placar final</p>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 tabular-nums">
+        <span className={cn("break-words leading-tight", tom(s.homeScore, s.awayScore))}>{fora ? casa : ""}</span>
         {temPlacar ? (
           <span className="shrink-0 font-semibold">
             <span className={tom(s.homeScore, s.awayScore)}>{s.homeScore}</span>
@@ -65,8 +65,8 @@ function Placar({ s }: { s: SettlementSuggestion }) {
         ) : (
           <span className="text-zinc-500">—</span>
         )}
-        <span className={cn("truncate", tom(s.awayScore, s.homeScore))}>{fora ?? ""}</span>
-      </span>
+        <span className={cn("break-words text-right leading-tight", tom(s.awayScore, s.homeScore))}>{fora ?? ""}</span>
+      </div>
     </div>
   );
 }
