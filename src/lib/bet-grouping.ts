@@ -1,6 +1,7 @@
 import { format, getISOWeek } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { BetItem } from "@/api/routes/get-bets";
+import { sortBySameGame } from "./bet-same-game";
 import { settledProfit } from "./bet-status";
 
 export interface DayGroup {
@@ -74,6 +75,12 @@ export function groupBets(apostas: BetItem[]): MonthGroup[] {
     }
     day.total += settledProfit(bet);
     day.bets.push(bet);
+  }
+
+  for (const month of months.values()) {
+    for (const week of month.weeks) {
+      for (const day of week.days) day.bets = sortBySameGame(day.bets);
+    }
   }
 
   return Array.from(months.values());
