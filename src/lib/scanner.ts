@@ -1,4 +1,4 @@
-// Regras da tela /admin/scanner que não são JSX. Ver stsbackend/docs/scanner.md.
+// Regras da tela /admin/scanner que não são JSX. Ver trackton-api/docs/scanner.md.
 
 /**
  * Id do torneio a partir do que foi colado: o id cru ou a URL do SofaScore.

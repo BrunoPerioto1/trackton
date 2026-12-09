@@ -2,13 +2,13 @@
 
 Dashboard em React pra controlar apostas esportivas. Você registra colando o print do bilhete, deixa o bot do Telegram registrar sozinho, ou digita na mão quando quiser — e depois concilia saldo por casa e olha ROI e taxa de acerto de verdade.
 
-Backend companheiro: **[stsbackend](https://github.com/BrunoPerioto1/stsbackend)**.
+Backend companheiro: **[trackton-api](https://github.com/BrunoPerioto1/trackton-api)**.
 
 ```mermaid
 graph LR
-    U["Você"] --> UI["sts (este app)"]
-    TG["Canal de tips"] --> BOT["Bot do Telegram<br/>(stsbackend)"]
-    UI -->|"REST + JWT"| API["API stsbackend"]
+    U["Você"] --> UI["trackton (este app)"]
+    TG["Canal de tips"] --> BOT["Bot do Telegram<br/>(trackton-api)"]
+    UI -->|"REST + JWT"| API["trackton-api"]
     BOT --> API
     API --> DB[("PostgreSQL")]
 ```
@@ -146,7 +146,7 @@ cp .env.example .env.local   # aponte VITE_API_URL pro seu backend
 npm run dev                  # http://localhost:8080
 ```
 
-Só existe uma variável: `VITE_API_URL`, a URL base da API do stsbackend, com barra no final.
+Só existe uma variável: `VITE_API_URL`, a URL base da API (trackton-api), com barra no final.
 
 ```bash
 npm run build

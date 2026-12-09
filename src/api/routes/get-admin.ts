@@ -166,7 +166,7 @@ export async function deleteAdminHouseLogo(id: number): Promise<HouseLogoResult>
   return res.data;
 }
 
-// ---- Scanner do SofaScore (/admin/scanner). Regras em stsbackend/docs/scanner.md.
+// ---- Scanner do SofaScore (/admin/scanner). Regras em trackton-api/docs/scanner.md.
 
 export type ScannerCheckStatus = "ok" | "invalid_id" | "blocked" | "error";
 
