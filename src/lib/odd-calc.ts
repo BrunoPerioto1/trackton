@@ -1,5 +1,5 @@
-// "Odd mudou?" — a mesma conta da calculadora que o canal linka
-// (calc.peixeesperto.com.br/?justa=X): Kelly a 1/4 sobre a odd justa da tip.
+// "Odd mudou?" — a mesma conta da calculadora que o grupo de origem linka
+// (<TIP_CALC_HOST da API>/?justa=X): Kelly a 1/4 sobre a odd justa da tip.
 // Conferido contra ela: justa 1.982, casa 3.00 → edge +51,36%, 6,42% da banca.
 
 // Fração de Kelly da calculadora do canal. É também o que gera a % da tip:
