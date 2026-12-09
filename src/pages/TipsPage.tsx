@@ -122,7 +122,18 @@ export default function TipsPage() {
   );
   // Contagem de cada bloco antes do filtro: é o que as opções de Início mostram.
   const contagemInicio = Object.fromEntries((todosGrupos ?? []).map((g) => [g.id, g.tips.length]));
-  const tips = useMemo(() => (grupos ? grupos.flatMap((g) => g.tips) : tipsDoServidor), [grupos, tipsDoServidor]);
+  // Lista única por envio, a mais nova em cima: tip cai rápido, e com blocos
+  // uma tip sem horário (ou com horário errado) ficava escondida lá embaixo.
+  // Os blocos só servem pro filtro "Início".
+  const tips = useMemo(
+    () =>
+      grupos
+        ? grupos
+            .flatMap((g) => g.tips)
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        : tipsDoServidor,
+    [grupos, tipsDoServidor],
+  );
 
   // Só no desktop: a linha clicada abre o painel da direita. Guarda o id, não
   // a tip — depois de planilhar/descartar a lista é refeita, e um objeto
@@ -168,12 +179,12 @@ export default function TipsPage() {
     </button>
   );
 
-  const gruposDaLista: TipListGroup[] | undefined = grupos?.map((g) => ({
-    key: g.id,
-    label: g.label,
-    tips: g.tips,
-    action: g.id === "started" ? marcarComecadas(g.tips) : undefined,
-  }));
+  // Sem blocos na lista. Só quando o filtro é "Iniciados" sozinho a lista vira
+  // esse bloco, pra manter a ação em lote das já começadas.
+  const soIniciados = grupos?.length === 1 && grupos[0].id === "started" && inicioAtivo;
+  const gruposDaLista: TipListGroup[] | undefined = soIniciados
+    ? [{ key: "started", label: grupos![0].label, tips, action: marcarComecadas(tips) }]
+    : undefined;
 
   // Recarregar é puxar a lista pra baixo, como no resto do app — não sobra
   // botão de reload competindo com o "..." na largura do header.
