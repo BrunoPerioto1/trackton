@@ -28,6 +28,8 @@ const PlanoPage = lazy(() => import("./pages/PlanoPage"));
 const LandingPage = lazy(() => import("./pages/LandingPage"));
 // Lazy como a landing: as duas trazem o <Logo />, e com ele a fonte dos títulos.
 const LegalPage = lazy(() => import("./pages/LegalPage"));
+// Mini App do ✏️ Editar da tip (abre dentro do Telegram, sem login do site).
+const TgEditarPage = lazy(() => import("./pages/TgEditarPage"));
 import { Navigate, useSearchParams } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { clearToken, getToken } from '@/lib/auth-session';
@@ -92,6 +94,14 @@ const App = () => (
         />
         <Route path="/termos" element={<LegalRoute doc="termos" />} />
         <Route path="/privacidade" element={<LegalRoute doc="privacidade" />} />
+        <Route
+          path="/tg/editar"
+          element={
+            <Suspense fallback={<div className="min-h-dvh bg-background" />}>
+              <TgEditarPage />
+            </Suspense>
+          }
+        />
         {/* Layout route sem path: a casca (sidebar/bottom nav) monta uma vez
             e as telas trocam dentro do <Outlet />. Antes cada pagina montava a
             propria casca, entao ela remontava a cada navegacao. */}
