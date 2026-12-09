@@ -8,7 +8,12 @@ export interface TipWebAppView {
   house: string | null;
   odd: number | null;
   limit: number | null;
-  houses: string[];
+  /** Casa cadastrada que bate com o 🏠 da cópia (null se nenhuma bate). */
+  houseId: number | null;
+  /** Casas ativas pro CasaSheet. */
+  houseOptions: { id: number; name: string }[];
+  /** Apostas do usuário por casa: as "usadas recentemente" do CasaSheet. */
+  houseCounts: Record<number, number>;
 }
 
 export interface TipWebAppChanges {

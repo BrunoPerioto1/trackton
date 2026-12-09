@@ -5,6 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { houseDisplayName } from "@/lib/format";
+import { HouseAvatar } from "@/components/ui/house-avatar";
+import { CasaSheet } from "@/components/apostas/CasaSheet";
+import { SheetSelectField } from "@/components/apostas/SheetSelectField";
 import {
   loadTelegramWebApp,
   telegramInitData,
@@ -45,7 +49,8 @@ export default function TgEditarPage() {
 
   const [odd, setOdd] = useState("");
   const [limit, setLimit] = useState("");
-  const [house, setHouse] = useState("");
+  const [houseId, setHouseId] = useState<number | null>(null);
+  const [casaOpen, setCasaOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -60,11 +65,11 @@ export default function TgEditarPage() {
       const data = telegramInitData(tg);
       setInitData(data);
       if (!data) {
-        setState({ kind: "error", message: "Abra esta tela pelo botão ✏️ Editar da tip no Telegram." });
+        setState({ kind: "error", message: "Abra esta tela pelo botão ✏️ da tip no Telegram." });
         return;
       }
       if (!Number.isInteger(tipId) || tipId <= 0) {
-        setState({ kind: "error", message: "Link sem a tip. Toque de novo em ✏️ Editar." });
+        setState({ kind: "error", message: "Link sem a tip. Toque de novo no ✏️." });
         return;
       }
       try {
@@ -72,7 +77,7 @@ export default function TgEditarPage() {
         if (!alive) return;
         setOdd(asInput(tip.odd));
         setLimit(asInput(tip.limit));
-        setHouse(tip.house ?? "");
+        setHouseId(tip.houseId);
         setState({ kind: "ready", tip });
       } catch (e) {
         if (alive) setState({ kind: "error", message: (e as Error).message });
@@ -84,6 +89,7 @@ export default function TgEditarPage() {
   }, [tipId]);
 
   const tip = state.kind === "ready" ? state.tip : null;
+  const houseName = tip?.houseOptions.find((h) => h.id === houseId)?.name ?? null;
 
   // Só vai o que mudou: campo intocado não reescreve a linha do card.
   const changes = useMemo<TipWebAppChanges>(() => {
@@ -93,9 +99,9 @@ export default function TgEditarPage() {
     const newLimit = parseDecimal(limit);
     if (newOdd !== null && newOdd !== tip.odd) out.odd = newOdd;
     if (tip.limit !== null && newLimit !== null && newLimit !== tip.limit) out.limit = newLimit;
-    if (house && house !== tip.house) out.house = house;
+    if (houseName && houseId !== tip.houseId) out.house = houseName;
     return out;
-  }, [tip, odd, limit, house]);
+  }, [tip, odd, limit, houseId, houseName]);
 
   const oddInvalid = odd.trim() !== "" && (parseDecimal(odd) ?? 0) <= 1;
   const limitInvalid = limit.trim() !== "" && (parseDecimal(limit) ?? 0) <= 0;
@@ -107,7 +113,7 @@ export default function TgEditarPage() {
     setSaveError(null);
     try {
       const result = await editTip(tip.tipId, initData, changes);
-      setState({ kind: "ready", tip: { ...tip, ...changes, text: result.text } });
+      setState({ kind: "ready", tip: { ...tip, ...changes, houseId, text: result.text } });
       setSaved(true);
       webApp?.HapticFeedback?.notificationOccurred("success");
       // Dentro do Telegram volta pra conversa, onde a mensagem já mudou.
@@ -150,22 +156,26 @@ export default function TgEditarPage() {
             {tip.text}
           </pre>
 
+          {/* Mesmo campo e sheet de Casa do formulário de aposta no celular. */}
           <div className="space-y-1.5">
-            <Label htmlFor="tg-house">🏠 Casa</Label>
-            <select
-              id="tg-house"
-              value={house}
-              onChange={(e) => setHouse(e.target.value)}
-              className="flex min-h-[44px] w-full rounded-md border border-input bg-card px-[10px] text-base text-foreground focus-visible:outline-none focus-visible:border-accent"
-            >
-              {!tip.house && <option value="">Escolha a casa</option>}
-              {tip.houses.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
+            <Label>🏠 Casa</Label>
+            <SheetSelectField
+              summary={houseName ? houseDisplayName(houseName) : (tip.house ?? "")}
+              placeholder="Selecionar"
+              leading={houseName ? <HouseAvatar name={houseName} size="sm" /> : undefined}
+              onOpen={() => setCasaOpen(true)}
+            />
           </div>
+          <CasaSheet
+            nested={false}
+            multiple={false}
+            open={casaOpen}
+            onOpenChange={setCasaOpen}
+            houses={tip.houseOptions}
+            houseIds={houseId !== null ? [houseId] : []}
+            onChange={(ids) => setHouseId(ids[0] ?? null)}
+            counts={tip.houseCounts}
+          />
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">

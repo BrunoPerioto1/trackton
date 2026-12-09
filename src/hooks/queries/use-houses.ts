@@ -54,10 +54,11 @@ export function useHouseLogoUrl(name: string): string | undefined {
 
 // getHouseBalances aceita filtro opcional; o wrapper evita o react-query passar
 // o QueryFunctionContext como params.
-export function useHouseBalances() {
+export function useHouseBalances({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: [...HOUSES_KEY, "balances"],
     queryFn: () => getHouseBalances(),
+    enabled,
   });
 }
 

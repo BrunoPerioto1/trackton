@@ -46,6 +46,9 @@ interface CasaSheetProps {
   // fecha o sheet, sem rodapé de Aplicar. Default true preserva o
   // comportamento de filtro (multi-seleção + Aplicar).
   multiple?: boolean;
+  // Apostas por casa já conhecidas. O Mini App do Telegram não tem o login
+  // do site: sem isto o sheet chamaria /house/balances, que pede JWT.
+  counts?: Record<number, number>;
 }
 
 export function CasaSheet({
@@ -56,18 +59,20 @@ export function CasaSheet({
   onChange,
   multiple = true,
   nested = true,
+  counts,
 }: CasaSheetProps) {
   const [search, setSearch] = useState("");
   const [recentIds, setRecentIds] = useState<number[]>([]);
 
   // Compartilhado com a tela de Casas: abrir o sheet nao refaz a requisicao se
   // ela ja estiver no cache.
-  const { data: balanceRows } = useHouseBalances();
+  const { data: balanceRows } = useHouseBalances({ enabled: !counts });
   const balances = useMemo(() => {
+    if (counts) return counts;
     const map: Record<number, number> = {};
     for (const r of balanceRows ?? []) map[r.houseId] = Number(r.totalBets);
     return map;
-  }, [balanceRows]);
+  }, [balanceRows, counts]);
 
   useEffect(() => {
     if (!open) return;
