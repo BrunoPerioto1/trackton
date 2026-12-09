@@ -6,19 +6,17 @@ import { HousesSearch, type HouseSegment, type HouseSegmentOption, type HouseSor
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { MainLayout } from "@/components/layout/MainLayout";
-import { ArrowUpRight, Buildings, DownloadSimple } from "@phosphor-icons/react";
+import { ArrowUpRight, Buildings } from "@phosphor-icons/react";
 import { HouseBalanceDto } from "@/api/routes/get-houses";
 import { useHouseBalances, useHouseMetrics } from "@/hooks/queries/use-houses";
 import { useInvalidateBetData } from "@/hooks/queries/use-invalidate";
 import { actionToast } from "@/lib/action-toast";
-import { HEADER_BUTTON, HEADER_BUTTON_SECONDARY } from "@/components/ui/toolbar";
-import { exportHousesCsv } from "@/lib/bet-exports";
+import { HEADER_BUTTON } from "@/components/ui/toolbar";
 import { formatInt } from "@/lib/format";
 import { metricsFromBalances } from "@/lib/house-metrics";
 import { idleDays, staleDaysFrom } from "@/lib/house-activity";
 import { groupHouses, houseGroupId, houseMoney } from "@/lib/house-groups";
 import { useMe } from "@/hooks/queries/use-me";
-import { useProGate } from "@/hooks/queries/use-plan";
 import { NovaTransacaoModal } from "./NovaTransacaoModal";
 import { MovimentacaoModal } from "./MovimentacaoModal";
 import { SaqueLoteModal } from "./SaqueLoteModal";
@@ -27,14 +25,13 @@ import { SaqueLoteModal } from "./SaqueLoteModal";
 // invalidaria o useMemo que depende de `houses`.
 const EMPTY_HOUSES: HouseBalanceDto[] = [];
 
-// Desktop. Monta o próprio MainLayout porque o CSV e o Saque em lote do
-// cabeçalho dependem do filtro desta tela.
+// Desktop. Monta o próprio MainLayout porque o Saque em lote do cabeçalho
+// fica nesta tela.
 export function CasasApostaView() {
   const balancesQuery = useHouseBalances();
   const metricsQuery = useHouseMetrics();
   const invalidate = useInvalidateBetData();
   const { me } = useMe();
-  const proGate = useProGate();
   const staleDays = staleDaysFrom(me?.staleHouseDays);
 
   const houses = balancesQuery.data ?? EMPTY_HOUSES;
@@ -126,15 +123,6 @@ export function CasasApostaView() {
 
   const headerActions = (
     <>
-      <Button
-        variant="secondary"
-        size="sm"
-        disabled={loading}
-        onClick={() => proGate("csvExport", "Exportar CSV") && exportHousesCsv(filteredHouses)}
-        className={HEADER_BUTTON_SECONDARY}
-      >
-        <DownloadSimple /> CSV
-      </Button>
       <Button size="sm" disabled={loading} onClick={() => setIsSaqueLoteOpen(true)} className={HEADER_BUTTON}>
         <ArrowUpRight /> Saque em lote
       </Button>

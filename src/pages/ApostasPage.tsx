@@ -14,19 +14,16 @@ import { MobileFiltersSheet } from "@/components/apostas/MobileFiltersSheet";
 import { MobileStatusPills } from "@/components/apostas/MobileStatusPills";
 import { MobileSearchBar } from "@/components/apostas/MobileSearchHeader";
 import { useBulkSelection } from "@/hooks/apostas/use-bulk-selection";
-import { exportBetsListCsv } from "@/lib/bet-exports";
 import { takeSharedImages } from "@/lib/shared-images";
 import { type BetItem } from "@/api/routes/get-bets";
 import { useHouses } from "@/hooks/queries/use-houses";
-import { paramsFrom, useBetMonths } from "@/hooks/apostas/use-bets-query";
+import { useBetMonths } from "@/hooks/apostas/use-bets-query";
 import { useApostasFilters } from "@/hooks/apostas/use-apostas-filters";
 import { useBetActions } from "@/hooks/apostas/use-bet-actions";
-import { useProGate } from "@/hooks/queries/use-plan";
 import { Button } from "@/components/ui/button";
-import { DownloadSimple, MagnifyingGlass, Plus, SlidersHorizontal } from "@phosphor-icons/react";
-import { HEADER_BUTTON, HEADER_BUTTON_SECONDARY } from "@/components/ui/toolbar";
+import { MagnifyingGlass, Plus, SlidersHorizontal } from "@phosphor-icons/react";
+import { HEADER_BUTTON } from "@/components/ui/toolbar";
 import { cn } from "@/lib/utils";
-import { actionToast } from "@/lib/action-toast";
 import { tapHaptic } from "@/lib/haptics";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
@@ -38,7 +35,6 @@ export default function ApostasPage() {
   const houses = useHouses();
   const filters = useApostasFilters();
   const selection = useBulkSelection();
-  const proGate = useProGate();
 
   const [editAposta, setEditAposta] = useState<BetItem | null>(null);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -152,14 +148,6 @@ export default function ApostasPage() {
     isLoading: loading,
   };
 
-  // A tela só tem as linhas dos meses abertos: o CSV busca o filtro inteiro.
-  const exportCsv = () => {
-    if (!proGate("csvExport", "Exportar CSV")) return;
-    exportBetsListCsv(paramsFrom(filters.queryFilters)).catch(() =>
-      actionToast.error({ description: "Não deu pra exportar agora. Tente de novo." })
-    );
-  };
-
   const listProps = {
     filters: filters.queryFilters,
     months,
@@ -208,9 +196,6 @@ export default function ApostasPage() {
       }
       actions={
         <>
-          <Button variant="secondary" size="sm" disabled={loading} onClick={exportCsv} className={HEADER_BUTTON_SECONDARY}>
-            <DownloadSimple /> CSV
-          </Button>
           {/* Abaixo de md quem cria é o FAB. */}
           <Button size="sm" onClick={() => setCreateModalOpen(true)} className={cn(HEADER_BUTTON, "hidden md:inline-flex")}>
             <Plus /> Nova aposta
