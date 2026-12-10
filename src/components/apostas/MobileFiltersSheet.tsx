@@ -1,21 +1,19 @@
 import { useEffect, useState } from "react";
-import { format, parseISO } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarBlank, CaretRight } from "@phosphor-icons/react";
+import { Buildings, CheckCircle, Trophy } from "@phosphor-icons/react";
+import { getBets } from "@/api/routes/get-bets";
 import { BottomSheet } from "./BottomSheet";
-import { SheetSelectField } from "./SheetSelectField";
 import { StatusSheet } from "./StatusSheet";
 import { CasaSheet } from "./CasaSheet";
 import { SportSheet } from "./SportSheet";
-import { SportIcon } from "./SportIcon";
 import { useSports } from "@/hooks/queries/use-sports";
 import { PeriodCalendarSheet } from "./PeriodCalendarSheet";
 import { STATUS_OPTIONS } from "@/lib/bet-status";
 import { ORIGIN_OPTIONS } from "@/lib/bet-origin";
-import { Button } from "@/components/ui/button";
-import { FilterChip } from "@/components/ui/filter-chips";
-import { SectionLabel } from "@/components/ui/section-label";
-import { houseDisplayName } from "@/lib/format";
+import { HouseStack, PeriodField, RowGroup, SelectRow, SheetButton, SheetChip, SheetChipRow, SheetClear, SheetSection } from "@/components/ui/sheet-parts";
+import { formatInt, houseDisplayName } from "@/lib/format";
 import { defaultPeriod, periodRangeFor, type ApostasFilterState, type PeriodPreset } from "@/types/apostas-filters";
 
 const PERIOD_CHIPS: { value: Exclude<PeriodPreset, "custom">; label: string }[] = [
@@ -62,39 +60,54 @@ export function MobileFiltersSheet({ open, onOpenChange, value, onApply, houses 
     draft.origins.length > 0 || draft.unmatched,
   ].filter(Boolean).length;
 
-  const statusSummary =
-    draft.status.length === 0
-      ? "Todas"
-      : draft.status.length === 1
-        ? (STATUS_OPTIONS.find((o) => o.value === draft.status[0])?.label ?? "1 status")
-        : `${draft.status.length} status`;
-
-  const casaSummary =
-    draft.houseIds.length === 0
-      ? "Todas as casas"
-      : draft.houseIds.length === 1
-        ? houseDisplayName(houses.find((h) => h.id === draft.houseIds[0])?.name ?? "1 casa")
-        : `${draft.houseIds.length} casas`;
-
-  const sportSummary =
+  const selectedHouses = draft.houseIds.map((id) => houses.find((h) => h.id === id)?.name).filter((n): n is string => !!n);
+  const casaValue =
+    selectedHouses.length === 0 ? "Todas" : selectedHouses.length === 1 ? houseDisplayName(selectedHouses[0]) : `${selectedHouses.length} casas`;
+  const sportValue =
     draft.sportIds.length === 0
-      ? "Todos os esportes"
+      ? "Todos"
       : draft.sportIds.length === 1
         ? (sports.find((s) => s.id === draft.sportIds[0])?.name ?? "1 esporte")
         : `${draft.sportIds.length} esportes`;
+  const statusChosen = STATUS_OPTIONS.filter((o) => draft.status.includes(o.value));
+  const statusValue =
+    statusChosen.length === 0 ? "Todos" : statusChosen.length === 1 ? statusChosen[0].label : `${statusChosen[0].label} +${statusChosen.length - 1}`;
 
+  const days =
+    draft.period.from && draft.period.to ? differenceInCalendarDays(parseISO(draft.period.to), parseISO(draft.period.from)) + 1 : null;
   const periodLabel =
     draft.period.from && draft.period.to
-      ? `${format(parseISO(draft.period.from), "dd MMM", { locale: ptBR })} – ${format(parseISO(draft.period.to), "dd MMM", { locale: ptBR })}`
-      : "Selecionar período";
+      ? `${format(parseISO(draft.period.from), "dd MMM", { locale: ptBR })} – ${format(parseISO(draft.period.to), "dd MMM yyyy", { locale: ptBR })}`
+      : "Todo o histórico";
+
+  // O botão diz quantas apostas sobram antes de aplicar.
+  const { data: totalData } = useQuery({
+    queryKey: ["bets", "total", JSON.stringify(draft)],
+    queryFn: () =>
+      getBets({
+        startDate: draft.period.from || undefined,
+        endDate: draft.period.to || undefined,
+        resultIds: draft.status.map(Number),
+        houseIds: draft.houseIds,
+        sportIds: draft.sportIds,
+        origins: draft.origins,
+        unmatched: draft.unmatched,
+        perPage: 1,
+      }),
+    enabled: open,
+    staleTime: 60_000,
+  });
+  const total = totalData?.total;
 
   const handleClear = () =>
     setDraft({ period: defaultPeriod(), status: [], houseIds: [], sportIds: [], origins: [], unmatched: false });
 
-  const toggleOrigin = (value: string) =>
+  const origin = draft.unmatched ? "unmatched" : draft.origins.length === 1 ? draft.origins[0] : "all";
+  const setOrigin = (value: string) =>
     setDraft((d) => ({
       ...d,
-      origins: d.origins.includes(value) ? d.origins.filter((v) => v !== value) : [...d.origins, value],
+      origins: value === "all" || value === "unmatched" ? [] : [value],
+      unmatched: value === "unmatched",
     }));
 
   const handleApply = () => {
@@ -106,95 +119,76 @@ export function MobileFiltersSheet({ open, onOpenChange, value, onApply, houses 
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Filtros"
-      titleExtra={
-        activeCount > 0 && (
-          <span className="h-5 min-w-[20px] px-1 rounded-full bg-accent text-white text-xs font-medium flex items-center justify-center">
-            {activeCount}
-          </span>
-        )
-      }
+      hideClose
+      title="Filtrar apostas"
+      action={<SheetClear onClick={handleClear} disabled={activeCount === 0} />}
       footer={
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" className="min-h-[44px] px-4" onClick={handleClear}>
-            Limpar
-          </Button>
-          <Button className="flex-1 min-h-[44px]" onClick={handleApply}>
-            Aplicar
-          </Button>
-        </div>
+        <SheetButton onClick={handleApply}>
+          {total == null ? "Ver apostas" : `Ver ${formatInt(total)} ${total === 1 ? "aposta" : "apostas"}`}
+        </SheetButton>
       }
     >
-      <div className="py-3 space-y-5">
-        <section className="space-y-2">
-          <SectionLabel as="h3">Período</SectionLabel>
-          <div className="flex flex-wrap gap-2">
+      <div className="space-y-6 pb-4">
+        <SheetSection label="Período">
+          <SheetChipRow>
             {PERIOD_CHIPS.map((chip) => (
-              <FilterChip
+              <SheetChip
                 key={chip.value}
-                active={draft.period.preset === chip.value}
+                // O padrão (dia 1 até hoje) é o "Mês atual" que ainda não acabou.
+                active={draft.period.preset === chip.value || (chip.value === "mes" && !periodChanged)}
                 onClick={() => setDraft((d) => ({ ...d, period: { preset: chip.value, ...periodRangeFor(chip.value) } }))}
               >
                 {chip.label}
-              </FilterChip>
+              </SheetChip>
             ))}
-          </div>
-        </section>
-
-        <section className="space-y-1.5">
-          <SectionLabel as="h3">Status</SectionLabel>
-          <SheetSelectField summary={statusSummary} onOpen={() => setStatusOpen(true)} />
-        </section>
-
-        <section className="space-y-1.5">
-          <SectionLabel as="h3">Casa</SectionLabel>
-          <SheetSelectField summary={casaSummary} onOpen={() => setCasaOpen(true)} />
-        </section>
-
-        <section className="space-y-1.5">
-          <SectionLabel as="h3">Esporte</SectionLabel>
-          <SheetSelectField
-            summary={sportSummary}
-            onOpen={() => setSportOpen(true)}
-            leading={
-              draft.sportIds.length === 1 && (
-                <SportIcon name={sports.find((s) => s.id === draft.sportIds[0])?.name} className="text-zinc-400 shrink-0" />
-              )
-            }
-          />
-        </section>
-
-        <section className="space-y-2">
-          <SectionLabel as="h3">Origem</SectionLabel>
-          <div className="flex flex-wrap gap-2">
-            {[
-              ...ORIGIN_OPTIONS.map((o) => ({ key: o.value, label: o.label, active: draft.origins.includes(o.value), toggle: () => toggleOrigin(o.value) })),
-              {
-                key: "unmatched",
-                label: "Sem jogo identificado",
-                active: draft.unmatched,
-                toggle: () => setDraft((d) => ({ ...d, unmatched: !d.unmatched })),
-              },
-            ].map((chip) => (
-              <FilterChip key={chip.key} active={chip.active} onClick={chip.toggle}>
-                {chip.label}
-              </FilterChip>
-            ))}
-          </div>
-        </section>
-
-        <section className="space-y-1.5">
-          <SectionLabel as="h3">Período personalizado</SectionLabel>
-          <button
-            type="button"
+          </SheetChipRow>
+          <PeriodField
+            label={periodLabel}
+            hint={days ? `${days} ${days === 1 ? "dia" : "dias"} · toque para escolher outras datas` : "toque para escolher as datas"}
+            active={draft.period.preset === "custom" && periodChanged}
             onClick={() => setCalendarOpen(true)}
-            className="flex w-full items-center gap-2.5 min-h-[44px] rounded-md border border-input bg-card px-[10px] py-[8px] text-left"
-          >
-            <CalendarBlank className="h-4 w-4 text-zinc-500 shrink-0" />
-            <span className="flex-1 text-sm text-foreground truncate">{periodLabel}</span>
-            <CaretRight className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
-          </button>
-        </section>
+          />
+        </SheetSection>
+
+        <SheetSection label="Refinar">
+          <RowGroup>
+            <SelectRow
+              icon={CheckCircle}
+              label="Status"
+              preview={
+                statusChosen.length > 0 && (
+                  <span className="flex shrink-0 gap-1">
+                    {statusChosen.slice(0, 3).map((o) => (
+                      <span key={o.value} className="h-2.5 w-2.5 rounded-full" style={{ background: o.color }} />
+                    ))}
+                  </span>
+                )
+              }
+              value={statusValue}
+              active={statusChosen.length > 0}
+              onClick={() => setStatusOpen(true)}
+            />
+            <SelectRow
+              icon={Buildings}
+              label="Casa"
+              preview={<HouseStack names={selectedHouses} />}
+              value={casaValue}
+              active={selectedHouses.length > 0}
+              onClick={() => setCasaOpen(true)}
+            />
+            <SelectRow icon={Trophy} label="Esporte" value={sportValue} active={draft.sportIds.length > 0} onClick={() => setSportOpen(true)} />
+          </RowGroup>
+        </SheetSection>
+
+        <SheetSection label="Origem">
+          <SheetChipRow>
+            {[{ value: "all", label: "Todas" }, ...ORIGIN_OPTIONS, { value: "unmatched", label: "Sem jogo" }].map((o) => (
+              <SheetChip key={o.value} active={origin === o.value} onClick={() => setOrigin(o.value)}>
+                {o.label}
+              </SheetChip>
+            ))}
+          </SheetChipRow>
+        </SheetSection>
       </div>
 
       <StatusSheet

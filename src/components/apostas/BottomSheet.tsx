@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
-import { X } from "@phosphor-icons/react";
+import { CaretLeft, X } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 
@@ -11,6 +11,11 @@ interface BottomSheetProps {
   // do vaul — preserva o sheet pai aberto por baixo, sem perder o rascunho.
   nested?: boolean;
   title: React.ReactNode;
+  // Linha de contexto embaixo do título ("2.75 · R$ 26,80 · OddsTurbo").
+  subtitle?: React.ReactNode;
+  // Folha empilhada (Status, Casa, Período dentro dos filtros): seta à
+  // esquerda do título, que volta pra folha de baixo.
+  onBack?: () => void;
   titleExtra?: React.ReactNode;
   // Ação de texto à direita do cabeçalho, antes do X (o "Limpar" dos filtros).
   action?: React.ReactNode;
@@ -31,6 +36,8 @@ export function BottomSheet({
   onOpenChange,
   nested = false,
   title,
+  subtitle,
+  onBack,
   titleExtra,
   action,
   subHeader,
@@ -62,7 +69,7 @@ export function BottomSheet({
         <DrawerPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60" />
         <DrawerPrimitive.Content
           className={cn(
-            "fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-2xl border-t border-foreground/10 bg-background outline-none",
+            "fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col rounded-t-[24px] border-t border-foreground/10 bg-card outline-none",
             contentClassName
           )}
           style={
@@ -77,16 +84,29 @@ export function BottomSheet({
               : undefined
           }
         >
-          <DrawerPrimitive.Handle className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-foreground/15" />
+          <DrawerPrimitive.Handle className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-foreground/20" />
 
-          <div className="flex shrink-0 items-center justify-between gap-2 pl-4 pr-2 pb-3 pt-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <DrawerPrimitive.Title className="text-base font-semibold truncate">
-                {title}
-              </DrawerPrimitive.Title>
-              {titleExtra}
+          <div className={cn("flex shrink-0 items-start justify-between gap-2 pr-2 pb-4 pt-4", onBack ? "pl-1" : "pl-5")}>
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Voltar"
+                className="-my-2 flex h-11 w-10 shrink-0 items-center justify-center text-zinc-300 hover:text-foreground"
+              >
+                <CaretLeft size={20} />
+              </button>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <DrawerPrimitive.Title className="text-xl font-semibold leading-tight tracking-tight truncate">
+                  {title}
+                </DrawerPrimitive.Title>
+                {titleExtra}
+              </div>
+              {subtitle && <div className="mt-1 text-sm text-zinc-400">{subtitle}</div>}
             </div>
-            <div className="flex items-center shrink-0">
+            <div className="-my-2 flex items-center shrink-0">
               {action}
               {!hideClose && (
                 <DrawerPrimitive.Close
@@ -94,19 +114,19 @@ export function BottomSheet({
                   aria-label="Fechar"
                   className="h-11 w-11 -mr-1 flex items-center justify-center text-zinc-400 hover:text-foreground shrink-0"
                 >
-                  <X size={18} />
+                  <X size={20} />
                 </DrawerPrimitive.Close>
               )}
             </div>
           </div>
 
-          {subHeader && <div className="shrink-0 px-4 pb-2">{subHeader}</div>}
+          {subHeader && <div className="shrink-0 px-5 pb-2">{subHeader}</div>}
 
-          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-16 px-4">{children}</div>
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain scroll-pb-16 px-5">{children}</div>
 
           {footer && (
             <div
-              className="shrink-0 border-t border-foreground/10 px-4 pt-3 bg-background"
+              className="shrink-0 px-5 pt-3 bg-card"
               style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}
             >
               {footer}

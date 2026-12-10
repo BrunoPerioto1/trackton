@@ -17,20 +17,13 @@ export function ConferenciaCallout() {
   return (
     <Link
       to="/settlement"
-      className="flex items-center gap-3 rounded-xl border border-accent/25 bg-accent/[0.07] px-3 py-2.5 transition-colors hover:bg-accent/[0.11]"
+      className="press flex min-h-14 items-center gap-3 rounded-2xl bg-accent/[0.12] px-5 py-3 transition-colors hover:bg-accent/[0.16] sm:rounded-xl sm:border sm:border-accent/25 sm:bg-accent/[0.07] sm:px-3"
     >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent">
-        <ClipboardText size={18} weight="fill" />
+      <ClipboardText size={22} className="shrink-0 text-accent-text" />
+      <span className="min-w-0 flex-1 truncate text-[17px] font-medium text-foreground sm:text-sm">
+        {n} resultado{n === 1 ? "" : "s"} para conferir
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-foreground">
-          {n} resultado{n === 1 ? "" : "s"} pra conferir
-        </span>
-        <span className="block truncate text-xs text-zinc-400">
-          Confirme para virar lucro
-        </span>
-      </span>
-      <CaretRight size={16} className="shrink-0 text-zinc-500" />
+      <CaretRight size={18} className="shrink-0 text-accent-text" />
     </Link>
   );
 }

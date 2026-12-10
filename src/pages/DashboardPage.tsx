@@ -16,6 +16,9 @@ import { useDashboardFilters, type DatePreset } from "@/hooks/dashboard/use-dash
 import { useDashboardData } from "@/hooks/dashboard/use-dashboard-data";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { formatDayMonth } from "@/lib/format";
+import { differenceInCalendarDays, parseISO } from "date-fns";
+import { usePlan } from "@/hooks/queries/use-plan";
+import { AccessGlobe } from "@/components/layout/AccessGlobe";
 
 interface DashboardPageContentProps {
   hasNoBets: boolean;
@@ -53,10 +56,40 @@ function DashboardPageContent({
   }
 
   if (ready && hasNoBets) {
-    return <div className="px-4 pt-6 sm:p-0"><DashboardChecklist /></div>;
+    if (mobileView) {
+      return (
+        <div className="px-5 pt-6 pb-8">
+          <NewAccountHeader />
+          <div className="mt-7"><DashboardChecklist mobile /></div>
+        </div>
+      );
+    }
+    return <DashboardChecklist />;
   }
 
   return <>{mobileView ?? desktopView}</>;
+}
+
+/** Topo do Início numa conta nova: sem filtro (não há o que filtrar), só o plano. */
+function NewAccountHeader() {
+  const { plan } = usePlan();
+  const daysLeft = plan?.proUntil ? Math.max(0, differenceInCalendarDays(parseISO(plan.proUntil), new Date())) : null;
+  const subtitle = !plan
+    ? null
+    : plan.plan === "pro"
+      ? daysLeft === null
+        ? "Plano Pro"
+        : `${plan.subscription ? "Pro" : "Teste do Pro"} · faltam ${daysLeft} ${daysLeft === 1 ? "dia" : "dias"}`
+      : "Plano Grátis";
+  return (
+    <header className="flex items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <h1 className="text-[32px] font-bold leading-tight tracking-tight">Início</h1>
+        {subtitle && <p className="mt-0.5 truncate text-[15px] text-zinc-400">{subtitle}</p>}
+      </div>
+      <AccessGlobe />
+    </header>
+  );
 }
 
 export function DashboardPage() {

@@ -32,8 +32,9 @@ const buttonVariants = cva(
           "border border-input bg-transparent hover:bg-foreground/[0.07] active:bg-foreground/[0.14]",
         ghost: "text-accent hover:bg-accent/10 active:bg-accent/[0.18]",
         destructive: "text-danger hover:bg-danger/10 active:bg-danger/[0.16]",
+        // Celular: ícone solto, sem caixa (topo das telas). Desktop: botão redondo com contorno.
         icon:
-          "relative rounded-full border border-foreground/10 bg-foreground/[0.04] text-zinc-300 hover:text-foreground hover:bg-foreground/[0.07] [&_svg]:size-[19px]",
+          "relative rounded-full border border-transparent text-zinc-200 hover:text-foreground hover:bg-foreground/[0.07] [&_svg]:size-6 sm:border-foreground/10 sm:bg-foreground/[0.04] sm:text-zinc-300 sm:[&_svg]:size-[19px]",
         link: "text-accent underline-offset-4 hover:underline",
       },
       size: {

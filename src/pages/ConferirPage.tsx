@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, Checks, CircleNotch, Info, ListChecks, Minus, X } from "@phosphor-icons/react";
 import { MainLayout } from "@/components/layout/MainLayout";
-import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { SelectCheck } from "@/components/ui/select-check";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,11 +20,14 @@ import { proposalFrame } from "@/components/conferir/SuggestionDetail";
 import { NaMaoLista, naMaoFrame, ordemNaMao } from "@/components/conferir/LiquidarNaMao";
 import { DetailOverlay, DetailPanel, type FrameProps } from "@/components/conferir/detail-frame";
 import { SelecionarTodas, SelectionBar, useSelecao } from "@/components/conferir/selection";
-import { SelectToggleButton } from "@/components/ui/select-toggle-button";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { tintStyle, usePerformanceColor } from "@/hooks/use-performance-color";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh";
+import { useQueryClient } from "@tanstack/react-query";
+import { ConferirMobile } from "@/components/conferir/ConferirMobile";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useBetActions } from "@/hooks/apostas/use-bet-actions";
 
 type Aba = "bot" | "mao";
 type Filtro = "todas" | "ganhou" | "perdeu" | "anulada";
@@ -320,6 +322,9 @@ export default function ConferirPage() {
   const { compute, confirm, dismiss, settleManual } = useSettlementActions();
   const color = usePerformanceColor();
   const painel = useMediaQuery(PAINEL_QUERY);
+  const isMobile = useIsMobile();
+  const qc = useQueryClient();
+  const { finalizeOne } = useBetActions();
 
   const [params, setParams] = useSearchParams();
   const aba: Aba = params.get("aba") === "mao" ? "mao" : "bot";
@@ -395,6 +400,14 @@ export default function ConferirPage() {
     sel.sair();
   };
 
+  // Liquidar à mão pelo celular (aba Na mão e "Corrigir à mão" da proposta):
+  // cashout precisa do valor, que só a finalização de uma aposta aceita.
+  const finalizar = (id: number, resultId: ResultIdEnum, cashoutValue?: number) => {
+    if (cashoutValue == null) return liquidar([id], resultId);
+    esconder([id]);
+    void finalizeOne(id, resultId, cashoutValue).finally(() => void qc.invalidateQueries({ queryKey: ["settlement"] }));
+  };
+
   // ↑ ↓ andam pela lista com o painel aberto ao lado.
   useEffect(() => {
     if (!painel || sel.selecting) return;
@@ -419,7 +432,6 @@ export default function ConferirPage() {
   const plural = lista.length === 1 ? "" : "s";
   const listaDaAba = aba === "bot" ? filtrada.length : naMao.length;
   const alternarSelecao = () => (sel.selecting ? sel.sair() : sel.ligar());
-  const selectButton = listaDaAba > 0 && <SelectToggleButton selecting={sel.selecting} onToggle={alternarSelecao} />;
   const selectButtonDesktop = (
     <Button variant="secondary" size="sm" onClick={alternarSelecao}>
       <ListChecks /> {sel.selecting ? "Cancelar" : "Selecionar"}
@@ -490,25 +502,38 @@ export default function ConferirPage() {
           </div>
         )
       }
-      hideBottomNav={sel.selecting}
-      mobileHeader={
-        <PageHeader
-          title="Conferência"
-          subtitle={
-            lista.length
-              ? `${formatInt(lista.length)} proposta${plural} · nada vira saldo antes`
-              : vazioTotal
-                ? "Nada esperando você"
-                : "Nenhuma proposta"
-          }
-          actions={selectButton}
-        />
-      }
+      // Celular: a Conferência não é aba (entra pelo aviso de Apostas), então
+      // sem barra de navegação; o topo próprio mora no ConferirMobile.
+      hideBottomNav={isMobile || sel.selecting}
+      mobileFullBleed
     >
       <PullToRefreshIndicator distance={pull.distance} refreshing={pull.refreshing} />
-      {!painel && detalhe && <DetailOverlay {...detalhe} onClose={nav.fechar} />}
+      {!painel && !isMobile && detalhe && <DetailOverlay {...detalhe} onClose={nav.fechar} />}
 
-      {vazioTotal ? (
+      {isMobile && (
+        <ConferirMobile
+          aba={aba}
+          onAba={trocarAba}
+          lista={lista}
+          filtrada={filtrada}
+          filtro={filtroAtivo}
+          onFiltro={setFiltro}
+          contaDe={contaDe}
+          naMao={naMao}
+          nMao={nMao}
+          carregando={carregando}
+          carregandoMao={carregandoMao}
+          buscando={compute.isPending}
+          vazioTotal={vazioTotal}
+          ocupado={ocupado}
+          sel={sel}
+          confirmar={confirmar}
+          recusar={recusar}
+          finalizar={finalizar}
+        />
+      )}
+
+      {isMobile ? null : vazioTotal ? (
         <TudoConferido />
       ) : (
         <div className={cn("space-y-4 md:space-y-5", sel.selecting ? "pb-44 md:pb-28" : mostrarGanhas ? "pb-20 md:pb-6" : "pb-6")}>
@@ -589,8 +614,8 @@ export default function ConferirPage() {
         </div>
       )}
 
-      {/* Atalho do lote no celular: flutua acima da bottom nav. */}
-      {mostrarGanhas && (
+      {/* Atalho do lote (tablet): flutua acima da borda. */}
+      {mostrarGanhas && !isMobile && (
         <div className="fixed inset-x-3 z-30 md:hidden" style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}>
           <button
             type="button"
@@ -605,7 +630,7 @@ export default function ConferirPage() {
         </div>
       )}
 
-      {sel.selecting && aba === "bot" && (
+      {sel.selecting && !isMobile && aba === "bot" && (
         <SelectionBar label={`${n} de ${filtrada.length} selecionadas`}>
           {/* Mesmo formato do lote do "Liquidar na mão": botões tingidos, sem ícone. */}
           <div className="grid grid-cols-2 gap-2 md:flex">
@@ -632,7 +657,7 @@ export default function ConferirPage() {
         </SelectionBar>
       )}
 
-      {sel.selecting && aba === "mao" && (
+      {sel.selecting && !isMobile && aba === "mao" && (
         <SelectionBar label={`${n} de ${naMao.length} selecionadas`}>
           <div className="grid grid-cols-3 gap-2 md:flex">
             {FILTROS.map((o) => (

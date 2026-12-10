@@ -1,25 +1,17 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarBlank, CaretRight } from "@phosphor-icons/react";
+import { Buildings, Trophy } from "@phosphor-icons/react";
+import { getBets } from "@/api/routes/get-bets";
 import { BottomSheet } from "@/components/apostas/BottomSheet";
-import { SheetSelectField } from "@/components/apostas/SheetSelectField";
 import { CasaSheet } from "@/components/apostas/CasaSheet";
 import { SportSheet } from "@/components/apostas/SportSheet";
-import { SportIcon } from "@/components/apostas/SportIcon";
 import { PeriodCalendarSheet } from "@/components/apostas/PeriodCalendarSheet";
-import { Button } from "@/components/ui/button";
-import { FilterChip } from "@/components/ui/filter-chips";
-import { SectionLabel } from "@/components/ui/section-label";
-import { houseDisplayName } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { HouseStack, PeriodField, RowGroup, SelectRow, SheetButton, SheetClear, SheetSection } from "@/components/ui/sheet-parts";
+import { formatInt, houseDisplayName } from "@/lib/format";
 import type { DatePreset } from "@/hooks/dashboard/use-dashboard-filters";
-import { PRESET_LABEL, presetRange } from "@/lib/dashboard-periods";
-
-// Poucos atalhos, numa linha só (cabe até em 320px). Os outros presets
-// (7/14/60 dias) seguem valendo se já estiverem salvos — só não têm chip;
-// qualquer outro recorte sai pelo "Período personalizado".
-const PERIOD_CHIPS = ["currentMonth", "lastMonth", "allTime"] as const;
+import { presetRange } from "@/lib/dashboard-periods";
 
 export interface DashboardFiltersDraft {
   preset: DatePreset;
@@ -32,12 +24,28 @@ export interface DashboardFiltersDraft {
 // Padrão do "Limpar" e do contador: mesmo preset inicial do useDashboardFilters.
 export const DEFAULT_DASHBOARD_PRESET: DatePreset = "currentMonth";
 
+/** Filtros fora da tela: período personalizado, casa e esporte (os atalhos de período já estão à vista). */
 export function countActiveDashboardFilters(f: Pick<DashboardFiltersDraft, "preset" | "houseIds" | "sportIds">) {
-  return [f.preset !== DEFAULT_DASHBOARD_PRESET, f.houseIds.length > 0, f.sportIds.length > 0].filter(Boolean).length;
+  return [f.preset === "custom", f.houseIds.length > 0, f.sportIds.length > 0].filter(Boolean).length;
 }
 
-// Mesma altura/raio/padding do campo "Período personalizado".
-const selectField = "min-h-[48px] rounded-lg px-3";
+/** "01 dez – 09 dez 2026". */
+export function rangeLabel(start: string, end: string) {
+  return `${format(parseISO(start), "dd MMM", { locale: ptBR })} – ${format(parseISO(end), "dd MMM yyyy", { locale: ptBR })}`;
+}
+
+/** Quantas apostas o recorte traz, pro botão dizer antes de aplicar. */
+export function useBetTotal(params: { startDate: string; endDate: string; houseIds?: number[]; sportIds?: number[] }, enabled: boolean) {
+  const { data } = useQuery({
+    queryKey: ["bets", "total", params.startDate, params.endDate, params.houseIds?.join(","), params.sportIds?.join(",")],
+    // Só os campos do filtro: a API recusa (400) qualquer chave a mais, como o `preset` do rascunho.
+    queryFn: () =>
+      getBets({ startDate: params.startDate, endDate: params.endDate, houseIds: params.houseIds, sportIds: params.sportIds, perPage: 1 }),
+    enabled,
+    staleTime: 60_000,
+  });
+  return data?.total;
+}
 
 interface DashboardFiltersSheetProps {
   open: boolean;
@@ -49,9 +57,10 @@ interface DashboardFiltersSheetProps {
   sports: { id: number; name: string }[];
 }
 
-// Mesmo desenho do MobileFiltersSheet de Apostas: tudo edita um rascunho local
-// e só "Aplicar" repassa pro useDashboardFilters — nenhuma query dispara
-// enquanto o sheet está aberto, e o X descarta o rascunho.
+// Os atalhos de período já estão na tela; aqui fica só o personalizado, num
+// campo que abre o mesmo calendário das Apostas. Casa e Esporte abrem as mesmas
+// folhas de busca dos filtros de Apostas. Tudo edita um rascunho: nada busca
+// de novo até "Ver resultado".
 export function DashboardFiltersSheet({
   open,
   onOpenChange,
@@ -65,40 +74,29 @@ export function DashboardFiltersSheet({
   const [casaOpen, setCasaOpen] = useState(false);
   const [sportOpen, setSportOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const total = useBetTotal(draft, open);
 
   useEffect(() => {
     if (open) setDraft(value);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const isDefault = countActiveDashboardFilters(draft) === 0;
-
-  const casaSummary =
-    draft.houseIds.length === 0
-      ? "Todas as casas"
-      : draft.houseIds.length === 1
-        ? houseDisplayName(houses.find((h) => h.id === draft.houseIds[0])?.name ?? "1 casa")
-        : `${draft.houseIds.length} casas`;
-
-  const sportSummary =
+  const selectedHouses = draft.houseIds.map((id) => houses.find((h) => h.id === id)?.name).filter((n): n is string => !!n);
+  const casaValue =
+    selectedHouses.length === 0 ? "Todas" : selectedHouses.length === 1 ? houseDisplayName(selectedHouses[0]) : `${selectedHouses.length} casas`;
+  const sportValue =
     draft.sportIds.length === 0
-      ? "Todos os esportes"
+      ? "Todos"
       : draft.sportIds.length === 1
         ? (sports.find((s) => s.id === draft.sportIds[0])?.name ?? "1 esporte")
         : `${draft.sportIds.length} esportes`;
 
   const isCustom = draft.preset === "custom";
-  const customLabel = `${format(parseISO(draft.startDate), "dd MMM", { locale: ptBR })} – ${format(parseISO(draft.endDate), "dd MMM", { locale: ptBR })}`;
-  const customDays = differenceInCalendarDays(parseISO(draft.endDate), parseISO(draft.startDate)) + 1;
-
-  const selectPreset = (preset: Exclude<DatePreset, "custom">) => {
-    const { from, to } = presetRange(preset, firstBetDate);
-    setDraft((d) => ({ ...d, preset, startDate: from, endDate: to }));
-  };
+  const days = differenceInCalendarDays(parseISO(draft.endDate), parseISO(draft.startDate)) + 1;
 
   const handleClear = () => {
-    const { from, to } = presetRange(DEFAULT_DASHBOARD_PRESET as Exclude<DatePreset, "custom">, firstBetDate);
-    setDraft({ preset: DEFAULT_DASHBOARD_PRESET, startDate: from, endDate: to, houseIds: [], sportIds: [] });
+    const { from, to } = presetRange(value.preset === "custom" ? "currentMonth" : (value.preset as Exclude<DatePreset, "custom">), firstBetDate);
+    setDraft({ preset: value.preset === "custom" ? DEFAULT_DASHBOARD_PRESET : value.preset, startDate: from, endDate: to, houseIds: [], sportIds: [] });
   };
 
   const handleApply = () => {
@@ -110,77 +108,38 @@ export function DashboardFiltersSheet({
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Filtros"
+      hideClose
+      title="Filtrar início"
+      action={<SheetClear onClick={handleClear} disabled={countActiveDashboardFilters(draft) === 0} />}
       footer={
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" className="min-h-[44px] px-5" onClick={handleClear} disabled={isDefault}>
-            Limpar
-          </Button>
-          <Button className="flex-1 min-h-[44px]" onClick={handleApply}>
-            Aplicar
-          </Button>
-        </div>
+        <SheetButton onClick={handleApply}>
+          {total == null ? "Ver resultado" : `Ver resultado de ${formatInt(total)} ${total === 1 ? "aposta" : "apostas"}`}
+        </SheetButton>
       }
     >
-      <div className="pt-1 pb-4 space-y-6">
-        <section className="space-y-2.5">
-          <SectionLabel as="h3">Período</SectionLabel>
-          {/* Período personalizado não acende nenhum chip: um só estado de período ativo. */}
-          <div className="flex flex-wrap gap-2">
-            {PERIOD_CHIPS.map((preset) => (
-              <FilterChip key={preset} active={draft.preset === preset} onClick={() => selectPreset(preset)}>
-                {PRESET_LABEL[preset]}
-              </FilterChip>
-            ))}
-          </div>
-        </section>
-
-        <section className="space-y-2.5">
-          <SectionLabel as="h3">Casas</SectionLabel>
-          <SheetSelectField className={selectField} summary={casaSummary} onOpen={() => setCasaOpen(true)} />
-        </section>
-
-        <section className="space-y-2.5">
-          <SectionLabel as="h3">Esportes</SectionLabel>
-          <SheetSelectField
-            className={selectField}
-            summary={sportSummary}
-            onOpen={() => setSportOpen(true)}
-            leading={
-              draft.sportIds.length === 1 && (
-                <SportIcon name={sports.find((s) => s.id === draft.sportIds[0])?.name} className="text-zinc-400 shrink-0" />
-              )
-            }
-          />
-        </section>
-
-        <section className="space-y-2.5">
-          <SectionLabel as="h3">Período personalizado</SectionLabel>
-          {/* Ativo, ganha o mesmo tratamento de seleção do campo "De/Até" do
-              calendário; os chips acima apagam — um único estado de período. */}
-          <button
-            type="button"
-            aria-pressed={isCustom}
+      <div className="space-y-6 pb-4">
+        <SheetSection label="Período">
+          <PeriodField
+            label={rangeLabel(draft.startDate, draft.endDate)}
+            hint={isCustom ? `${days} ${days === 1 ? "dia" : "dias"} · toque para escolher outras datas` : "Datas fora dos atalhos da tela"}
+            active={isCustom}
             onClick={() => setCalendarOpen(true)}
-            className={cn(
-              "press-sm flex w-full items-center gap-2.5 min-h-[48px] rounded-lg border px-3 text-left transition-colors",
-              isCustom ? "border-accent bg-accent/[0.08]" : "border-input bg-card hover:border-foreground/45"
-            )}
-          >
-            <CalendarBlank size={18} className={cn("shrink-0", isCustom ? "text-accent" : "text-zinc-500")} />
-            <span className="flex-1 min-w-0 truncate text-sm">
-              {isCustom ? (
-                <>
-                  <span className="font-medium text-foreground">{customLabel}</span>
-                  <span className="text-zinc-500"> · {customDays} dia{customDays > 1 ? "s" : ""}</span>
-                </>
-              ) : (
-                <span className="text-zinc-400">Escolher datas</span>
-              )}
-            </span>
-            <CaretRight size={14} className="text-zinc-500 shrink-0" />
-          </button>
-        </section>
+          />
+        </SheetSection>
+
+        <SheetSection label="Refinar">
+          <RowGroup>
+            <SelectRow
+              icon={Buildings}
+              label="Casa"
+              preview={<HouseStack names={selectedHouses} />}
+              value={casaValue}
+              active={selectedHouses.length > 0}
+              onClick={() => setCasaOpen(true)}
+            />
+            <SelectRow icon={Trophy} label="Esporte" value={sportValue} active={draft.sportIds.length > 0} onClick={() => setSportOpen(true)} />
+          </RowGroup>
+        </SheetSection>
       </div>
 
       <CasaSheet

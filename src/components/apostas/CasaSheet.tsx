@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { BottomSheet } from "./BottomSheet";
 import { OptionRow } from "./OptionRow";
-import { Button } from "@/components/ui/button";
 import { HouseAvatar } from "@/components/ui/house-avatar";
 import { SearchField } from "@/components/ui/search-field";
-import { SectionLabel } from "@/components/ui/section-label";
+import { SheetButton, SheetClear, SheetSection } from "@/components/ui/sheet-parts";
 import { useHouseBalances } from "@/hooks/queries/use-houses";
 import { formatInt, houseDisplayName } from "@/lib/format";
 
@@ -88,15 +87,37 @@ export function CasaSheet({
   };
 
   const term = search.trim().toLowerCase();
-  const filtered = term ? houses.filter((h) => h.name.toLowerCase().includes(term)) : houses;
+  const count = (id: number) => balances[id] ?? 0;
+  const byName = (a: { name: string }, b: { name: string }) => houseDisplayName(a.name).localeCompare(houseDisplayName(b.name), "pt-BR");
 
+  // Cada casa aparece uma vez só: as três mais usadas no topo (as marcadas
+  // por último ganham do total), o resto em ordem alfabética.
   const recentHouses = recentIds.map((id) => houses.find((h) => h.id === id)).filter((h): h is { id: number; name: string } => !!h);
-  const fallbackRecent =
-    recentHouses.length > 0 ? recentHouses : [...houses].sort((a, b) => (balances[b.id] ?? 0) - (balances[a.id] ?? 0)).slice(0, 5);
+  const top = (recentHouses.length >= 3 ? recentHouses : [...recentHouses, ...[...houses].sort((a, b) => count(b.id) - count(a.id))])
+    .filter((h, i, arr) => arr.findIndex((x) => x.id === h.id) === i && (recentHouses.includes(h) || count(h.id) > 0))
+    .slice(0, 3);
+  const rest = houses.filter((h) => !top.includes(h)).sort(byName);
+  const found = term ? houses.filter((h) => h.name.toLowerCase().includes(term)).sort(byName) : [];
 
   const handleApply = () => {
     pushRecentHouseIds(houseIds);
     onOpenChange(false);
+  };
+
+  const row = (h: { id: number; name: string }) => {
+    const n = count(h.id);
+    return (
+      <OptionRow
+        key={h.id}
+        single={!multiple}
+        leading={<HouseAvatar name={h.name} size="lg" className="h-12 w-12 rounded-xl" />}
+        label={houseDisplayName(h.name)}
+        subtitle={balances[h.id] == null ? undefined : n ? `${formatInt(n)} ${n === 1 ? "aposta" : "apostas"}` : "Nenhuma aposta"}
+        dimmed={balances[h.id] != null && !n}
+        selected={houseIds.includes(h.id)}
+        onToggle={() => toggle(h.id)}
+      />
+    );
   };
 
   return (
@@ -104,49 +125,37 @@ export function CasaSheet({
       nested={nested}
       open={open}
       onOpenChange={onOpenChange}
+      onBack={nested ? () => onOpenChange(false) : undefined}
+      hideClose={nested}
       title="Casa"
-      subHeader={<SearchField value={search} onChange={setSearch} placeholder="Buscar casa" />}
+      action={multiple ? <SheetClear onClick={() => onChange([])} disabled={!houseIds.length} /> : undefined}
+      subHeader={<SearchField value={search} onChange={setSearch} placeholder={`Buscar entre ${houses.length} casas`} />}
       footer={
         multiple ? (
-          <Button className="w-full min-h-[44px]" onClick={handleApply}>
-            {houseIds.length > 0 ? `Aplicar · ${houseIds.length} casas` : "Aplicar"}
-          </Button>
+          <SheetButton onClick={handleApply}>
+            {houseIds.length > 0 ? `Aplicar · ${houseIds.length} ${houseIds.length === 1 ? "casa" : "casas"}` : "Aplicar"}
+          </SheetButton>
         ) : undefined
       }
     >
-      {!term && fallbackRecent.length > 0 && (
-        <div className="pb-2 space-y-1">
-          <SectionLabel as="h3">Usadas recentemente</SectionLabel>
-          <div className="flex flex-col gap-1">
-            {fallbackRecent.map((h) => (
-              <OptionRow
-                key={h.id}
-                leading={<HouseAvatar name={h.name} />}
-                label={houseDisplayName(h.name)}
-                subtitle={balances[h.id] != null ? `${formatInt(balances[h.id])} apostas` : undefined}
-                selected={houseIds.includes(h.id)}
-                onToggle={() => toggle(h.id)}
-              />
-            ))}
+      <div className="space-y-4 pb-4 pt-2">
+        {term ? (
+          <div>
+            {found.map(row)}
+            {found.length === 0 && <p className="text-center py-6 text-sm text-zinc-500">Nenhuma casa encontrada.</p>}
           </div>
-        </div>
-      )}
-
-      <div className="pb-4 space-y-1">
-        <SectionLabel as="h3">{term ? `Todas · "${search}"` : "Todas"}</SectionLabel>
-        <div className="flex flex-col gap-1">
-          {filtered.map((h) => (
-            <OptionRow
-              key={h.id}
-              leading={<HouseAvatar name={h.name} />}
-              label={houseDisplayName(h.name)}
-              subtitle={balances[h.id] != null ? `${formatInt(balances[h.id])} apostas` : undefined}
-              selected={houseIds.includes(h.id)}
-              onToggle={() => toggle(h.id)}
-            />
-          ))}
-          {filtered.length === 0 && <p className="text-center py-6 text-sm text-zinc-500">Nenhuma casa encontrada.</p>}
-        </div>
+        ) : (
+          <>
+            {top.length > 0 && (
+              <SheetSection label="Mais usadas">
+                <div>{top.map(row)}</div>
+              </SheetSection>
+            )}
+            <SheetSection label={top.length ? "Outras · A–Z" : "Todas · A–Z"}>
+              <div>{rest.map(row)}</div>
+            </SheetSection>
+          </>
+        )}
       </div>
     </BottomSheet>
   );

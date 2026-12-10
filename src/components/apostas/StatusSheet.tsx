@@ -1,55 +1,58 @@
 import { BottomSheet } from "./BottomSheet";
 import { OptionRow, OptionBar } from "./OptionRow";
 import { STATUS_OPTIONS } from "@/lib/bet-status";
-import { Button } from "@/components/ui/button";
+import { SheetButton, SheetClear, SheetSection } from "@/components/ui/sheet-parts";
 
 interface StatusSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   selected: string[];
   onChange: (next: string[]) => void;
+  /** Quantas apostas tem cada status (resultId → n), quando a tela sabe. */
+  counts?: Record<string, number>;
 }
 
-// Edita direto o rascunho do MobileFiltersSheet (mesmo array `selected`) —
-// "Aplicar" aqui só fecha o sheet e volta pro Filtros, sem um segundo commit.
-export function StatusSheet({ open, onOpenChange, selected, onChange }: StatusSheetProps) {
+// Os três que mais aparecem em cima; meia, cashout e cancelada num grupo à parte.
+const MAIN = ["9", "1", "2"];
+
+// Edita direto o rascunho da folha de filtros (mesmo array `selected`) —
+// "Aplicar" aqui só fecha e volta pros filtros, sem um segundo commit.
+export function StatusSheet({ open, onOpenChange, selected, onChange, counts }: StatusSheetProps) {
   const toggle = (value: string) => {
     onChange(selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]);
   };
+  const row = (opt: (typeof STATUS_OPTIONS)[number]) => (
+    <OptionRow
+      key={opt.value}
+      leading={<OptionBar color={opt.color} />}
+      label={opt.label.replace(/ (\w)/, (_, c: string) => ` ${c.toLowerCase()}`)}
+      count={counts?.[opt.value]}
+      selected={selected.includes(opt.value)}
+      onToggle={() => toggle(opt.value)}
+    />
+  );
 
   return (
     <BottomSheet
       nested
       open={open}
       onOpenChange={onOpenChange}
+      onBack={() => onOpenChange(false)}
+      hideClose
       title="Status"
-      titleExtra={
-        selected.length > 0 && (
-          <button
-            type="button"
-            onClick={() => onChange([])}
-            className="text-sm text-zinc-400 hover:text-foreground min-h-[44px] px-1"
-          >
-            Limpar
-          </button>
-        )
-      }
+      action={<SheetClear onClick={() => onChange([])} disabled={!selected.length} />}
       footer={
-        <Button className="w-full min-h-[44px]" onClick={() => onOpenChange(false)}>
+        <SheetButton onClick={() => onOpenChange(false)}>
           {selected.length > 0 ? `Aplicar · ${selected.length} status` : "Aplicar"}
-        </Button>
+        </SheetButton>
       }
     >
-      <div className="flex flex-col gap-1 py-2">
-        {STATUS_OPTIONS.map((opt) => (
-          <OptionRow
-            key={opt.value}
-            leading={<OptionBar color={opt.color} />}
-            label={opt.label}
-            selected={selected.includes(opt.value)}
-            onToggle={() => toggle(opt.value)}
-          />
-        ))}
+      <div className="pb-3">
+        {STATUS_OPTIONS.filter((o) => MAIN.includes(o.value)).map(row)}
+        <div className="my-3 border-t border-foreground/[0.08]" />
+        <SheetSection label="Outros resultados">
+          <div>{STATUS_OPTIONS.filter((o) => !MAIN.includes(o.value)).map(row)}</div>
+        </SheetSection>
       </div>
     </BottomSheet>
   );

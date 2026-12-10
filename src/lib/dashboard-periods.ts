@@ -1,4 +1,4 @@
-import { endOfMonth, format, parseISO, startOfMonth, subDays, subMonths } from "date-fns";
+import { endOfMonth, format, parseISO, startOfMonth, startOfYear, subDays, subMonths } from "date-fns";
 import type { DatePreset } from "@/hooks/dashboard/use-dashboard-filters";
 import { formatDayMonth } from "@/lib/format";
 
@@ -11,6 +11,7 @@ export const PRESET_LABEL: Record<DatePreset, string> = {
   lastMonth: "Mês passado",
   "60d": "60 dias",
   "90d": "90 dias",
+  year: "Ano",
   allTime: "Tudo",
   custom: "Personalizado",
 };
@@ -39,10 +40,21 @@ export function presetRange(
     case "60d":
     case "90d":
       return { from: iso(subDays(today, preset === "60d" ? 60 : 90)), to: iso(today) };
+    case "year":
+      return { from: iso(startOfYear(today)), to: iso(today) };
     case "allTime":
       return { from: firstBetDate ?? "2000-01-01", to: iso(today) };
   }
 }
+
+// Os cinco atalhos que ficam à vista no Início do celular.
+export const MOBILE_PERIODS: { value: Exclude<DatePreset, "custom">; label: string; profitLabel: string }[] = [
+  { value: "7d", label: "7 dias", profitLabel: "Lucro em 7 dias" },
+  { value: "currentMonth", label: "Mês", profitLabel: "Lucro no mês" },
+  { value: "90d", label: "3 meses", profitLabel: "Lucro em 3 meses" },
+  { value: "year", label: "Ano", profitLabel: "Lucro no ano" },
+  { value: "allTime", label: "Tudo", profitLabel: "Lucro total" },
+];
 
 // Mesma conta do applyPreset em useDashboardFilters — aqui só pra mostrar o
 // intervalo embaixo de cada opção antes do usuário escolher.

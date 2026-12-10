@@ -375,39 +375,36 @@ export function BetSlipUpload({
         </div>
       );
 
-    // vazio
+    // vazio. Celular: ler o print é o caminho principal, com Galeria em
+    // destaque. A casa sai daqui: a IA já lê a casa pela logo.
     if (variant === "mobile")
       return (
-        <div className="space-y-2">
-          <input
-            type="text"
-            value={caption}
-            onChange={(e) => onCaptionChange(e.target.value)}
-            placeholder="casa (ex: kto) — opcional"
-            aria-label="Casa de apostas do bilhete"
-            className="w-full rounded-lg border border-foreground/10 bg-[var(--color-surface-2)] px-3 py-2.5 text-xs outline-none transition-colors placeholder:text-zinc-600 focus:border-accent"
-          />
-          <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-4">
+          <div className="flex items-start gap-3">
+            <Sparkle size={26} className="mt-0.5 shrink-0 text-accent-text" />
+            <div className="min-w-0">
+              <p className="text-lg font-semibold leading-tight">Mande o print do bilhete</p>
+              <p className="mt-0.5 text-[15px] text-zinc-400">A IA preenche tudo. Dá para mandar vários.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-foreground/10 bg-[var(--color-surface-2)] text-xs font-medium transition-colors hover:border-accent/50"
+              className="press flex h-14 items-center justify-center gap-2.5 rounded-xl bg-accent text-base font-semibold text-white"
             >
-              <ImageIcon className="h-4 w-4 text-accent-text" />
+              <ImageIcon className="h-5 w-5" />
               Galeria
             </button>
             <button
               type="button"
               onClick={() => cameraInput.current?.click()}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-foreground/10 bg-[var(--color-surface-2)] text-xs font-medium transition-colors hover:border-accent/50"
+              className="press flex h-14 items-center justify-center gap-2.5 rounded-xl bg-background/70 text-base font-semibold text-foreground"
             >
-              <Camera className="h-4 w-4 text-accent-text" />
+              <Camera className="h-5 w-5" />
               Câmera
             </button>
           </div>
-          <p className="text-center text-[11px] text-zinc-500">
-            a IA lê o bilhete e preenche — dá pra escolher vários de uma vez
-          </p>
           {quotaLine && <div className="text-center">{quotaLine}</div>}
         </div>
       );
@@ -453,9 +450,12 @@ export function BetSlipUpload({
         {...dropZone}
         className={cn(
           "rounded-xl border p-3 transition-colors",
+          variant === "mobile" && "rounded-2xl p-5",
           dragging
             ? "border-accent bg-accent/10"
-            : "border-foreground/10 bg-[var(--color-surface)]",
+            : variant === "mobile"
+              ? "border-accent/35 bg-accent/[0.08]"
+              : "border-foreground/10 bg-[var(--color-surface)]",
           status === "error" && !dragging && "border-warning/40",
         )}
       >
