@@ -4,7 +4,10 @@
     <meta charset="UTF-8" />
     <!-- Sem maximum-scale/user-scalable: travar o zoom tira a lupa de quem precisa.
          Os campos têm 16px no celular, então o iPhone não dá zoom ao focar. -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Celular em 90%: o desenho mobile ficou grande demais na mão. Escala aqui
+         (e não nos 500+ tamanhos em px) diminui tudo por igual; desktop ignora.
+         maximum-scale igual trava o zoom de pinça e o automático do iOS. -->
+    <meta name="viewport" content="width=device-width, initial-scale=0.9, maximum-scale=0.9" />
     <!-- ?v=2: o navegador guarda o favicon por muito tempo; com o endereço novo,
          quem já tinha o ícone antigo (gráfico de linha) busca o novo. -->
     <link rel="icon" href="/favicon.ico?v=2" sizes="48x48" />

@@ -1,26 +1,12 @@
 import { useRef } from "react";
 import { HouseBalanceDto } from "@/api/routes/get-houses";
 import { useLongPress } from "@/hooks/apostas/use-long-press";
-import { formatInt, formatMoney, houseDisplayName, signColor } from "@/lib/format";
+import { formatInt, formatMoney, houseDisplayName } from "@/lib/format";
 import { HouseAvatar } from "@/components/ui/house-avatar";
-import { ListRow } from "@/components/ui/list-group";
-import { houseActivity } from "@/lib/house-activity";
 import { houseMoney } from "@/lib/house-groups";
-import { HouseActivityBadge } from "../HouseActivityBadge";
 import { stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-
-// Uma linha só de contexto: "N apostas · N abertas · R$ X em aberto", ou
-// "N apostas · Stake R$ X" sem nada em aberto. O que antes virava linha extra
-// (em aberto, a conferir) entra aqui, pra todas as linhas terem a mesma altura.
-function subtitleParts(house: HouseBalanceDto, open: number, real: number) {
-  const total = Number(house.totalBets);
-  const pending = Number(house.pendingBets);
-  const parts = [`${formatInt(total)} aposta${total === 1 ? "" : "s"}`];
-  if (pending > 0) parts.push(`${formatInt(pending)} aberta${pending === 1 ? "" : "s"}`);
-  parts.push(open > 0 ? `${formatMoney(open)} em aberto` : `Stake ${formatMoney(Number(house.totalStake))}`);
-  return { text: parts.join(" · "), conferir: real < 0 ? `a conferir ${formatMoney(real)}` : null };
-}
+import { usePerformanceColor } from "@/hooks/use-performance-color";
 
 interface HouseRowMobileProps {
   house: HouseBalanceDto;
@@ -28,61 +14,60 @@ interface HouseRowMobileProps {
   onLongPress: () => void;
   /** Posicao na lista — define o degrau da cascata de entrada. */
   index?: number;
-  /** Dias sem apostar até sugerir saque (preferência do usuário). */
-  staleDays: number;
+  /** Parada: apagada, com o lucro que deixou embaixo do nome. */
+  stopped?: boolean;
 }
 
-export function HouseRowMobile({ house, onTap, onLongPress, index = 0, staleDays }: HouseRowMobileProps) {
-  const profit = Number(house.totalBetProfit);
-  // Saldo clampado em zero: casa no vermelho é lançamento faltando, o valor
-  // real negativo aparece como "a conferir" e no detalhe da casa.
+/**
+ * Casa na lista: um número só, o saldo. Embaixo do nome, as abertas — ou o
+ * que falta conferir, em vermelho; na parada, o lucro que ela deixou.
+ */
+export function HouseRowMobile({ house, onTap, onLongPress, index = 0, stopped = false }: HouseRowMobileProps) {
+  const color = usePerformanceColor();
   const real = Number(house.realHouseBalance);
   const money = houseMoney(house);
-  const subtitle = subtitleParts(house, money.open, real);
-  // O toque longo dispara onLongPress, mas o navegador ainda emite o click
-  // logo depois (ao soltar o dedo) — sem essa flag, esse click "fantasma"
-  // também chamaria onTap e navegaria pro detalhe por cima do sheet aberto.
+  const pending = Number(house.pendingBets);
+  const profit = Number(house.totalBetProfit);
+  // O navegador ainda emite o click ao soltar o dedo depois do toque longo.
   const suppressNextClick = useRef(false);
   const longPress = useLongPress(() => {
     suppressNextClick.current = true;
     onLongPress();
   });
 
-  const handleClick = () => {
-    if (suppressNextClick.current) {
-      suppressNextClick.current = false;
-      return;
-    }
-    onTap();
-  };
+  const subtitle =
+    real < 0 ? (
+      <span className="text-danger">{formatMoney(real)} a conferir</span>
+    ) : stopped ? (
+      <span style={{ color: color(profit) }}>lucro {formatMoney(profit, { signed: true })}</span>
+    ) : pending > 0 ? (
+      `${formatInt(pending)} ${pending === 1 ? "aberta" : "abertas"}`
+    ) : (
+      "nenhuma aberta"
+    );
 
   return (
-    <ListRow
-      onClick={handleClick}
+    <button
+      type="button"
+      onClick={() => {
+        if (suppressNextClick.current) {
+          suppressNextClick.current = false;
+          return;
+        }
+        onTap();
+      }}
       {...longPress}
-      className="animate-rise stagger"
+      className="press animate-rise stagger flex min-h-[76px] w-full items-center gap-3.5 px-5 py-3 text-left"
       style={stagger(index)}
-      leading={<HouseAvatar name={house.houseName} />}
-      title={
-        <span className="flex items-center gap-1.5 min-w-0">
-          <span className="truncate">{houseDisplayName(house.houseName)}</span>
-          <HouseActivityBadge activity={houseActivity(house.lastBetAt, money.available, staleDays)} />
-        </span>
-      }
-      subtitle={
-        <>
-          {subtitle.conferir && <span className="text-danger">{subtitle.conferir} · </span>}
-          {subtitle.text}
-        </>
-      }
-      trailing={
-        // Disponível, como o site da casa mostra, e o lucro em apostas.
-        <>
-          <span className="block text-sm font-medium tabular-nums">{formatMoney(money.available)}</span>
-          <span className={cn("block text-xs tabular-nums", signColor(profit))}>Lucro {formatMoney(profit, { signed: true })}</span>
-        </>
-      }
-      chevron
-    />
+    >
+      <HouseAvatar name={house.houseName} size="lg" className={cn("h-12 w-12 rounded-xl", stopped && "opacity-60")} />
+      <span className="min-w-0 flex-1">
+        <span className={cn("block truncate text-[17px] font-medium", stopped && "text-zinc-400")}>{houseDisplayName(house.houseName)}</span>
+        <span className={cn("block truncate text-[15px]", stopped ? "" : "text-zinc-500")}>{subtitle}</span>
+      </span>
+      <span className={cn("shrink-0 text-[17px] font-semibold tabular-nums", money.available > 0 && !stopped ? "text-foreground" : "text-zinc-500")}>
+        {formatMoney(money.available)}
+      </span>
+    </button>
   );
 }

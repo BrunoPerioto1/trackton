@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { actionToast } from "@/lib/action-toast";
+import { actionToast, X } from "@/lib/action-toast";
 import { useTipActions } from "@/hooks/queries/use-tips";
 import type { PlanilharTipDto, TipItem } from "@/api/routes/get-tips";
 
@@ -157,5 +157,31 @@ export function useTipPageActions({ onStart }: { onStart: () => void }) {
     );
   };
 
-  return { dismiss, undismiss, planilhar, batch, runBatch, run, doPlanilhar };
+  // Caiu pelo gesto ou pelo menu: fácil de errar, então vem com Desfazer. O
+  // aviso sai na hora do gesto, sem esperar a API; o Desfazer espera a marcação
+  // terminar, senão as duas chamadas podiam chegar fora de ordem.
+  const dismissWithUndo = (id: number) => {
+    onStart();
+    const done = dismiss.mutateAsync(id);
+    done.catch((e: Error) => actionToast.error({ description: e.message }));
+    actionToast.success({
+      icon: X,
+      title: "Tip marcada como caiu",
+      action: {
+        label: "Desfazer",
+        onClick: () =>
+          done.then(
+            () =>
+              undismiss.mutate(id, {
+                onSuccess: () => actionToast.success({ title: "Tip de volta na fila" }),
+                onError: (e: Error) => actionToast.error({ description: e.message }),
+              }),
+            () => undefined,
+          ),
+      },
+      duration: 5000,
+    });
+  };
+
+  return { dismiss, undismiss, planilhar, batch, runBatch, run, doPlanilhar, dismissWithUndo };
 }

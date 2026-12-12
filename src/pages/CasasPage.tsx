@@ -4,7 +4,6 @@ import { CasasApostaView } from "@/components/house/HouseView";
 import { CasasMobileView } from "@/components/house/mobile/CasasMobileView";
 import { useHouseBalances } from "@/hooks/queries/use-houses";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { PageHeader } from "@/components/ui/page-header";
 import { formatInt } from "@/lib/format";
 
 export function CasasPage() {
@@ -23,7 +22,8 @@ export function CasasPage() {
     <MainLayout
       title="Casas de apostas"
       subtitle={subtitle}
-      mobileHeader={<PageHeader title="Casas" subtitle={subtitle} />}
+      // Celular: o topo (título e globo) mora na própria lista.
+      mobileFullBleed
     >
       <CasasMobileView />
     </MainLayout>

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, SlidersHorizontal } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { FormField, FormSheet } from "@/components/ui/form-sheet";
-import { Segmented } from "@/components/ui/segmented";
+import { CalendarBlank } from "@phosphor-icons/react";
+import { BottomSheet } from "@/components/apostas/BottomSheet";
+import { SheetButton } from "@/components/ui/sheet-parts";
+import { cn } from "@/lib/utils";
 import { HouseBalanceDto } from "@/api/routes/get-houses";
 import { createTransaction, getTransactionTypes, type TransactionTypeDto } from "@/api/routes/get-transaction";
-import { centsToDisplay, formatMoney, houseDisplayName } from "@/lib/format";
+import { centsToDisplay, formatMoney, formatTime, houseDisplayName } from "@/lib/format";
 
 const TYPE_META: Record<string, { label: string; icon: typeof ArrowDownLeft; submitLabel: string }> = {
   DEPOSIT: { label: "Depósito", icon: ArrowDownLeft, submitLabel: "Adicionar depósito" },
@@ -18,11 +18,13 @@ const QUICK_AMOUNTS = [50, 100, 500];
 
 interface NovaMovimentacaoSheetProps {
   house: HouseBalanceDto | null;
+  /** Depositar e Sacar do detalhe já abrem com o tipo escolhido. */
+  initialType?: "DEPOSIT" | "WITHDRAWAL";
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export function NovaMovimentacaoSheet({ house, onClose, onSuccess }: NovaMovimentacaoSheetProps) {
+export function NovaMovimentacaoSheet({ house, initialType, onClose, onSuccess }: NovaMovimentacaoSheetProps) {
   const [types, setTypes] = useState<TransactionTypeDto[]>([]);
   const [typeId, setTypeId] = useState<number | null>(null);
   const [cents, setCents] = useState(0);
@@ -40,10 +42,10 @@ export function NovaMovimentacaoSheet({ house, onClose, onSuccess }: NovaMovimen
         const ORDER = ["DEPOSIT", "WITHDRAWAL", "ADJUSTMENT"];
         const sorted = [...txTypes].sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
         setTypes(sorted);
-        setTypeId(sorted[0]?.id ?? null);
+        setTypeId((sorted.find((t) => t.name === initialType) ?? sorted[0])?.id ?? null);
       })
       .catch(() => undefined);
-  }, [house]);
+  }, [house, initialType]);
 
   if (!house) return null;
 
@@ -85,66 +87,116 @@ export function NovaMovimentacaoSheet({ house, onClose, onSuccess }: NovaMovimen
     }
   };
 
+  // Só dois tipos à vista; o ajuste pro saldo real (fechar casa no vermelho)
+  // fica num link embaixo, porque é raro.
+  const twoTypes = types.filter((t) => t.name !== "ADJUSTMENT");
+  const adjustType = types.find((t) => t.name === "ADJUSTMENT");
+  const isWithdrawal = selectedType?.name === "WITHDRAWAL";
+  const submitText = !meta
+    ? "Confirmar"
+    : isAdjust
+      ? meta.submitLabel
+      : `${isWithdrawal ? "Registrar saque" : "Adicionar depósito"}${numericValue > 0 ? ` de ${formatMoney(numericValue)}` : ""}`;
+
   return (
-    <FormSheet
+    <BottomSheet
       nested
       open={!!house}
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
       title="Nova movimentação"
-      submitLabel={meta?.submitLabel ?? "Confirmar"}
-      submitting={loading}
-      submittingLabel="Enviando…"
-      submitDisabled={!valid}
-      onSubmit={handleSubmit}
+      subtitle={`${houseDisplayName(house.houseName)} · saldo ${formatMoney(Math.max(0, available))}`}
+      footer={
+        <SheetButton disabled={!valid || loading} loading={loading} onClick={handleSubmit}>
+          {loading ? "Enviando…" : submitText}
+        </SheetButton>
+      }
     >
-      <p className="-mt-2 text-sm text-zinc-500 truncate">{houseDisplayName(house.houseName)}</p>
+      <div className="space-y-4 pb-3">
+        {!isAdjust && (
+          <div role="radiogroup" aria-label="Tipo de movimentação" className="grid grid-cols-2 gap-1 rounded-2xl bg-foreground/[0.06] p-1">
+            {twoTypes.map((t) => {
+              const m = TYPE_META[t.name] ?? { label: t.name, icon: SlidersHorizontal };
+              const Icon = m.icon;
+              const active = t.id === typeId;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setTypeId(t.id)}
+                  className={cn(
+                    "press flex h-12 items-center justify-center gap-2 rounded-xl text-[17px] font-medium",
+                    active ? "bg-foreground/[0.1] text-foreground" : "text-zinc-400",
+                  )}
+                >
+                  <Icon size={18} className={active && t.name === "DEPOSIT" ? "text-success" : undefined} /> {m.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {isAdjust && (
+          <button type="button" onClick={() => setTypeId(twoTypes[0]?.id ?? null)} className="text-[15px] font-medium text-accent-text">
+            ‹ Voltar para depósito e saque
+          </button>
+        )}
 
-      <FormField label="Tipo">
-        <Segmented
-          label="Tipo de movimentação"
-          className="flex w-full"
-          value={String(typeId ?? "")}
-          options={types.map((t) => {
-            const m = TYPE_META[t.name] ?? { label: t.name, icon: SlidersHorizontal };
-            return { value: String(t.id), label: m.label, icon: m.icon };
-          })}
-          onChange={(id) => setTypeId(Number(id))}
-        />
-      </FormField>
+        <label className="flex h-[76px] items-center gap-3 rounded-2xl border border-accent bg-foreground/[0.04] px-5">
+          <span className="text-2xl text-zinc-500">R$</span>
+          <input
+            inputMode="numeric"
+            placeholder="0,00"
+            aria-label={isAdjust ? "Saldo na casa" : "Valor"}
+            value={typed ? centsToDisplay(cents) : ""}
+            onChange={(e) => {
+              setTyped(e.target.value !== "");
+              setCents(Number(e.target.value.replace(/\D/g, "")) || 0);
+            }}
+            className="min-w-0 flex-1 bg-transparent text-[34px] font-bold tabular-nums outline-none placeholder:text-zinc-600"
+          />
+        </label>
 
-      <FormField
-        label={isAdjust ? "Saldo na casa" : "Valor"}
-        help={
-          isAdjust
-            ? [
-                typed ? `Ajuste ${formatMoney(diff, { signed: true })}` : `Disponível ${formatMoney(available)}`,
-                openStake > 0 && `Digite o saldo disponível que a casa mostra. ${formatMoney(openStake)} em apostas abertas já ficam de fora.`,
-              ]
-                .filter(Boolean)
-                .join(" · ")
-            : numericValue > 0 && `Saldo passa a ${formatMoney(projectedBalance)}`
-        }
-      >
-        <Input
-          inputMode="numeric"
-          placeholder="0,00"
-          value={typed ? centsToDisplay(cents) : ""}
-          onChange={(e) => { setTyped(e.target.value !== ""); setCents(Number(e.target.value.replace(/\D/g, "")) || 0); }}
-          className="text-3xl font-semibold h-auto py-2 tabular-nums"
-        />
-        <div className="flex gap-2 pt-1">
-          {QUICK_AMOUNTS.map((amount) => (
-            <Button key={amount} type="button" variant="secondary" size="sm" className="rounded-full" onClick={() => addAmount(amount)}>
-              +{amount}
-            </Button>
-          ))}
-          <Button type="button" variant="secondary" size="sm" className="rounded-full" onClick={useFullBalance}>
-            Tudo
-          </Button>
+        {!isAdjust && (
+          <div className="flex gap-2">
+            {QUICK_AMOUNTS.map((amount) => (
+              <button key={amount} type="button" onClick={() => addAmount(amount)} className="press h-11 rounded-full bg-foreground/[0.07] px-5 text-[17px] font-medium tabular-nums text-zinc-200">
+                +{amount}
+              </button>
+            ))}
+            {/* Tudo só no saque, onde faz sentido. */}
+            {isWithdrawal && (
+              <button type="button" onClick={useFullBalance} className="press h-11 rounded-full bg-foreground/[0.07] px-5 text-[17px] font-medium text-zinc-200">
+                Tudo
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-3 px-1 text-[15px]">
+          <span className="text-zinc-400">{isAdjust ? "Ajuste" : "Saldo depois"}</span>
+          <span className="font-semibold tabular-nums">
+            {isAdjust
+              ? typed
+                ? formatMoney(diff, { signed: true })
+                : `disponível ${formatMoney(available)}`
+              : `${formatMoney(balance)} → ${formatMoney(projectedBalance)}`}
+          </span>
         </div>
-      </FormField>
-    </FormSheet>
+        {isAdjust && openStake > 0 && (
+          <p className="px-1 text-sm text-zinc-500">Digite o saldo disponível que a casa mostra. {formatMoney(openStake)} em apostas abertas já ficam de fora.</p>
+        )}
+        <p className="flex items-center gap-2 px-1 text-[15px] text-zinc-400">
+          <CalendarBlank size={18} /> Hoje, {formatTime(new Date())}
+        </p>
+        {!isAdjust && adjustType && (
+          <button type="button" onClick={() => setTypeId(adjustType.id)} className="px-1 text-sm text-zinc-500 underline-offset-4 hover:underline">
+            O saldo não bate com o da casa? Ajustar para o saldo real
+          </button>
+        )}
+      </div>
+    </BottomSheet>
   );
 }

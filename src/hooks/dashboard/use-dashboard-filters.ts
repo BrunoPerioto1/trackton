@@ -3,7 +3,7 @@ import { endOfMonth, format, startOfMonth } from "date-fns";
 import { getDashboardDateRange } from "@/api/routes/get-dashboard-daterange";
 import { presetRange } from "@/lib/dashboard-periods";
 
-export type DatePreset = "7d" | "14d" | "currentMonth" | "lastMonth" | "60d" | "90d" | "allTime" | "custom";
+export type DatePreset = "7d" | "14d" | "currentMonth" | "lastMonth" | "60d" | "90d" | "year" | "allTime" | "custom";
 
 const PRESET_KEY = "dashboard_date_preset";
 
@@ -15,7 +15,7 @@ interface Filters {
 }
 
 export function useDashboardFilters() {
-  const validPresets: DatePreset[] = ["7d", "14d", "currentMonth", "lastMonth", "60d", "90d", "allTime", "custom"];
+  const validPresets: DatePreset[] = ["7d", "14d", "currentMonth", "lastMonth", "60d", "90d", "year", "allTime", "custom"];
   const [preset, setPresetState] = useState<DatePreset>(() => {
     const stored = localStorage.getItem(PRESET_KEY) as DatePreset | null;
     return stored && validPresets.includes(stored) ? stored : "currentMonth";

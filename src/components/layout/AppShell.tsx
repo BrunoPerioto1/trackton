@@ -80,6 +80,16 @@ export function AppShell() {
     return () => clearTimeout(timer);
   }, []);
 
+  // O aviso do celular (MobileToaster) mora fora da casca: o atributo diz a
+  // ele se há barra embaixo pra ficar acima dela.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.bottomNav = bottomNavHidden ? "hidden" : "shown";
+    return () => {
+      delete root.dataset.bottomNav;
+    };
+  }, [bottomNavHidden]);
+
   const contextValue = useMemo<ShellContextValue>(
     () => ({ setBottomNavHidden: setBottomNavHiddenStable }),
     [setBottomNavHiddenStable]

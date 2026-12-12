@@ -56,7 +56,7 @@ export function FormSheet({
             type={formId ? "submit" : "button"}
             form={formId}
             size="lg"
-            className="w-full"
+            className="h-14 w-full rounded-2xl text-base font-semibold"
             disabled={submitDisabled}
             loading={submitting}
             onClick={formId ? undefined : onSubmit}

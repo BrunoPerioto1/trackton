@@ -133,8 +133,10 @@ export function PerfilMobileView({ me, summary, metricsLoading, metricsError, me
       hint: `de ${formatInt(summary.settledBets)} resolvidas`,
     },
     {
-      label: "Saldo nas casas",
+      // "Saldo nas casas" não cabia no card de um terço da largura.
+      label: "Saldo",
       value: formatMoney(summary.bankroll, { cents: false }),
+      hint: "nas casas",
     },
   ];
 

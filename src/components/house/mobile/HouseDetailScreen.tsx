@@ -1,111 +1,207 @@
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
-import { ArrowSquareOut } from "@phosphor-icons/react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowDownLeft, ArrowSquareOut, ArrowUpRight, DotsThree, DownloadSimple, SlidersHorizontal, UploadSimple, WarningCircle } from "@phosphor-icons/react";
 import { HouseBalanceDto } from "@/api/routes/get-houses";
-import { formatMoney, formatInt, formatPercent, houseDisplayName, signColor } from "@/lib/format";
-import { PageHeader } from "@/components/ui/page-header";
-import { SectionLabel } from "@/components/ui/section-label";
+import { getTransactions } from "@/api/routes/get-transaction";
+import { MobileStackBar } from "@/components/layout/MobileHeader";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePerformanceColor } from "@/hooks/use-performance-color";
+import { formatInt, formatMoney, formatPercent, formatTime, houseDisplayName } from "@/lib/format";
+import { houseMoney } from "@/lib/house-groups";
+import { cn } from "@/lib/utils";
+import { TransactionActions } from "../TransactionActions";
 
-function StatRow({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) {
-  return (
-    <div className="flex items-center justify-between py-2.5 text-sm">
-      <span className="text-zinc-400">{label}</span>
-      <span className={`font-medium tabular-nums ${valueClass ?? ""}`}>{value}</span>
-    </div>
-  );
+const TYPE_META: Record<string, { label: string; icon: typeof ArrowDownLeft }> = {
+  DEPOSIT: { label: "Depósito", icon: ArrowDownLeft },
+  WITHDRAWAL: { label: "Saque", icon: ArrowUpRight },
+  ADJUSTMENT: { label: "Ajuste", icon: SlidersHorizontal },
+};
+
+function dayLabel(iso: string) {
+  const date = new Date(iso);
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return "Hoje";
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.toDateString() === yesterday.toDateString()) return "Ontem";
+  return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
 }
 
 interface HouseDetailScreenProps {
   house: HouseBalanceDto;
   onBack: () => void;
-  onNewTransaction: (house: HouseBalanceDto) => void;
-  onOpenHistory: (house: HouseBalanceDto) => void;
+  /** Depositar e Sacar já abrem a folha com o tipo escolhido. */
+  onNewTransaction: (house: HouseBalanceDto, type?: "DEPOSIT" | "WITHDRAWAL") => void;
+  /** ⋯ do topo: ver apostas, abrir o site e o resto. */
+  onMore: (house: HouseBalanceDto) => void;
 }
 
-export function HouseDetailScreen({ house, onBack, onNewTransaction, onOpenHistory }: HouseDetailScreenProps) {
-  const navigate = useNavigate();
+/**
+ * A tela da casa é o dinheiro dela: saldo, lucro e ROI, Depositar e Sacar à
+ * vista, e as movimentações numa lista só (histórico e movimentações eram a
+ * mesma coisa), com Entrou e Saiu no topo.
+ */
+export function HouseDetailScreen({ house, onBack, onNewTransaction, onMore }: HouseDetailScreenProps) {
+  const color = usePerformanceColor();
+  const qc = useQueryClient();
+  const { data: transactions = [], isPending, isError } = useQuery({
+    queryKey: ["transactions", "house", house.houseId],
+    queryFn: () => getTransactions({ houseId: house.houseId }).then((t) => t ?? []),
+  });
 
   const profit = Number(house.totalBetProfit);
-  const realBalance = Number(house.realHouseBalance);
-  const isProfit = profit >= 0;
-  const totalBets = Number(house.totalBets);
-  const settledBets = Number(house.settledBets ?? Math.max(0, totalBets - Number(house.pendingBets)));
-  // Sobre ganhas + perdidas: "encerradas" inclui cashout, que nao e' acerto nem erro.
-  const decided = Number(house.wonBets) + Number(house.lostBets);
-  const hitRate = decided > 0 ? Number(house.wonBets) / decided : 0;
-  // Lucro / stake liquidado, calculado na API (mesma base do dashboard).
   const roi = Number(house.roi ?? 0);
+  const totalBets = Number(house.totalBets);
+  const pending = Number(house.pendingBets);
+  const real = Number(house.realHouseBalance);
+  const money = houseMoney(house);
 
-  // Portal pro body: essa tela e um overlay de tela cheia, mas era montada
-  // dentro do <div className="space-y-4"> do CasasMobileView — e o space-y do
-  // Tailwind poe margin-top: 1rem em todo filho depois do primeiro, inclusive
-  // num elemento `fixed`. A margem empurrava o painel 1rem pra baixo e a lista
-  // de casas aparecia nessa faixa no topo.
+  const entrou = transactions.filter((t) => Number(t.value) > 0).reduce((sum, t) => sum + Number(t.value), 0);
+  const saiu = transactions.filter((t) => Number(t.value) < 0).reduce((sum, t) => sum + Number(t.value), 0);
+
+  // Saldo depois de cada movimentação = soma corrida das movimentações (sem o
+  // lucro das apostas), da mais antiga pra mais recente, exibida ao contrário.
+  const ascending = [...transactions].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  let running = 0;
+  const descending = ascending
+    .map((t) => {
+      running += Number(t.value);
+      return { ...t, runningBalance: running };
+    })
+    .reverse();
+  const groups: { day: string; items: typeof descending }[] = [];
+  for (const t of descending) {
+    const label = dayLabel(t.createdAt);
+    const last = groups[groups.length - 1];
+    if (last && last.day === label) last.items.push(t);
+    else groups.push({ day: label, items: [t] });
+  }
+
+  const actionBtn = "press flex h-14 items-center justify-center gap-2.5 rounded-2xl bg-foreground/[0.07] text-[17px] font-semibold";
+
+  // Portal pro body: overlay de tela cheia, fora do space-y da lista.
   return createPortal(
-    <div
-      className="animate-screen-in fixed inset-0 z-50 isolate flex flex-col overscroll-contain bg-background"
-      style={{ backgroundColor: "var(--color-bg)" }}
-    >
-      <PageHeader
-        className="px-4 pt-[calc(12px+env(safe-area-inset-top))] pb-3"
-        back={onBack}
+    <div className="animate-screen-in fixed inset-0 z-50 isolate flex flex-col overscroll-contain bg-background" style={{ backgroundColor: "var(--color-bg)" }}>
+      <MobileStackBar
+        className="pt-[calc(16px+env(safe-area-inset-top))]"
         title={houseDisplayName(house.houseName)}
-        actions={
-          <Badge variant={isProfit ? "won" : "lost"} className="shrink-0">
-            {isProfit ? "Lucro" : "Prejuízo"}
-          </Badge>
+        subtitle={`${formatInt(totalBets)} ${totalBets === 1 ? "aposta" : "apostas"} · ${formatInt(pending)} ${pending === 1 ? "aberta" : "abertas"}`}
+        back={onBack}
+        action={
+          <button type="button" onClick={() => onMore(house)} aria-label="Mais ações da casa" className="flex h-11 w-11 items-center justify-center text-zinc-300">
+            <DotsThree size={26} weight="bold" />
+          </button>
         }
       />
 
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-6">
-        <div>
-          <SectionLabel as="p" className="px-0 mb-1">Saldo atual</SectionLabel>
-          <p className="text-3xl font-semibold tabular-nums">{formatMoney(Math.max(0, realBalance))}</p>
-          <p className={`text-sm font-medium tabular-nums mt-0.5 ${signColor(profit)}`}>
-            {formatMoney(profit, { signed: true })} de lucro · ROI {formatPercent(roi)}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8">
+        <p className="pt-2 text-[15px] text-zinc-400">Saldo</p>
+        <p className="mt-1 text-[44px] font-bold leading-none tracking-tight tabular-nums">{formatMoney(money.available)}</p>
+        {real < 0 && (
+          <p className="mt-2 flex items-center gap-1.5 text-[15px] text-danger">
+            <WarningCircle size={16} /> {formatMoney(real)} a conferir
           </p>
+        )}
+
+        <div className="mt-5 grid grid-cols-3 gap-3">
+          {[
+            ["Lucro", formatMoney(profit, { signed: true }), color(profit)],
+            ["Apostado", formatMoney(Number(house.totalStake), { cents: false }), undefined],
+            ["ROI", formatPercent(roi, { signed: true }), color(roi)],
+          ].map(([label, value, c]) => (
+            <div key={label} className="min-w-0">
+              <p className="text-sm text-zinc-500">{label}</p>
+              <p className="mt-0.5 truncate text-base font-semibold tabular-nums min-[390px]:text-lg" style={c ? { color: c } : undefined}>
+                {value}
+              </p>
+            </div>
+          ))}
         </div>
 
-        <div className="mt-5 border-t border-border divide-y divide-border">
-          {realBalance < 0 && <StatRow label="A conferir" value={formatMoney(realBalance)} valueClass="text-danger" />}
-          <StatRow label="Volume apostado" value={formatMoney(Number(house.totalStake))} />
-          <StatRow label="Depósitos" value={formatMoney(Number(house.totalDeposit))} />
-          <StatRow label="Saques" value={formatMoney(Number(house.totalWithdrawal))} />
-          <StatRow label="Apostas encerradas" value={formatInt(settledBets)} />
-          <StatRow label="Apostas abertas" value={formatInt(house.pendingBets)} />
-          <StatRow label="Taxa de acerto" value={formatPercent(hitRate)} />
-          <StatRow label="Lucro em apostas" value={formatMoney(profit)} valueClass={signColor(profit)} />
-        </div>
-      </div>
-
-      <div
-        className="shrink-0 border-t border-foreground/10 px-4 pt-3 flex flex-col gap-2"
-        style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom))" }}
-      >
-        <Button
-          size="lg"
-          className="w-full"
-          onClick={() => onNewTransaction(house)}
-        >
-          Nova movimentação
-        </Button>
-        <div className={house.websiteUrl ? "grid grid-cols-3 gap-2" : "grid grid-cols-2 gap-2"}>
-          <Button variant="secondary" className="min-h-[44px]" onClick={() => navigate(`/bets?houseId=${house.houseId}&period=tudo`)}>
-            Ver apostas
-          </Button>
-          <Button variant="secondary" className="min-h-[44px]" onClick={() => onOpenHistory(house)}>
-            Histórico
-          </Button>
+        <div className={cn("mt-5 grid gap-3", house.websiteUrl ? "grid-cols-[1fr_1fr_auto]" : "grid-cols-2")}>
+          <button type="button" className={actionBtn} onClick={() => onNewTransaction(house, "DEPOSIT")}>
+            <DownloadSimple size={20} /> Depositar
+          </button>
+          <button type="button" className={actionBtn} onClick={() => onNewTransaction(house, "WITHDRAWAL")}>
+            <UploadSimple size={20} /> Sacar
+          </button>
           {house.websiteUrl && (
-            <Button asChild variant="secondary" className="min-h-[44px] gap-1.5">
-              <a href={house.websiteUrl} target="_blank" rel="noopener noreferrer" aria-label={`Abrir site da ${houseDisplayName(house.houseName)}`}>
-                Site <ArrowSquareOut size={15} />
-              </a>
-            </Button>
+            <a
+              href={house.websiteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Abrir site da ${houseDisplayName(house.houseName)}`}
+              className={cn(actionBtn, "w-16")}
+            >
+              <ArrowSquareOut size={22} />
+            </a>
           )}
         </div>
+
+        <h2 className="mt-8 text-lg font-semibold">Movimentações</h2>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <div className="rounded-2xl bg-foreground/[0.045] px-5 py-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em] text-zinc-500">Entrou</p>
+            <p className="mt-1 text-[22px] font-semibold tabular-nums" style={{ color: entrou ? color(1) : undefined }}>
+              {formatMoney(entrou, { signed: entrou > 0 })}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-foreground/[0.045] px-5 py-4">
+            <p className="text-xs font-medium uppercase tracking-[0.08em] text-zinc-500">Saiu</p>
+            <p className="mt-1 text-[22px] font-semibold tabular-nums text-zinc-300">{formatMoney(Math.abs(saiu))}</p>
+          </div>
+        </div>
+
+        {isPending ? (
+          <div className="mt-5 space-y-3">
+            {[0, 1].map((i) => (
+              <Skeleton key={i} className="h-[76px] w-full rounded-2xl" delay={i * 60} />
+            ))}
+          </div>
+        ) : isError ? (
+          <p className="mt-5 text-[15px] text-danger">Não foi possível carregar as movimentações.</p>
+        ) : groups.length === 0 ? (
+          <p className="mt-6 text-center text-[15px] text-zinc-500">Depósitos e saques desta casa aparecem aqui.</p>
+        ) : (
+          groups.map((g) => (
+            <section key={g.day} className="mt-5">
+              <h3 className="mb-2.5 text-sm font-medium uppercase tracking-[0.08em] text-zinc-500">{g.day}</h3>
+              <div className="space-y-2">
+                {g.items.map((t) => {
+                  const meta = TYPE_META[t.transactionType] ?? { label: t.transactionType, icon: SlidersHorizontal };
+                  const Icon = meta.icon;
+                  const value = Number(t.value);
+                  return (
+                    <div key={t.id} className="flex items-center gap-3.5 rounded-2xl bg-card py-3.5 pl-4 pr-1">
+                      <span
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+                        style={value > 0 ? { color: color(1), background: `color-mix(in srgb, ${color(1)} 14%, transparent)` } : { background: "rgb(var(--rgb-text) / 0.07)" }}
+                      >
+                        <Icon size={18} className={value > 0 ? undefined : "text-zinc-300"} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[17px]">{meta.label}</span>
+                        <span className="block text-sm text-zinc-500 tabular-nums">
+                          {[formatTime(t.createdAt), t.description !== meta.label ? t.description : null].filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right tabular-nums">
+                        <span className="block text-[17px] font-semibold" style={{ color: value > 0 ? color(1) : undefined }}>
+                          {formatMoney(value, { signed: true })}
+                        </span>
+                        <span className="block text-[13px] text-zinc-500">saldo {formatMoney(t.runningBalance)}</span>
+                      </span>
+                      <TransactionActions tx={t} onChanged={() => {
+                          void qc.invalidateQueries({ queryKey: ["transactions"] });
+                          void qc.invalidateQueries({ queryKey: ["houses"] });
+                        }} />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))
+        )}
       </div>
     </div>,
     document.body,

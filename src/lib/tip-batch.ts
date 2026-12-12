@@ -3,8 +3,10 @@ import { defaultHouseOption, tipHouseOptions } from "./tip-houses";
 
 // Usa os valores revisados na tela, mesmo que a banca mude durante o lote.
 // Casa principal recusada no Perfil: o lote grava na alternativa, como o bot.
-export function tipPlanilharDefaults(tip: TipItem): PlanilharTipDto {
-  const casa = tipHouseOptions(tip)[defaultHouseOption(tip)];
+export function tipPlanilharDefaults(tip: TipItem & { stakeOverride?: number }): PlanilharTipDto {
+  const base = tipHouseOptions(tip)[defaultHouseOption(tip)];
+  // Stake editada na revisão do lote ("Conseguiu apostar nas 2?").
+  const casa = tip.stakeOverride && tip.stakeOverride > 0 ? { ...base, recommendedStake: tip.stakeOverride } : base;
   if (!Number.isFinite(casa.recommendedStake) || !(casa.recommendedStake! > 0) ||
       !Number.isFinite(casa.odd) || !(casa.odd! > 1)) {
     throw new Error("Confira stake e odd em Editar antes de planilhar esta tip.");

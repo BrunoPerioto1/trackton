@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { groupBets, monthLabel, type MonthGroup } from "@/lib/bet-grouping";
-import { type BetItem, type BetMonthSummary, ResultIdEnum } from "@/api/routes/get-bets";
+import { getBets, type BetItem, type BetMonthSummary, ResultIdEnum } from "@/api/routes/get-bets";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { BulkSelection } from "@/hooks/apostas/use-bulk-selection";
 import { useMonthBets, type BetsQueryFilters } from "@/hooks/apostas/use-bets-query";
@@ -23,16 +23,35 @@ interface ApostasGroupedProps {
   onDuplicate?: (aposta: BetItem) => void;
   onFinalize?: (id: number, resultId: ResultIdEnum, cashoutValue?: number) => void;
   selection: BulkSelection;
+  /** Abre o detalhe desta aposta ao montar ("Ver aposta" das tips planilhadas). */
+  openBetId?: number | null;
+  onOpenedBet?: () => void;
 }
 
 // Visão "Agrupado": mês > dia. Os totais de cada mês vêm prontos do banco; as
 // linhas só do mês aberto (antes a tela baixava o filtro inteiro pra somar).
 // Estado de expansão e de detalhe ficam aqui, o único ponto comum ao desktop e
 // ao mobile.
-export function ApostasGrouped({ filters, months, isLoading, onEdit, onDelete, onDuplicate, onFinalize, selection, hasFilters, onClearFilters }: ApostasGroupedProps) {
+export function ApostasGrouped({ filters, months, isLoading, onEdit, onDelete, onDuplicate, onFinalize, selection, hasFilters, onClearFilters, openBetId, onOpenedBet }: ApostasGroupedProps) {
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [detailAposta, setDetailAposta] = useState<BetItem | null>(null);
+
+  useEffect(() => {
+    if (!openBetId) return;
+    let alive = true;
+    getBets({ betId: openBetId, perPage: 1 })
+      .then((res) => {
+        const bet = res.data?.[0];
+        if (alive && bet) setDetailAposta(bet);
+      })
+      .catch(() => undefined)
+      .finally(() => onOpenedBet?.());
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openBetId]);
 
   // O mês mais recente abre sozinho; os outros só quando o usuário abre.
   const firstKey = months[0]?.month;

@@ -73,6 +73,8 @@
        (5.41:1 no fundo mais claro). O blue-600 como texto daria 3.29:1. */
     --color-accent: rgb(var(--rgb-accent));
     --color-accent-text: rgb(var(--rgb-accent-text));
+    /* Aba ativa da barra de baixo (trackton.pen: #60A5FA no escuro). */
+    --color-nav-active: #60a5fa;
     --color-accent-2: #3b82f6;
     --color-pending: rgb(var(--rgb-pending));
     --color-warning: rgb(var(--rgb-warning));
@@ -187,6 +189,7 @@
   /* Tema claro: mesmos papeis, valores invertidos. Escuro continua padrao
      (`:root`) — sem JS a tela abre como sempre abriu. */
   .light {
+    --color-nav-active: rgb(29 78 216);
     --rgb-bg: 244 244 245;
     --rgb-surface: 255 255 255;
     --rgb-surface-2: 236 236 239;
@@ -289,6 +292,9 @@
      espacamento tambem. */
   html {
     font-size: 100%;
+    /* App, não página: sem o navegador aumentar texto sozinho. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -425,6 +431,21 @@
   to { opacity: 1; transform: none; }
 }
 
+@keyframes bar-in {
+  from { transform: scaleY(0); }
+  to { transform: none; }
+}
+
+/* Aviso do celular: curto de propósito, é resposta a um toque. */
+@keyframes toast-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes toast-out {
+  to { opacity: 0; transform: translate3d(0, 6px, 0); }
+}
+
 @keyframes shimmer {
   from { background-position: -180% 0; }
   to { background-position: 180% 0; }
@@ -447,6 +468,15 @@
   }
   .animate-route-in {
     animation: fade-in var(--dur-route) var(--ease-out-soft);
+  }
+  .animate-bar-in {
+    animation: bar-in 360ms var(--ease-out-soft) backwards;
+  }
+  .animate-toast-in {
+    animation: toast-in 180ms var(--ease-out-soft);
+  }
+  .animate-toast-out {
+    animation: toast-out 140ms ease-in forwards;
   }
   .animate-value {
     animation: value-flash var(--dur-base) var(--ease-out-soft);
@@ -546,6 +576,8 @@
   .animate-route-in,
   .animate-pop-in,
   .animate-value,
+  .animate-toast-in,
+  .animate-bar-in,
   .animate-screen-in,
   .skeleton {
     animation: none !important;
@@ -633,4 +665,32 @@
 }
 .glowing-border[data-active] {
   opacity: 1;
+}
+
+/* Lugar do aviso do celular: 12px acima da barra de baixo (54px + o maior
+   entre 8px e a área segura, igual ao padding da BottomNav); sem barra
+   (seleção, Perfil, fora do app), no rodapé. */
+.mobile-toast-slot {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+}
+html[data-bottom-nav="shown"] .mobile-toast-slot {
+  bottom: calc(66px + max(8px, env(safe-area-inset-bottom)));
+}
+
+/* Botão flutuante (+) sobe enquanto o aviso está na tela, em vez de ficar
+   meio coberto por ele. `translate` e não `transform`: o toque usa transform. */
+.fab-lift {
+  transition: translate var(--dur-base) var(--ease-out-soft);
+}
+html[data-toast="on"] .fab-lift {
+  translate: 0 -64px;
+}
+
+/* Celular: pinça e duplo toque não dão zoom. Com zoom a barra de baixo, o
+   aviso e as folhas (fixos) saíam do lugar e a tela ficava "ampliada". O
+   maximum-scale do index.html cobre o zoom automático do iOS ao focar campo. */
+@media (max-width: 639px) {
+  html {
+    touch-action: pan-x pan-y;
+  }
 }

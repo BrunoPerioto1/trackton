@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { CheckCircle, PencilSimple, Copy, Trash } from "@phosphor-icons/react";
-import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
+import { Checks, PencilSimple, Trash } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { SheetButton } from "@/components/ui/sheet-parts";
 import { cn } from "@/lib/utils";
-import { formatMoney, formatDate, formatTime, formatOdd, houseDisplayName, signColor } from "@/lib/format";
-import { SectionLabel } from "@/components/ui/section-label";
-import { StatCard } from "@/components/ui/stat-card";
-import { colorByResultId, mapResultToStatus, statusLabel, statusVariant } from "@/lib/bet-status";
+import { formatMoney, formatTime, formatOdd, houseDisplayName, signColor } from "@/lib/format";
+import { colorByResultId, mapResultToStatus } from "@/lib/bet-status";
 import { betDate } from "@/lib/bet-grouping";
 import { type BetItem, ResultIdEnum } from "@/api/routes/get-bets";
 import { BottomSheet } from "./BottomSheet";
@@ -17,7 +16,6 @@ export function ApostaDetailSheet({
   onClose,
   onEdit,
   onDelete,
-  onDuplicate,
   onFinalize,
 }: {
   aposta: BetItem | null;
@@ -32,9 +30,21 @@ export function ApostaDetailSheet({
   if (!aposta) return null;
   const status = mapResultToStatus(aposta);
   const stake = Number(aposta.stake);
+  const odd = Number(aposta.odd);
   const profit = aposta.profit != null ? Number(aposta.profit) : null;
-  const ganho = status !== "pendente" && profit != null ? stake + profit : null;
+  const pending = status === "pendente";
   const house = aposta.houseName ? houseDisplayName(aposta.houseName) : null;
+  const when = betDate(aposta);
+  const retorno = pending ? stake * odd : profit != null ? stake + profit : null;
+  const resultColor = colorByResultId[String(aposta.resultId)];
+  const resultWord: Record<string, string> = {
+    ganha: "Ganhou",
+    perdida: "Perdeu",
+    meiaGanha: "Meia ganha",
+    meiaPerdida: "Meia perdida",
+    cashout: "Cashout",
+    cancelada: "Cancelada",
+  };
 
   return (
     <BottomSheet
@@ -42,83 +52,89 @@ export function ApostaDetailSheet({
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
-      title={<span className="truncate block max-w-[240px]">{aposta.game}</span>}
+      hideClose
+      title={aposta.game}
+      subtitle={[format(when, "dd/MM"), formatTime(when), house].filter(Boolean).join(" · ")}
     >
-      <div className="pb-4 space-y-4">
-        <p className="text-sm text-zinc-500 -mt-1">
-          {formatDate(betDate(aposta))} · {formatTime(betDate(aposta))}
-          {house && ` · ${house}`}
-        </p>
+      <div className="space-y-4 pb-4">
+        {pending ? (
+          <div className="rounded-2xl border border-foreground/[0.1] bg-foreground/[0.03] px-5 py-4">
+            <p className="text-[17px] font-medium leading-snug">{aposta.market}</p>
+            <div className="mt-4 grid grid-cols-3 gap-3 border-t border-foreground/[0.08] pt-4">
+              {[
+                ["Odd", formatOdd(odd, { decimals: 2 })],
+                ["Apostado", formatMoney(stake)],
+                ["Retorno", retorno != null ? formatMoney(retorno) : "—"],
+              ].map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                  <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">{label}</p>
+                  <p className="mt-1 truncate text-xl font-semibold tabular-nums">{value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          // Uma caixa só: o mercado e o resultado juntos, na cor do resultado.
+          <button
+            type="button"
+            onClick={onFinalize ? () => setLiquidarOpen(true) : undefined}
+            aria-label={onFinalize ? "Mudar o resultado" : undefined}
+            className="block w-full rounded-2xl border px-5 py-4 text-left"
+            style={{ borderColor: `color-mix(in srgb, ${resultColor} 35%, transparent)`, background: `color-mix(in srgb, ${resultColor} 9%, transparent)` }}
+          >
+            <p className="text-[17px] font-medium leading-snug">{aposta.market}</p>
+            <div className="mt-3 flex items-end justify-between gap-3">
+              <span className="text-base font-medium" style={{ color: resultColor }}>{resultWord[status]}</span>
+              <span className={cn("text-[30px] font-bold leading-none tabular-nums", profit == null ? "text-muted" : signColor(profit))}>
+                {profit != null ? formatMoney(profit, { signed: true }) : "—"}
+              </span>
+            </div>
+          </button>
+        )}
+
+        {!pending && (
+          <p className="text-[15px] tabular-nums text-zinc-400">
+            @{formatOdd(odd, { decimals: 2 })} · {formatMoney(stake)} apostados{retorno != null && ` · retorno ${formatMoney(retorno)}`}
+          </p>
+        )}
         {aposta.eventStartAt && (
-          // Só aparece quando o jogo foi identificado: aí a data acima é a do
-          // jogo, e esta é a de quando a aposta foi feita.
-          <p className="text-xs text-zinc-600 -mt-3">
-            Planilhada em {formatDate(aposta.betTime)} · {formatTime(aposta.betTime)}
+          // Só com o jogo identificado: aí a data do título é a do jogo, e
+          // esta é a de quando a aposta foi registrada.
+          <p className="text-sm text-zinc-500">
+            Planilhada em {format(new Date(aposta.betTime), "dd/MM")} às {formatTime(aposta.betTime)}
           </p>
         )}
 
-        <div className="space-y-1">
-          <SectionLabel as="p">Lucro</SectionLabel>
-          <p className={cn("px-1 text-2xl font-semibold tabular-nums", profit == null ? "text-muted" : signColor(profit))}>
-            {profit != null ? formatMoney(profit, { signed: true }) : "—"}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-3 rounded-xl border border-border bg-card p-3">
-          <StatCard label="Cotação" value={formatOdd(aposta.odd)} />
-          <StatCard label="Valor" value={formatMoney(stake)} />
-          <StatCard label="Retorno" value={ganho != null ? formatMoney(ganho) : "—"} />
-        </div>
-
-        <div className="space-y-1.5">
-          <SectionLabel as="p">Seleção</SectionLabel>
-          <div
-            className="flex items-start justify-between gap-2 rounded-md border-l-[3px] bg-card p-2.5"
-            style={{ borderLeftColor: colorByResultId[String(aposta.resultId)] }}
-          >
-            <div className="min-w-0">
-              <p className="text-sm leading-snug">{aposta.market}</p>
-              <p className="text-xs opacity-55">
-                {formatOdd(aposta.odd)}
-                {house && ` · ${house}`}
-              </p>
-            </div>
-            <Badge variant={statusVariant[status]} className="shrink-0">{statusLabel[status]}</Badge>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2 pt-1">
-          {onFinalize && (
+        {pending && onFinalize && (
+          <SheetButton onClick={() => setLiquidarOpen(true)}>
+            <Checks weight="bold" /> Liquidar
+          </SheetButton>
+        )}
+        <div className="flex items-center gap-3">
+          {onEdit && (
             <Button
-              size="lg"
-              // Pendente: ação principal (azul). Já liquidada: a cor do resultado,
-              // pra "Alterar liquidação" lembrar o que está registrado.
-              className={cn(
-                "w-full gap-2",
-                profit != null && (profit >= 0 ? "bg-success-solid hover:bg-success-solid/90" : "bg-danger-solid hover:bg-danger-solid/90")
-              )}
-              onClick={() => setLiquidarOpen(true)}
+              variant="secondary"
+              className="h-14 flex-1 rounded-2xl border-transparent bg-foreground/[0.06] text-base [&_svg]:size-5"
+              onClick={() => {
+                onEdit(aposta);
+                onClose();
+              }}
             >
-              <CheckCircle size={17} weight="fill" /> {status === "pendente" ? "Liquidar" : "Alterar liquidação"}
+              <PencilSimple /> Editar
             </Button>
           )}
-          <div className="grid grid-cols-3 gap-2">
-            {onEdit && (
-              <Button variant="secondary" className="gap-1.5" onClick={() => { onEdit(aposta); onClose(); }}>
-                <PencilSimple size={14} /> Editar
-              </Button>
-            )}
-            {onDuplicate && (
-              <Button variant="secondary" className="gap-1.5" onClick={() => { onDuplicate(aposta); onClose(); }}>
-                <Copy size={14} /> Duplicar
-              </Button>
-            )}
-            {onDelete && (
-              <Button variant="destructive" className="gap-1.5" onClick={() => { onDelete(aposta.id); onClose(); }}>
-                <Trash size={14} /> Excluir
-              </Button>
-            )}
-          </div>
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => {
+                onDelete(aposta.id);
+                onClose();
+              }}
+              className="press flex h-14 items-center gap-2 px-5 text-base font-medium text-danger"
+            >
+              <Trash size={20} /> Excluir
+            </button>
+          )}
         </div>
       </div>
 

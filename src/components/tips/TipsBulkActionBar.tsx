@@ -1,4 +1,4 @@
-import { ArrowCounterClockwise, Check, CheckCircle, CircleNotch, XCircle, type Icon } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, CheckCircle, CircleNotch, XCircle, type Icon } from "@phosphor-icons/react";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +39,7 @@ function BulkActionButton({
       disabled={disabled}
       aria-label={label}
       className={cn(
-        "h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-medium transition-colors disabled:pointer-events-none",
+        "h-14 rounded-xl flex items-center justify-center gap-2 text-base font-semibold transition-colors disabled:pointer-events-none",
         disabled && !pending && "opacity-40",
         className,
       )}
@@ -69,7 +69,7 @@ export function TipsBulkActionBar({
       role="toolbar"
       aria-label="Ações das tips selecionadas"
       className={cn(
-        "fixed z-50 p-3 space-y-3 rounded-2xl border border-foreground/10 bg-zinc-900/95 backdrop-blur-md",
+        "fixed z-50 p-4 space-y-3 rounded-3xl border border-foreground/10 bg-zinc-900/95 backdrop-blur-md",
         "animate-in slide-in-from-bottom-4 duration-200",
         "inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))]",
         "md:inset-x-auto md:left-1/2 md:-translate-x-1/2 md:bottom-6 md:w-full md:max-w-[480px]",
@@ -77,27 +77,32 @@ export function TipsBulkActionBar({
       style={{ boxShadow: "var(--shadow-lg)" }}
     >
       <div className="flex items-center justify-between gap-3 px-1">
-        <div className="flex items-center gap-2 min-w-0">
-          <CheckCircle size={18} weight="fill" className="text-accent shrink-0" />
-          <span aria-live="polite" className="min-w-0 truncate text-base font-semibold text-foreground">
-            {count} selecionada{plural}
-            {variant === "pending" && stakeTotal !== undefined && stakeTotal > 0 && (
-              <span className="font-normal text-zinc-400 tabular-nums"> · {formatMoney(stakeTotal)}</span>
-            )}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={loading}
-          className="shrink-0 h-8 px-4 rounded-lg text-sm text-zinc-300 bg-foreground/[0.06] hover:bg-foreground/[0.1] disabled:opacity-45 disabled:pointer-events-none transition-colors"
-        >
-          Limpar
-        </button>
+        <span aria-live="polite" className="text-xs font-semibold uppercase tracking-[0.08em] text-zinc-400">
+          {variant === "pending" ? `Marcar ${count} como` : `${count} selecionada${plural}`}
+        </span>
+        {variant === "pending" && stakeTotal !== undefined && stakeTotal > 0 ? (
+          <span className="text-sm tabular-nums text-zinc-500">{formatMoney(stakeTotal)} sugeridos</span>
+        ) : (
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={loading}
+            className="hidden md:block shrink-0 h-8 px-4 rounded-lg text-sm text-zinc-300 bg-foreground/[0.06] hover:bg-foreground/[0.1] disabled:opacity-45 disabled:pointer-events-none transition-colors"
+          >
+            Limpar
+          </button>
+        )}
       </div>
 
       {variant === "pending" ? (
         <div className="grid grid-cols-2 gap-2">
+          <BulkActionButton
+            icon={CheckCircle}
+            label="Apostei"
+            onClick={onPlanilhar}
+            disabled={loading}
+            className="bg-success/[0.12] border border-success/25 text-success hover:bg-success/20"
+          />
           <BulkActionButton
             icon={XCircle}
             label="Caiu"
@@ -105,13 +110,6 @@ export function TipsBulkActionBar({
             disabled={loading}
             pending={loading}
             className="bg-danger/[0.12] border border-danger/25 text-danger hover:bg-danger/20"
-          />
-          <BulkActionButton
-            icon={Check}
-            label="Apostei"
-            onClick={onPlanilhar}
-            disabled={loading}
-            className="bg-success/[0.12] border border-success/25 text-success hover:bg-success/20"
           />
         </div>
       ) : (

@@ -176,15 +176,16 @@ export function AccessGlobe() {
       aria-label="Verificador de acesso: VPN e cripto"
       onClick={isMobile ? () => change(true) : undefined}
       className={cn(
-        "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-card text-foreground transition-colors hover:bg-foreground/5",
-        status === "ok" ? "border-accent/60" : "border-border",
+        // Celular: ícone solto no topo, como busca e filtros. O ponto diz o estado.
+        "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-200 transition-colors hover:bg-foreground/5 sm:h-9 sm:w-9 sm:rounded-lg sm:border sm:bg-card sm:text-foreground",
+        status === "ok" ? "sm:border-accent/60" : "sm:border-border",
       )}
     >
-      <Globe size={18} />
+      <Globe size={isMobile ? 24 : 18} />
       {status && (
         <span
           className={cn(
-            "absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-background",
+            "absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-background sm:-right-0.5 sm:-top-0.5",
             status === "ok" ? "bg-success" : "bg-danger",
           )}
         />
@@ -197,7 +198,7 @@ export function AccessGlobe() {
       <>
         {trigger}
         <BottomSheet open={open} onOpenChange={setOpen} title="Acesso às casas">
-          <div className="-mx-4 pb-2">{body}</div>
+          <div className="-mx-5 pb-2">{body}</div>
         </BottomSheet>
       </>
     );

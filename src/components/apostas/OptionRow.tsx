@@ -1,4 +1,5 @@
 import { Check } from "@phosphor-icons/react";
+import { CheckBox } from "@/components/ui/sheet-parts";
 import { cn } from "@/lib/utils";
 
 interface OptionRowProps {
@@ -9,48 +10,53 @@ interface OptionRowProps {
   onToggle: () => void;
   /** Contagem à direita, antes do marcador. */
   count?: number;
-  /** Multi-seleção: marcador quadrado (checkbox) em vez de circular. */
+  /** Entre o rótulo e o marcador (a barrinha da fatia no Esporte). */
+  trailing?: React.ReactNode;
+  /** Escolha única (form de aposta): marcador redondo. Padrão: caixa quadrada. */
+  single?: boolean;
+  /** Sem apostas: texto apagado, mas ainda dá pra marcar. */
+  dimmed?: boolean;
+  /** @deprecated a caixa quadrada já é o padrão. */
   multi?: boolean;
   className?: string;
 }
 
-// Linha de opção com checkbox circular, reaproveitada pelo StatusSheet (barra
-// colorida como leading) e pelo CasaSheet (avatar como leading + subtítulo).
-export function OptionRow({ leading, label, subtitle, selected, onToggle, count, multi, className }: OptionRowProps) {
+// Linha de opção das folhas: leading (barra de cor, logo, ícone), rótulo e
+// subtítulo, e a caixa de marcar à direita. Selecionada só acende a caixa.
+export function OptionRow({ leading, label, subtitle, selected, onToggle, count, trailing, single, dimmed, className }: OptionRowProps) {
   return (
     <button
       type="button"
+      role={single ? "radio" : "checkbox"}
+      aria-checked={selected}
       onClick={onToggle}
-      className={cn(
-        "press flex w-full items-center gap-3 rounded-lg border px-3 py-2 min-h-[48px] text-left",
-        // Linha inteira marcada (fundo + borda), não só o círculo.
-        selected ? "border-accent/35 bg-accent/[0.14]" : "border-transparent hover:bg-foreground/[0.04]",
-        className
-      )}
+      className={cn("press flex w-full items-center gap-3.5 py-2.5 min-h-[56px] text-left", className)}
     >
       {leading}
-      <span className="flex-1 min-w-0">
-        <span className={cn("block text-sm text-foreground truncate", selected && "font-medium")}>{label}</span>
-        {subtitle && <span className="block text-xs text-zinc-500 truncate">{subtitle}</span>}
+      <span className={cn("flex-1 min-w-0", dimmed && "opacity-55")}>
+        <span className="block text-base text-foreground truncate">{label}</span>
+        {subtitle && <span className="block text-[13px] text-zinc-500 truncate">{subtitle}</span>}
       </span>
-      {count != null && (
-        <span className={cn("shrink-0 text-sm tabular-nums", selected ? "text-zinc-200" : "text-zinc-400")}>
-          {count}
+      {trailing}
+      {count != null && <span className="shrink-0 text-sm tabular-nums text-zinc-500">{count}</span>}
+      {single ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "h-6 w-6 shrink-0 rounded-full border-2 flex items-center justify-center transition-colors",
+            selected ? "bg-accent border-accent text-white" : "border-foreground/25",
+          )}
+        >
+          {selected && <Check size={13} weight="bold" />}
         </span>
+      ) : (
+        <CheckBox checked={selected} />
       )}
-      <span
-        className={cn(
-          "h-5 w-5 shrink-0 border flex items-center justify-center transition-colors",
-          multi ? "rounded-[5px]" : "rounded-full",
-          selected ? "bg-accent border-accent" : "border-foreground/30"
-        )}
-      >
-        {selected && <Check size={12} weight="bold" className="text-foreground" />}
-      </span>
     </button>
   );
 }
 
+/** Barra de cor do status, a mesma da lista. */
 export function OptionBar({ color }: { color: string }) {
-  return <span className="w-1 h-7 rounded-full shrink-0" style={{ background: color }} />;
+  return <span className="w-1 h-6 rounded-full shrink-0" style={{ background: color }} />;
 }
