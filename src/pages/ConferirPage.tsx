@@ -405,7 +405,11 @@ export default function ConferirPage() {
   const finalizar = (id: number, resultId: ResultIdEnum, cashoutValue?: number) => {
     if (cashoutValue == null) return liquidar([id], resultId);
     esconder([id]);
-    void finalizeOne(id, resultId, cashoutValue).finally(() => void qc.invalidateQueries({ queryKey: ["settlement"] }));
+    void finalizeOne(id, resultId, cashoutValue).then((ok) => {
+      // Falhou: a aposta volta pra lista, como no confirmar e no liquidar.
+      if (!ok) mostrar([id]);
+      void qc.invalidateQueries({ queryKey: ["settlement"] });
+    });
   };
 
   // ↑ ↓ andam pela lista com o painel aberto ao lado.

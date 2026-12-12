@@ -266,7 +266,9 @@ export default function TipsPage() {
 
       {/* Desktop: busca larga e, ao lado, os filtros. As abas moram no
           header (desktopHeader), junto do resumo e do atualizar. */}
-      <div className="-mt-3 mb-1 hidden items-center gap-2 md:flex">
+      {/* A partir de 640px (isMobile falso) já é o desktop: sem isso o tablet
+          ficava sem busca e sem filtro. */}
+      <div className="-mt-3 mb-1 hidden flex-wrap items-center gap-2 sm:flex">
         <SearchField value={busca} onChange={setBusca} placeholder="Buscar evento ou mercado" className="h-9 w-[320px] rounded-md text-sm" />
 
         <HouseMultiSelect
@@ -422,8 +424,16 @@ export default function TipsPage() {
             )}
           </div>
 
-          <div className="space-y-3 px-4 md:hidden">
-            {mobileTips.map((tip) => (
+          {/* Cards até 768px. No tablet (640-767) leem a mesma lista da seleção
+              e dos filtros do desktop (listTips); no celular, os da folha. */}
+          <div className="space-y-3 px-4 sm:px-0 md:hidden">
+            {/* Horário, % e ordem rodam só na página que veio do servidor. */}
+            {isMobile && total > tipsDoServidor.length && countTipFilters({ ...mobileFilters, horario: tab === "pending" ? mobileFilters.horario : "all", houseIds: [] }) > 0 && (
+              <p className="px-1 text-sm text-zinc-500">
+                Filtro aplicado às {formatInt(tipsDoServidor.length)} tips mais recentes de {formatInt(total)}.
+              </p>
+            )}
+            {listTips.map((tip) => (
               <TipCardMobileItem
                 key={tip.id}
                 tip={tip}
@@ -476,6 +486,7 @@ export default function TipsPage() {
         }}
         houses={houses}
         tips={tipsDoServidor}
+        total={total}
         pending={tab === "pending"}
       />
 

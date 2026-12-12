@@ -4,7 +4,7 @@ import * as SliderPrimitive from "@radix-ui/react-slider";
 import { BottomSheet } from "@/components/apostas/BottomSheet";
 import { CasaSheet } from "@/components/apostas/CasaSheet";
 import { HouseStack, RowGroup, SelectRow, SheetButton, SheetChip, SheetChipRow, SheetClear, SheetSection } from "@/components/ui/sheet-parts";
-import { formatPercent, houseDisplayName } from "@/lib/format";
+import { formatInt, formatPercent, houseDisplayName } from "@/lib/format";
 import { hasStarted, type TipGroupId } from "@/lib/tip-schedule";
 import type { TipItem } from "@/api/routes/get-tips";
 
@@ -69,6 +69,7 @@ export function TipFilterSheet({
   onApply,
   houses,
   tips,
+  total,
   pending,
 }: {
   open: boolean;
@@ -78,6 +79,8 @@ export function TipFilterSheet({
   houses: { id: number; name: string }[];
   /** Tips da aba (já filtradas por casa no servidor), pra contar o que sobra. */
   tips: TipItem[];
+  /** Total da aba no servidor. Maior que `tips.length`: a lista veio cortada. */
+  total: number;
   /** Horário só faz sentido na fila pendente. */
   pending: boolean;
 }) {
@@ -90,7 +93,11 @@ export function TipFilterSheet({
 
   // Com casa diferente da aplicada, a lista carregada não serve de conta.
   const sameHouses = draft.houseIds.join(",") === value.houseIds.join(",");
-  const left = sameHouses ? applyTipFilters(tips, draft).length : null;
+  // Horário, % e ordem só rodam no que veio (uma página): sem eles, quem conta
+  // é o servidor.
+  const clientActive = countTipFilters({ ...draft, houseIds: [] }) > 0;
+  const truncated = total > tips.length;
+  const left = !sameHouses ? null : clientActive ? applyTipFilters(tips, draft).length : total;
   const selected = draft.houseIds.map((id) => houses.find((h) => h.id === id)?.name).filter((n): n is string => !!n);
   const casaValue = selected.length === 0 ? "Todas" : selected.length <= 2 ? selected.map(houseDisplayName).join(", ") : `${selected.length} casas`;
 
@@ -169,6 +176,12 @@ export function TipFilterSheet({
             ))}
           </SheetChipRow>
         </SheetSection>
+
+        {truncated && clientActive && (
+          <p className="text-sm text-zinc-500">
+            Horário, % e ordem valem para as {formatInt(tips.length)} tips mais recentes de {formatInt(total)}.
+          </p>
+        )}
       </div>
 
       <CasaSheet
