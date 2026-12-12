@@ -12,14 +12,16 @@ const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
   const isMobile = useIsMobile()
 
+  // No celular quem mostra é o MobileToaster (src/lib/action-toast.tsx).
+  if (isMobile) return null
+
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
       position="bottom-right"
-      visibleToasts={isMobile ? 1 : 3}
+      visibleToasts={3}
       gap={10}
       offset={24}
-      mobileOffset={{ bottom: 88, left: 16, right: 16 }}
       toastOptions={{ unstyled: true }}
       {...props}
     />

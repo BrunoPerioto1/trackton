@@ -297,14 +297,16 @@ export default function TipsPage() {
 
       {/* Celular: topo próprio. Seleção troca o topo inteiro; a lupa vira
           a barra de busca no lugar do título e das abas. */}
-      {selectionMode ? (
+      {/* Seleção fica fixa por cima do topo, que segue no lugar (sem pulo na lista). */}
+      {selectionMode && (
         <SelectionTopBar
           count={checkedTips.length}
           total={listTips.length}
           onClose={exitSelection}
           onToggleAll={() => setCheckedIds(allChecked ? new Set() : new Set(listTips.map((tip) => tip.id)))}
         />
-      ) : searching ? (
+      )}
+      {searching ? (
         <SearchTopBar
           value={busca}
           onChange={setBusca}
@@ -327,7 +329,9 @@ export default function TipsPage() {
       ) : (
         <MobileTopBar
           title="Tips"
-          subtitle={mobileSubtitle}
+          // Espaço guardado enquanto a contagem da aba carrega: sem ele o topo
+          // encolhia e a lista pulava ao trocar de aba.
+          subtitle={mobileSubtitle ?? "\u00a0"}
           actions={
             <Button
               variant="icon"
@@ -358,11 +362,19 @@ export default function TipsPage() {
       <div className="h-4 sm:hidden" aria-hidden="true" />
 
       {isPending ? (
-        <div className="space-y-2 px-4 sm:px-0" role="status" aria-label="Carregando tips">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-32 w-full rounded-lg" delay={i * 60} />
-          ))}
-        </div>
+        isMobile ? (
+          <div className="space-y-3 px-4" role="status" aria-label="Carregando tips">
+            {[0, 1, 2].map((i) => (
+              <TipCardSkeleton key={i} actions={tab === "pending"} delay={i * 90} />
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-2" role="status" aria-label="Carregando tips">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-32 w-full rounded-lg" delay={i * 60} />
+            ))}
+          </div>
+        )
       ) : listTips.length === 0 ? (
         searching && !buscaDebounced ? (
           <p className="px-5 pt-6 text-center text-[15px] text-zinc-500">Busca por jogo, time, mercado ou casa</p>
@@ -385,6 +397,8 @@ export default function TipsPage() {
         <>
           {/* Desktop: fila à esquerda, detalhe fixo à direita — a largura sobra
               e abrir um sheet por tip custaria um ida-e-volta por linha. */}
+          {/* No celular nem monta: eram até 200 linhas escondidas pesando a tela. */}
+          {!isMobile && (
           <div className="hidden md:grid md:grid-cols-[minmax(0,1fr)_380px] md:items-start md:gap-5">
             <div className="min-w-0">
               <TipsListDesktop
@@ -423,6 +437,7 @@ export default function TipsPage() {
               />
             )}
           </div>
+          )}
 
           {/* Cards até 768px. No tablet (640-767) leem a mesma lista da seleção
               e dos filtros do desktop (listTips); no celular, os da folha. */}
@@ -518,5 +533,34 @@ export default function TipsPage() {
           />
         ))}
     </MainLayout>
+  );
+}
+
+/** Mesma geometria do TipCard no celular: casa e hora, jogo, mercado, odd e os botões. */
+function TipCardSkeleton({ actions, delay }: { actions: boolean; delay: number }) {
+  return (
+    <div className="space-y-4 rounded-2xl bg-card p-5">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <Skeleton className="h-4 w-32" delay={delay} />
+          <Skeleton className="mt-2.5 h-5 w-48" delay={delay + 30} />
+          <Skeleton className="mt-2.5 h-4 w-36" delay={delay + 60} />
+        </div>
+        <div className="flex flex-col items-end">
+          <Skeleton className="h-8 w-16" delay={delay} />
+          <Skeleton className="mt-2 h-3 w-10" delay={delay + 30} />
+        </div>
+      </div>
+      {actions ? (
+        <div className="flex gap-3">
+          <Skeleton className="h-14 flex-1 rounded-xl" delay={delay + 90} />
+          <Skeleton className="h-14 w-16 rounded-xl" delay={delay + 90} />
+        </div>
+      ) : (
+        <div className="border-t border-foreground/[0.08] pt-4">
+          <Skeleton className="h-5 w-40" delay={delay + 90} />
+        </div>
+      )}
+    </div>
   );
 }

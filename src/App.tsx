@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
+import { MobileToaster } from "@/lib/action-toast";
 import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -69,6 +70,7 @@ const App = () => (
   <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
   <QueryClientProvider client={queryClient}>
     <Sonner />
+    <MobileToaster />
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingRoute />} />
@@ -135,10 +137,11 @@ export default App;
 /** Troca de rota: barras no lugar do conteúdo, não um "Carregando…" solto. */
 function RouteFallback() {
   return (
-    <div className="p-6 space-y-4" role="status" aria-label="Carregando">
-      <Skeleton className="h-7 w-44" />
-      <Skeleton className="h-4 w-64" delay={60} />
-      <Skeleton className="h-48 w-full rounded-lg" delay={120} />
+    // No celular segue o topo das telas (título grande em px-5 pt-6).
+    <div className="space-y-4 px-5 pt-6 sm:p-6" role="status" aria-label="Carregando">
+      <Skeleton className="h-9 w-32 sm:h-7 sm:w-44" />
+      <Skeleton className="h-4 w-48 sm:w-64" delay={60} />
+      <Skeleton className="h-48 w-full rounded-2xl sm:rounded-lg" delay={120} />
     </div>
   );
 }

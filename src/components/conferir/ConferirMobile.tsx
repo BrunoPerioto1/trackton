@@ -5,9 +5,9 @@ import type { BetItem } from "@/api/routes/get-bets";
 import type { SettlementReviewItem, SettlementSuggestion } from "@/api/routes/get-settlement";
 import { BottomSheet } from "@/components/apostas/BottomSheet";
 import { LiquidarSheet } from "@/components/apostas/LiquidarSheet";
-import { MobileStackBar, SelectionTopBar } from "@/components/layout/MobileHeader";
+import { MobileStackBar, MobileTopBar, SelectionTopBar } from "@/components/layout/MobileHeader";
 import { CheckBox, RowGroup, SheetButton } from "@/components/ui/sheet-parts";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ListCardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { useLongPress } from "@/hooks/apostas/use-long-press";
 import { usePerformanceColor } from "@/hooks/use-performance-color";
 import { formatDate, formatInt, formatMoney, formatOdd, formatTime } from "@/lib/format";
@@ -269,7 +269,7 @@ export interface ConferirMobileProps {
   finalizar: (id: number, resultId: ResultIdEnum, cashoutValue?: number) => void;
 }
 
-/** Conferência no celular: entra pelo aviso de Apostas, não é mais aba. */
+/** Conferência no celular: aba da barra de baixo (o aviso de Apostas também leva aqui). */
 export function ConferirMobile(p: ConferirMobileProps) {
   const color = usePerformanceColor();
   const [aberta, setAberta] = useState<number | null>(null);
@@ -295,11 +295,10 @@ export function ConferirMobile(p: ConferirMobileProps) {
 
   return (
     <div className="sm:hidden">
-      {sel.selecting ? (
+      {sel.selecting && (
         <SelectionTopBar count={sel.selected.size} total={p.filtrada.length} onClose={sel.sair} onToggleAll={sel.toggleTodas} />
-      ) : (
-        <MobileStackBar title="Conferir resultados" subtitle={subtitulo} back="/bets" />
       )}
+      <MobileTopBar title="Conferência" subtitle={subtitulo} />
 
       <div className={cn("space-y-4 px-4 pt-1", p.aba === "bot" && p.lista.length > 0 ? "pb-48" : "pb-10")}>
         <Abas aba={p.aba} onChange={p.onAba} bot={p.lista.length} mao={p.nMao} />
@@ -314,10 +313,17 @@ export function ConferirMobile(p: ConferirMobileProps) {
           </div>
         ) : p.aba === "bot" ? (
           p.carregando ? (
-            <div className="space-y-3" role="status" aria-label="Lendo os placares">
-              {[0, 1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-16 w-full rounded-2xl" delay={i * 60} />
-              ))}
+            <div className="space-y-4" role="status" aria-label="Lendo os placares">
+              <div className="flex gap-2">
+                {[24, 28, 24].map((w, i) => (
+                  <Skeleton key={i} className="h-11 shrink-0 rounded-full" style={{ width: w * 4 }} delay={i * 40} />
+                ))}
+              </div>
+              <div className="flex items-center justify-between px-1">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-6 w-24" />
+              </div>
+              <ListCardSkeleton rows={4} delay={120} />
             </div>
           ) : p.lista.length === 0 ? (
             <p className="py-12 text-center text-[15px] text-zinc-500">{p.buscando ? "Lendo os placares dos jogos que já terminaram…" : "Nada pra confirmar agora."}</p>
@@ -355,7 +361,9 @@ export function ConferirMobile(p: ConferirMobileProps) {
             </>
           )
         ) : p.carregandoMao ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
+          <div role="status" aria-label="Carregando">
+            <ListCardSkeleton rows={3} />
+          </div>
         ) : p.naMao.length === 0 ? (
           <p className="py-12 text-center text-[15px] text-zinc-500">Nenhuma aposta esperando você.</p>
         ) : (
@@ -369,7 +377,8 @@ export function ConferirMobile(p: ConferirMobileProps) {
 
       {/* O normal é revisar; confirmar em lote é a ação de baixo. */}
       {p.aba === "bot" && p.filtrada.length > 0 && !sel.selecting && (
-        <div className="fixed inset-x-0 bottom-0 z-30 space-y-1 border-t border-foreground/[0.08] bg-background px-5 pt-4" style={{ paddingBottom: "calc(8px + env(safe-area-inset-bottom))" }}>
+        // Em cima da barra de baixo (54px + o padding dela).
+        <div className="fixed inset-x-0 z-30 space-y-1 border-t border-foreground/[0.08] bg-background px-5 pt-4 pb-2" style={{ bottom: "calc(54px + max(8px, env(safe-area-inset-bottom)))" }}>
           <SheetButton disabled={p.ocupado} onClick={() => setAberta(p.filtrada[0].betId)}>
             Revisar uma a uma
           </SheetButton>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   addDays,
   differenceInCalendarDays,
@@ -19,6 +19,7 @@ import { formatMoney, formatOdd, formatPercent, formatInt, houseDisplayName } fr
 import { useInvalidateBetData } from "@/hooks/queries/use-invalidate";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { AccessGlobe } from "@/components/layout/AccessGlobe";
 import { MOBILE_PERIODS } from "@/lib/dashboard-periods";
@@ -32,6 +33,8 @@ interface DashboardMobileViewProps {
   firstBetDate: string | null;
   metrics: DashboardMetrics;
   dailyData: DailySummaryPoint[];
+  /** Ainda são os dados do período anterior (o novo está carregando). */
+  stale?: boolean;
   houses: { id: number; name: string }[];
   sports: { id: number; name: string }[];
   onPresetChange: (preset: DatePreset) => void;
@@ -131,7 +134,7 @@ function DailyBars({
       <div className="relative h-[170px]">
         <div className="absolute inset-x-0 border-t border-foreground/15" style={{ top: `${zero}%` }} aria-hidden="true" />
         <div className="absolute inset-0 flex items-stretch gap-[3px]">
-          {bars.map((bar) => {
+          {bars.map((bar, i) => {
             const isActive = bar.key === active;
             const h = (Math.abs(bar.profit) / (hasNegative ? span : max)) * 100;
             return (
@@ -144,12 +147,16 @@ function DailyBars({
               >
                 {bar.profit !== 0 && (
                   <span
-                    className="absolute left-[12%] right-[12%] rounded-[3px] transition-opacity"
+                    className={cn("absolute left-[12%] right-[12%] rounded-[3px] animate-bar-in", bar.profit > 0 ? "origin-bottom" : "origin-top")}
                     style={{
                       background: color(bar.profit),
                       opacity: isActive ? 1 : 0.6,
                       height: `${Math.max(1.5, h)}%`,
                       ...(bar.profit > 0 ? { bottom: `${100 - zero}%` } : { top: `${zero}%` }),
+                      // Barras crescem do zero em cascata curta; dados novos no
+                      // mesmo período (filtro) ajustam altura e cor suavemente.
+                      animationDelay: `${Math.min(i, 30) * 12}ms`,
+                      transition: "height 320ms var(--ease-out-soft), top 320ms var(--ease-out-soft), bottom 320ms var(--ease-out-soft), opacity 200ms linear, background-color 200ms linear",
                     }}
                   />
                 )}
@@ -198,6 +205,7 @@ export function DashboardMobileView({
   firstBetDate,
   metrics,
   dailyData,
+  stale = false,
   houses,
   sports,
   onPresetChange,
@@ -212,7 +220,19 @@ export function DashboardMobileView({
   const colors = normalizeDashboardPreferences(me?.dashboardPreferences).performanceColors;
   const color = (v: number) => performanceColor(v, colors);
 
-  const bars = useMemo(() => buildBars(filters.startDate, filters.endDate, dailyData), [filters.startDate, filters.endDate, dailyData]);
+  // No celular só há Mensal e Anual: um atalho antigo salvo (7 dias, Tudo…)
+  // deixaria nenhum dos dois marcado.
+  useEffect(() => {
+    if (preset !== "custom" && !MOBILE_PERIODS.some((p) => p.value === preset)) onPresetChange("currentMonth");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset]);
+
+  const freshBars = useMemo(() => buildBars(filters.startDate, filters.endDate, dailyData), [filters.startDate, filters.endDate, dailyData]);
+  // Enquanto o período novo carrega, as barras do anterior ficam (esmaecidas):
+  // montar o ano com os dados do mês dava um gráfico quase vazio por um instante.
+  const lastBars = useRef(freshBars);
+  if (!stale) lastBars.current = freshBars;
+  const bars = stale ? lastBars.current : freshBars;
   const perDay = bars.length > 0 && !!bars[0].day;
   const activeFilters = countActiveDashboardFilters({ preset, houseIds: filters.houseIds, sportIds: filters.sportIds });
 
@@ -275,8 +295,9 @@ export function DashboardMobileView({
 
         <section className="mt-7">
           <p className="text-[15px] text-zinc-400">{profitLabel}</p>
-          <p className="mt-1 text-[44px] font-bold leading-none tracking-tight tabular-nums" style={{ color: color(profit) }}>
-            {formatMoney(profit, { signed: true })}
+          {/* Corre até o novo valor ao trocar Mensal/Anual, em vez de pular. */}
+          <p className="mt-1 text-[44px] font-bold leading-none tracking-tight tabular-nums transition-colors duration-300" style={{ color: color(profit) }}>
+            <AnimatedNumber value={profit} format={(v) => formatMoney(v, { signed: true })} />
           </p>
         </section>
 
@@ -301,7 +322,7 @@ export function DashboardMobileView({
           ))}
         </div>
 
-        <section className="mt-8">
+        <section className={cn("mt-8 transition-opacity duration-200", stale && "opacity-50")}>
           <div className="mb-4 flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-semibold">{perDay ? "Dia a dia" : bars.length > 0 && bars[0].label.includes("/") ? "Semana a semana" : "Mês a mês"}</h2>
             <p className="truncate text-[13px] text-zinc-500 tabular-nums">
@@ -319,7 +340,7 @@ export function DashboardMobileView({
           )}
         </section>
 
-        <section className="mt-9">
+        <section className={cn("mt-9 transition-opacity duration-200", stale && "opacity-50")}>
           <h2 className="mb-3 text-lg font-semibold">{RESUMO[preset]}</h2>
           <div className="grid grid-cols-2 gap-3">
             <SummaryCard label="ROI" value={formatPercent(roi, { signed: true })} hint="lucro ÷ apostado" color={color(roi)} />

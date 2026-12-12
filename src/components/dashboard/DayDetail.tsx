@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -105,9 +105,12 @@ function DayTitle({ day }: { day: string }) {
 
 function useDayBets(day: string, { houseIds, sportIds }: Filters) {
   // Mesmo recorte de data da tela de Apostas: o dia inteiro, nos filtros do dash.
-  const { data, isPending } = useQuery({
+  // keepPreviousData: ao trocar de dia o anterior fica na tela até o novo
+  // chegar, em vez de virar esqueleto e a folha encolher e crescer de novo.
+  const { data, isPending, isPlaceholderData } = useQuery({
     queryKey: ["dashboard", "day-bets", day, houseIds.join(","), sportIds.join(",")],
     queryFn: () => getBets({ startDate: day, endDate: day, houseIds, sportIds, perPage: 200 }),
+    placeholderData: keepPreviousData,
   });
   const bets = data?.data ?? [];
   const counts: Record<Outcome, number> = { green: 0, red: 0, void: 0, pending: 0 };
@@ -122,7 +125,7 @@ function useDayBets(day: string, { houseIds, sportIds }: Filters) {
     // Pendente ainda não tem resultado: entrar no ROI só diluiria o do dia.
     if (outcome !== "pending") settledStake += Number(bet.stake);
   }
-  return { bets, counts, total, staked, roi: settledStake > 0 ? total / settledStake : null, isPending };
+  return { bets, counts, total, staked, roi: settledStake > 0 ? total / settledStake : null, isPending, stale: isPlaceholderData };
 }
 
 type DayData = ReturnType<typeof useDayBets>;
@@ -250,7 +253,7 @@ function useOpenInBets(day: string, filters: Filters) {
 }
 
 /** O dia aberto: a query e a aba moram aqui, os dois layouts só arrumam as peças. */
-function DayPanel({ day, days, filters, colors, onChange, mobile }: DayDetailProps & { day: string; mobile: boolean }) {
+function DayPanel({ day, days, filters, colors, onChange, mobile, open }: DayDetailProps & { day: string; mobile: boolean; open: boolean }) {
   const [tab, setTab] = useState<Outcome | "all">("all");
   useEffect(() => setTab("all"), [day]);
   const data = useDayBets(day, filters);
@@ -267,11 +270,11 @@ function DayPanel({ day, days, filters, colors, onChange, mobile }: DayDetailPro
   );
 
   if (mobile) {
-    return <DaySheet day={day} days={days} data={data} tab={tab} onTab={setTab} colors={colors} onChange={onChange} onOpenInBets={openInBets} />;
+    return <DaySheet open={open} day={day} days={days} data={data} tab={tab} onTab={setTab} colors={colors} onChange={onChange} onOpenInBets={openInBets} />;
   }
 
   return (
-    <DialogPrimitive.Root open onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 animate-in fade-in-0 duration-200" />
         <DialogPrimitive.Content
@@ -319,6 +322,7 @@ const MOBILE_CHIP_LABEL: Record<Outcome, string> = { green: "Green", red: "Red",
  * contagem e as apostas num bloco só. O link leva pra Apostas filtrada no dia.
  */
 function DaySheet({
+  open,
   day,
   days,
   data,
@@ -328,6 +332,7 @@ function DaySheet({
   onChange,
   onOpenInBets,
 }: {
+  open: boolean;
   day: string;
   days: string[];
   data: DayData;
@@ -353,15 +358,15 @@ function DaySheet({
 
   return (
     <BottomSheet
-      open
-      onOpenChange={(open) => !open && onChange(null)}
+      open={open}
+      onOpenChange={(o) => !o && onChange(null)}
       hideClose
       title={title}
       subtitle={
         data.isPending ? (
           <Skeleton className="h-4 w-40" />
         ) : (
-          <span className="text-base font-semibold tabular-nums" style={{ color: performanceColor(data.total, colors) }}>
+          <span className={cn("text-base font-semibold tabular-nums transition-opacity duration-200", data.stale && "opacity-50")} style={{ color: performanceColor(data.total, colors) }}>
             {formatMoney(data.total, { signed: true })} · {count} {count === 1 ? "aposta" : "apostas"}
           </span>
         )
@@ -405,7 +410,15 @@ function DaySheet({
         {data.isPending ? (
           <Skeleton className="h-48 w-full rounded-2xl" />
         ) : (
-          <ul className="overflow-hidden rounded-2xl bg-foreground/[0.045] divide-y divide-foreground/[0.06]">
+          // key no dia e no filtro: a lista nova entra com fade em vez de trocar seca;
+          // enquanto o próximo dia carrega, o atual fica esmaecido no lugar.
+          <ul
+            key={data.stale ? "stale" : `${day}-${tab}`}
+            className={cn(
+              "overflow-hidden rounded-2xl bg-foreground/[0.045] divide-y divide-foreground/[0.06] transition-opacity duration-200",
+              data.stale ? "opacity-50" : "animate-fade-in",
+            )}
+          >
             {shown.map((bet) => {
               const outcome = outcomeOf(bet);
               const profit = Number(bet.profit ?? 0);
@@ -440,6 +453,18 @@ function DaySheet({
  */
 export function DayDetail(props: DayDetailProps) {
   const isMobile = useIsMobile();
-  if (!props.day) return null;
-  return <DayPanel {...props} day={props.day} mobile={isMobile} />;
+  // O último dia aberto continua montado com open=false até a folha terminar
+  // de descer: desmontar na hora cortava a animação de fechar.
+  const [shownDay, setShownDay] = useState(props.day);
+  useEffect(() => {
+    if (props.day) {
+      setShownDay(props.day);
+      return;
+    }
+    const timer = setTimeout(() => setShownDay(null), 450);
+    return () => clearTimeout(timer);
+  }, [props.day]);
+  const day = props.day ?? shownDay;
+  if (!day) return null;
+  return <DayPanel {...props} day={day} open={!!props.day} mobile={isMobile} />;
 }

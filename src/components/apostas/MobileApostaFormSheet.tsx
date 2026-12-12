@@ -159,7 +159,7 @@ export function MobileApostaFormSheet({ open, onClose, onApostaAdded, initialDat
             placeholder="Ex: Mais de 2,5 gols"
             id="bet-market"
             rows={1}
-            className={cn(fieldBox, "block w-full resize-none border py-4 leading-snug text-foreground outline-none placeholder:text-muted-foreground [field-sizing:content] focus:border-accent", aiFieldRing(aiMarks.market))}
+            className={cn(fieldBox, "block h-auto min-h-14 w-full resize-none overflow-hidden border py-4 leading-snug text-foreground outline-none placeholder:text-muted-foreground [field-sizing:content] focus:border-accent", aiFieldRing(aiMarks.market))}
             value={formData.market}
             onChange={(e) => setField("market", e.target.value)}
           />

@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ApostasDaySkeleton } from "./ApostasMobileSkeleton";
 import { CheckBox } from "@/components/ui/sheet-parts";
 import { SelectionTopBar } from "@/components/layout/MobileHeader";
 import { cn } from "@/lib/utils";
@@ -78,7 +78,6 @@ export function ApostasGroupedMobile({ groups, selection, isMonthOpen, onToggleM
     <div>
       {selection.selectionMode && (
         <SelectionTopBar
-          className="-mx-4"
           count={selection.selected.size}
           total={loadedIds.length}
           onClose={selection.clear}
@@ -101,10 +100,8 @@ export function ApostasGroupedMobile({ groups, selection, isMonthOpen, onToggleM
               </button>
 
               {isOpen && month.loading && month.weeks.length === 0 && (
-                <div className="space-y-3" aria-label="Carregando apostas do mês">
-                  {[0, 1].map((i) => (
-                    <Skeleton key={i} className="h-36 rounded-2xl" delay={i * 60} />
-                  ))}
+                <div aria-busy="true" aria-label="Carregando apostas do mês">
+                  <ApostasDaySkeleton />
                 </div>
               )}
 
@@ -114,7 +111,7 @@ export function ApostasGroupedMobile({ groups, selection, isMonthOpen, onToggleM
                   .map((day) => {
                     const total = day.bets.reduce((sum, bet) => sum + settledProfit(bet), 0);
                     return (
-                      <section key={day.key} aria-label={day.label} className="space-y-3">
+                      <section key={day.key} aria-label={day.label} className="space-y-3 [contain-intrinsic-size:auto_320px] [content-visibility:auto]">
                         <div className="flex items-center justify-between px-1">
                           <h3 className="text-sm font-medium uppercase tracking-[0.08em] text-zinc-500">
                             {`${format(betDate(day.bets[0]), "EEEE", { locale: ptBR }).slice(0, 3)}, ${format(betDate(day.bets[0]), "dd MMM", { locale: ptBR })}`}

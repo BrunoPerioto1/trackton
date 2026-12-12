@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { WarningCircle } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DashboardChecklist } from "@/components/dashboard/DashboardChecklist";
@@ -9,7 +10,6 @@ import { type DashboardFiltersDraft } from "@/components/dashboard/mobile/Dashbo
 import { DashboardMobileSkeleton } from "@/components/dashboard/mobile/DashboardMobileSkeleton";
 import { DashboardDesktopSkeleton } from "@/components/dashboard/DashboardDesktopSkeleton";
 import { MainLayout } from "@/components/layout/MainLayout";
-import { DashboardDesktopView } from "@/components/dashboard/DashboardDesktopView";
 import { PeriodPopover } from "@/components/dashboard/PeriodPopover";
 import { Button } from "@/components/ui/button";
 import { useDashboardFilters, type DatePreset } from "@/hooks/dashboard/use-dashboard-filters";
@@ -19,6 +19,11 @@ import { formatDayMonth } from "@/lib/format";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import { usePlan } from "@/hooks/queries/use-plan";
 import { AccessGlobe } from "@/components/layout/AccessGlobe";
+
+// Sob demanda: o desktop puxa o recharts (~110 kB gzip) que o celular não usa.
+const DashboardDesktopView = lazy(() =>
+  import("@/components/dashboard/DashboardDesktopView").then((m) => ({ default: m.DashboardDesktopView })),
+);
 
 interface DashboardPageContentProps {
   hasNoBets: boolean;
@@ -96,7 +101,7 @@ export function DashboardPage() {
   const isMobile = useIsMobile();
   const { filters, preset, setPreset, setCustomRange, setHouseIds, setSportIds, firstBetDate, hasNoBets, ready } =
     useDashboardFilters();
-  const { metrics, dailyData, loading, error, reload } = useDashboardData(filters);
+  const { metrics, dailyData, loading, stale, error, reload } = useDashboardData(filters);
   const houses = useHouses();
   const sports = useSports();
 
@@ -176,13 +181,15 @@ export function DashboardPage() {
         error={error}
         onRetry={reload}
         desktopView={
-          <DashboardDesktopView
-            filters={filters}
-            preset={preset}
-            metrics={metrics}
-            dailyData={dailyData}
-            onPresetChange={setPreset}
-          />
+          <Suspense fallback={<DashboardDesktopSkeleton />}>
+            <DashboardDesktopView
+              filters={filters}
+              preset={preset}
+              metrics={metrics}
+              dailyData={dailyData}
+              onPresetChange={setPreset}
+            />
+          </Suspense>
         }
         mobileView={
           isMobile ? (
@@ -192,6 +199,7 @@ export function DashboardPage() {
               firstBetDate={firstBetDate}
               metrics={metrics}
               dailyData={dailyData}
+              stale={stale}
               houses={houses}
               sports={sports}
               onPresetChange={setPreset}

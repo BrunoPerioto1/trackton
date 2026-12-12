@@ -47,13 +47,10 @@ export function presetRange(
   }
 }
 
-// Os cinco atalhos que ficam à vista no Início do celular.
+// Os atalhos que ficam à vista no Início do celular.
 export const MOBILE_PERIODS: { value: Exclude<DatePreset, "custom">; label: string; profitLabel: string }[] = [
-  { value: "7d", label: "7 dias", profitLabel: "Lucro em 7 dias" },
-  { value: "currentMonth", label: "Mês", profitLabel: "Lucro no mês" },
-  { value: "90d", label: "3 meses", profitLabel: "Lucro em 3 meses" },
-  { value: "year", label: "Ano", profitLabel: "Lucro no ano" },
-  { value: "allTime", label: "Tudo", profitLabel: "Lucro total" },
+  { value: "currentMonth", label: "Mensal", profitLabel: "Lucro no mês" },
+  { value: "year", label: "Anual", profitLabel: "Lucro no ano" },
 ];
 
 // Mesma conta do applyPreset em useDashboardFilters — aqui só pra mostrar o

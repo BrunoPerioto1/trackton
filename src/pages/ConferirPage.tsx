@@ -506,9 +506,9 @@ export default function ConferirPage() {
           </div>
         )
       }
-      // Celular: a Conferência não é aba (entra pelo aviso de Apostas), então
-      // sem barra de navegação; o topo próprio mora no ConferirMobile.
-      hideBottomNav={isMobile || sel.selecting}
+      // Celular: a Conferência é aba, a barra de baixo fica (some só na
+      // seleção, que tem a barra de ações própria). O topo mora no ConferirMobile.
+      hideBottomNav={sel.selecting}
       mobileFullBleed
     >
       <PullToRefreshIndicator distance={pull.distance} refreshing={pull.refreshing} />

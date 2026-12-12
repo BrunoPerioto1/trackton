@@ -1,5 +1,5 @@
 // src/hooks/dashboard/use-dashboard-data.ts
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { differenceInCalendarDays, format, parseISO, subDays } from "date-fns";
 import { type DashboardMetrics } from "@/api/routes/get-dashboard-metrics";
 import { getDashboardMetricsComparison } from "@/api/routes/get-dashboard-metrics-comparison";
@@ -74,6 +74,9 @@ export function useDashboardData(filters: Params) {
       });
     },
     enabled: Boolean(startDate && endDate),
+    // Trocar o período mantém os números na tela até os novos chegarem, em
+    // vez de voltar a tela inteira pro esqueleto.
+    placeholderData: keepPreviousData,
   });
 
   const daily = useQuery({
@@ -81,6 +84,7 @@ export function useDashboardData(filters: Params) {
     queryFn: () =>
       getDashboardDailySummary({ houseIds, sportIds, startDate, endDate }),
     enabled: Boolean(startDate && endDate),
+    placeholderData: keepPreviousData,
   });
 
   return {
@@ -89,6 +93,8 @@ export function useDashboardData(filters: Params) {
     metrics: comparison.data?.current ?? emptyMetrics,
     dailyData: daily.data ?? [],
     loading: comparison.isPending || daily.isPending,
+    /** Mostrando o período anterior enquanto o novo carrega. */
+    stale: comparison.isPlaceholderData || daily.isPlaceholderData,
     error: comparison.isError || daily.isError,
     reload: () => {
       void comparison.refetch();

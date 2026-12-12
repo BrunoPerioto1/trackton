@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CaretLeft, X } from "@phosphor-icons/react";
 import { useNavigate } from "react-router-dom";
 import { AccessGlobe } from "./AccessGlobe";
@@ -76,7 +76,9 @@ export function MobileStackBar({
 
 /**
  * Modo seleção: fechar, a contagem e uma caixa pra marcar todas, no mesmo
- * estilo das caixas da lista.
+ * estilo das caixas da lista. Fica FIXA por cima do topo da tela, que continua
+ * no lugar por baixo: trocar o topo no fluxo mudava a altura acima da lista e
+ * a aposta segurada pulava ~140px. 94px = bloco do título do MobileTopBar.
  */
 export function SelectionTopBar({
   count,
@@ -97,7 +99,7 @@ export function SelectionTopBar({
   const [one, many] = noun ?? ["selecionada", "selecionadas"];
   const all = total > 0 && count === total;
   return (
-    <header className={cn(sticky, "flex items-center gap-2 px-3 pt-5 pb-3 sm:hidden", className)}>
+    <header className={cn("fixed inset-x-0 top-0 z-40 flex h-[94px] items-center gap-2 bg-background px-3 pt-3 animate-fade-in sm:hidden", className)}>
       <button type="button" onClick={onClose} aria-label="Sair da seleção" className="flex h-11 w-11 shrink-0 items-center justify-center text-zinc-200">
         <X size={24} />
       </button>
@@ -153,9 +155,18 @@ export function UnderlineTabs<T extends string>({
   onChange: (value: T) => void;
   trailing?: ReactNode;
 }) {
+  // Sublinhado único que desliza até a aba ativa (antes cada aba ligava a
+  // própria borda e a troca era um pulo).
+  const listRef = useRef<HTMLDivElement>(null);
+  const [bar, setBar] = useState<{ left: number; width: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (el) setBar({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [value, tabs]);
+
   return (
     <div className="flex items-end gap-2 border-b border-foreground/[0.08] pl-5 pr-3">
-      <div role="tablist" className="flex min-w-0 flex-1 items-end gap-4 overflow-x-auto [scrollbar-width:none] min-[390px]:gap-6">
+      <div ref={listRef} role="tablist" className="relative flex min-w-0 flex-1 items-end gap-4 overflow-x-auto [scrollbar-width:none] min-[390px]:gap-6">
         {tabs.map((t) => {
           const active = t.value === value;
           return (
@@ -166,14 +177,25 @@ export function UnderlineTabs<T extends string>({
               aria-selected={active}
               onClick={() => onChange(t.value)}
               className={cn(
-                "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3 pt-2 text-base transition-colors min-[390px]:text-[17px]",
-                active ? "border-foreground font-semibold text-foreground" : "border-transparent text-zinc-500",
+                "shrink-0 whitespace-nowrap pb-3 pt-2 text-base transition-colors duration-200 min-[390px]:text-[17px]",
+                active ? "font-semibold text-foreground" : "text-zinc-500",
               )}
             >
               {t.label}
             </button>
           );
         })}
+        {bar && (
+          <span
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 h-0.5 rounded-full bg-foreground"
+            style={{
+              width: bar.width,
+              transform: `translate3d(${bar.left}px, 0, 0)`,
+              transition: "transform var(--dur-base) var(--ease-out-soft), width var(--dur-base) var(--ease-out-soft)",
+            }}
+          />
+        )}
       </div>
       {trailing && <div className="shrink-0 pb-1">{trailing}</div>}
     </div>

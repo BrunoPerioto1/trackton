@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Buildings, CaretRight, SlidersHorizontal, WarningCircle } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ListCardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { HouseBalanceDto } from "@/api/routes/get-houses";
@@ -105,13 +105,20 @@ export function CasasMobileView() {
 
       <div className="space-y-6 px-4 pt-3">
         {loading ? (
-          <div className="space-y-3 px-1" aria-busy="true" aria-label="Carregando casas">
-            <Skeleton className="h-4 w-28" />
-            <Skeleton className="h-12 w-52" delay={60} />
-            <Skeleton className="h-14 w-full rounded-2xl" delay={120} />
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-[76px] rounded-2xl" delay={i * 90} />
-            ))}
+          <div className="space-y-6" aria-busy="true" aria-label="Carregando casas">
+            {/* Saldo grande, depois o grupo Em uso com a ordem à direita. */}
+            <div className="px-1">
+              <Skeleton className="h-4 w-36" />
+              <Skeleton className="mt-2 h-11 w-56" delay={60} />
+              <Skeleton className="mt-2.5 h-4 w-52" delay={90} />
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-10 w-24 rounded-full" />
+              </div>
+              <ListCardSkeleton avatar rows={5} delay={120} />
+            </div>
           </div>
         ) : hasError ? (
           <div role="alert">

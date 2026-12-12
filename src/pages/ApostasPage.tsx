@@ -216,8 +216,9 @@ export default function ApostasPage() {
 
       {/* Celular: no topo só busca e globo; o resto dos filtros no ajuste. A
           seleção troca o topo (dentro da lista). */}
-      {!selection.selectionMode &&
-        (mobileSearchExpanded ? (
+      {/* Na seleção o topo continua aqui por baixo (a barra de seleção fica
+          fixa por cima): tirar ele mudava a altura e a lista pulava. */}
+      {mobileSearchExpanded ? (
           <SearchTopBar
             value={filters.searchTerm}
             onChange={filters.setSearch}
@@ -247,10 +248,10 @@ export default function ApostasPage() {
               }
             />
           </MobileTopBar>
-        ))}
+        )}
 
       <div className="space-y-5 min-w-0 px-4 pt-4 sm:px-0 sm:pt-0">
-        {!selection.selectionMode && <ConferenciaCallout />}
+        <ConferenciaCallout />
         {/* Breakpoint alinhado com o mobileHeader/sheets (isMobile, 640px) — antes
             usava md: (768px) e deixava 640-767px sem nenhum filtro visível. */}
         {!isMobile && <ApostasFilter {...filterProps} />}
@@ -293,7 +294,7 @@ export default function ApostasPage() {
           setCreateModalOpen(true);
         }}
         aria-label="Nova aposta"
-        className={cn("animate-pop-in md:hidden fixed right-4 z-40 h-16 w-16", selection.selectionMode && "hidden")}
+        className={cn("fab-lift animate-pop-in md:hidden fixed right-4 z-40 h-16 w-16", selection.selectionMode && "hidden")}
         style={{ bottom: "calc(84px + env(safe-area-inset-bottom))" }}
       >
         <Plus weight="bold" />

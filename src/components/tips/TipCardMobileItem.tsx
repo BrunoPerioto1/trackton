@@ -103,23 +103,38 @@ export function TipCardMobileItem({
   });
 
   const [sheet, setSheet] = useState<"menu" | "message" | "calc" | null>(null);
+  // Cada folha só monta na primeira vez que abre e fica montada (pra animar o
+  // fechar). Com até 200 tips, duas folhas do vaul fechadas por card eram
+  // centenas de drawers vivos e deixavam a tela pesada.
+  const opened = useRef(new Set<string>());
+  if (sheet) opened.current.add(sheet);
   const fair = parseFairOdd(tip.calcLink);
   const pending = tip.status === "pending";
   const canCalc = pending && fair !== null;
 
   // Deslizar só na fila pendente e fora do modo de seleção. O gesto só vira
   // deslize quando anda mais de lado que pra baixo: rolar a lista continua livre.
+  // O card anda direto pelo DOM: estado a cada pixel re-renderizava o card
+  // inteiro no meio do gesto e travava no celular. Estado só muda com a direção.
   const swipeable = pending && !selectionMode;
-  const drag = useRef<{ x: number; y: number; horizontal: boolean | null } | null>(null);
-  const [dx, setDx] = useState(0);
-  const [settling, setSettling] = useState(false);
+  const drag = useRef<{ x: number; y: number; horizontal: boolean | null; dx: number } | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const [dir, setDir] = useState<-1 | 0 | 1>(0);
+
+  const moveCard = (dx: number, animate: boolean) => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.transition = animate ? "transform 200ms var(--ease-out-soft)" : "";
+    el.style.transform = dx ? `translateX(${dx}px)` : "";
+    if (labelRef.current) labelRef.current.style.opacity = Math.abs(dx) < 40 ? "0.5" : "1";
+  };
 
   const onTouchStart = (e: TouchEvent) => {
     ignoreNextClick.current = false;
     if (canSelect) longPress.onTouchStart();
     if (!swipeable) return;
-    setSettling(false);
-    drag.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, horizontal: null };
+    drag.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, horizontal: null, dx: 0 };
   };
   const onTouchMove = (e: TouchEvent) => {
     longPress.onTouchMove();
@@ -128,7 +143,10 @@ export function TipCardMobileItem({
     const mx = e.touches[0].clientX - d.x;
     const my = e.touches[0].clientY - d.y;
     if (d.horizontal === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) d.horizontal = Math.abs(mx) > Math.abs(my);
-    if (d.horizontal) setDx(mx);
+    if (!d.horizontal) return;
+    d.dx = mx;
+    moveCard(mx, false);
+    setDir(mx > 0 ? 1 : mx < 0 ? -1 : 0);
   };
   const onTouchEnd = () => {
     longPress.onTouchEnd();
@@ -136,43 +154,45 @@ export function TipCardMobileItem({
     drag.current = null;
     if (!d?.horizontal) return;
     ignoreNextClick.current = true;
-    setSettling(true);
-    if (dx > SWIPE_TRIGGER) {
+    if (d.dx > SWIPE_TRIGGER) {
       tapHaptic();
       onPlanilhar();
-    } else if (dx < -SWIPE_TRIGGER) {
+    } else if (d.dx < -SWIPE_TRIGGER) {
       tapHaptic();
       onDismiss();
     }
-    setDx(0);
+    moveCard(0, true);
+    setDir(0);
   };
 
   return (
     <>
-      <div className="relative overflow-hidden rounded-2xl">
+      {/* content-visibility: card fora da tela não é pintado (lista de até 200). */}
+      <div className="relative overflow-hidden rounded-2xl [contain-intrinsic-size:auto_220px] [content-visibility:auto]">
         {/* O que o gesto vai fazer aparece por trás do card. */}
-        {dx !== 0 && (
+        {dir !== 0 && (
           <div
             aria-hidden="true"
             className={cn(
               "absolute inset-0 flex items-center px-8 text-white",
-              dx > 0 ? "justify-start bg-success-solid" : "justify-end bg-danger-solid",
+              dir > 0 ? "justify-start bg-success-solid" : "justify-end bg-danger-solid",
             )}
           >
-            <span className={cn("flex flex-col items-center gap-1 text-[15px] font-semibold transition-opacity", Math.abs(dx) < 40 && "opacity-50")}>
-              {dx > 0 ? <Check size={26} /> : <X size={26} />}
-              {dx > 0 ? "Apostei" : "Caiu"}
+            <span ref={labelRef} className="flex flex-col items-center gap-1 text-[15px] font-semibold opacity-50 transition-opacity">
+              {dir > 0 ? <Check size={26} /> : <X size={26} />}
+              {dir > 0 ? "Apostei" : "Caiu"}
             </span>
           </div>
         )}
         <div
+          ref={cardRef}
           className={cn(
             "relative rounded-2xl border border-transparent bg-card",
             checked && "border-accent/70 bg-accent/[0.07]",
             selectionMode && "press-sm cursor-pointer select-none",
-            settling && "transition-transform duration-200",
+            // Gesto de lado é nosso; de cima pra baixo continua do navegador.
+            swipeable && "touch-pan-y",
           )}
-          style={dx ? { transform: `translateX(${dx}px)` } : undefined}
           onClickCapture={(event) => {
             if (ignoreNextClick.current) {
               ignoreNextClick.current = false;
@@ -208,6 +228,7 @@ export function TipCardMobileItem({
       {/* Fora do invólucro de propósito: evento de dentro de um portal sobe
           pela árvore do React, e um toque longo num campo do sheet entraria no
           modo de seleção (que depois engoliria os cliques). */}
+      {opened.current.has("menu") && (
       <TipActionsSheet
         tip={tip}
         open={sheet === "menu"}
@@ -232,13 +253,16 @@ export function TipCardMobileItem({
         }
         onDetalhes={() => setSheet("message")}
       />
-      <TipMessageSheet
-        tip={tip}
-        fair={fair}
-        open={sheet === "message"}
-        onOpenChange={(o) => !o && setSheet(null)}
-        onOpenCalc={canCalc ? () => setSheet("calc") : undefined}
-      />
+      )}
+      {opened.current.has("message") && (
+        <TipMessageSheet
+          tip={tip}
+          fair={fair}
+          open={sheet === "message"}
+          onOpenChange={(o) => !o && setSheet(null)}
+          onOpenCalc={canCalc ? () => setSheet("calc") : undefined}
+        />
+      )}
       {/* Monta só aberto: o campo de odd nasce da tip a cada abertura. */}
       {canCalc && sheet === "calc" && (
         <TipOddCalcSheet
