@@ -3,6 +3,7 @@ import { Calculator, Check, Info, X } from "@phosphor-icons/react";
 import { BottomSheet } from "@/components/apostas/BottomSheet";
 import { CheckBox } from "@/components/ui/sheet-parts";
 import { cn } from "@/lib/utils";
+import { stagger } from "@/lib/motion";
 import { tapHaptic } from "@/lib/haptics";
 import { formatMoney, formatOdd, houseDisplayName } from "@/lib/format";
 import { parseFairOdd } from "@/lib/odd-calc";
@@ -79,6 +80,7 @@ export function TipCardMobileItem({
   onUndismiss,
   onOpenBet,
   now,
+  index = 0,
 }: {
   tip: TipItem;
   canSelect: boolean;
@@ -91,6 +93,8 @@ export function TipCardMobileItem({
   onUndismiss: () => void;
   onOpenBet?: () => void;
   now?: Date;
+  /** Posição na lista: degrau da entrada em cascata. */
+  index?: number;
 }) {
   // O click que o navegador solta ao fim do toque longo desmarcaria na hora a
   // tip que acabou de ser marcada.
@@ -168,7 +172,7 @@ export function TipCardMobileItem({
   return (
     <>
       {/* content-visibility: card fora da tela não é pintado (lista de até 200). */}
-      <div className="relative overflow-hidden rounded-2xl [contain-intrinsic-size:auto_220px] [content-visibility:auto]">
+      <div className="relative overflow-hidden rounded-2xl animate-rise stagger [contain-intrinsic-size:auto_220px] [content-visibility:auto]" style={stagger(index)}>
         {/* O que o gesto vai fazer aparece por trás do card. */}
         {dir !== 0 && (
           <div

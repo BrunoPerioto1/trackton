@@ -13,6 +13,7 @@ import { tapHaptic } from "@/lib/haptics";
 import type { BetItem } from "@/api/routes/get-bets";
 import type { BulkSelection } from "@/hooks/apostas/use-bulk-selection";
 import { useLongPress } from "@/hooks/apostas/use-long-press";
+import { stagger } from "@/lib/motion";
 import { ReturnValue } from "./ReturnValue";
 
 interface ApostasGroupedMobileProps {
@@ -93,7 +94,7 @@ export function ApostasGroupedMobile({ groups, selection, isMonthOpen, onToggleM
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => onToggleMonth(month.key)}
-                className="flex w-full items-center justify-between gap-3 px-1 text-left"
+                className="flex w-full items-center justify-between gap-3 px-1 text-left animate-rise stagger"
               >
                 <span className={cn("truncate text-[22px] font-semibold capitalize tracking-tight", !isOpen && "text-zinc-400")}>{month.label}</span>
                 <AnimatedSignedCurrency value={month.total} className="shrink-0 text-lg font-semibold" />
@@ -108,10 +109,11 @@ export function ApostasGroupedMobile({ groups, selection, isMonthOpen, onToggleM
               {isOpen &&
                 month.weeks
                   .flatMap((week) => week.days)
-                  .map((day) => {
+                  .map((day, dayIndex) => {
                     const total = day.bets.reduce((sum, bet) => sum + settledProfit(bet), 0);
                     return (
-                      <section key={day.key} aria-label={day.label} className="space-y-3 [contain-intrinsic-size:auto_320px] [content-visibility:auto]">
+                      // Cascata dos cards antigos (BetCardMobile): cada dia um degrau.
+                      <section key={day.key} aria-label={day.label} className="space-y-3 animate-rise stagger [contain-intrinsic-size:auto_320px] [content-visibility:auto]" style={stagger(dayIndex + 1)}>
                         <div className="flex items-center justify-between px-1">
                           <h3 className="text-sm font-medium uppercase tracking-[0.08em] text-zinc-500">
                             {`${format(betDate(day.bets[0]), "EEEE", { locale: ptBR }).slice(0, 3)}, ${format(betDate(day.bets[0]), "dd MMM", { locale: ptBR })}`}

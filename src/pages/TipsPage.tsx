@@ -459,9 +459,10 @@ export default function TipsPage() {
                 Filtro aplicado às {formatInt(tipsDoServidor.length)} tips mais recentes de {formatInt(total)}.
               </p>
             )}
-            {listTips.map((tip) => (
+            {listTips.map((tip, index) => (
               <TipCardMobileItem
                 key={tip.id}
+                index={index}
                 tip={tip}
                 now={now}
                 canSelect={canSelect}
