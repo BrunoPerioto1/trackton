@@ -8,11 +8,10 @@ import { pickImages } from "@/hooks/apostas/use-bet-slip-scan";
 import { EditApostaModal } from "@/components/apostas/EditApostaModal";
 import { ApostasFilter } from "@/components/apostas/ApostasFilter";
 import { ConferenciaCallout } from "@/components/apostas/ConferenciaCallout";
-import { PageHeader } from "@/components/ui/page-header";
+import { MobileTopBar, SearchTopBar, UnderlineTabs } from "@/components/layout/MobileHeader";
+import { ResultIdEnum } from "@/api/routes/get-bets";
 import { BulkActionBar } from "@/components/apostas/BulkActionBar";
 import { MobileFiltersSheet } from "@/components/apostas/MobileFiltersSheet";
-import { MobileStatusPills } from "@/components/apostas/MobileStatusPills";
-import { MobileSearchBar } from "@/components/apostas/MobileSearchHeader";
 import { useBulkSelection } from "@/hooks/apostas/use-bulk-selection";
 import { takeSharedImages } from "@/lib/shared-images";
 import { type BetItem } from "@/api/routes/get-bets";
@@ -118,11 +117,34 @@ export default function ApostasPage() {
   const toggleMobileSearch = () => {
     if (mobileSearchExpanded) {
       setMobileSearchExpanded(false);
+      filters.setSearch("");
       return;
     }
     flushSync(() => setMobileSearchExpanded(true));
     searchInputRef.current?.focus();
   };
+
+  // "Ver aposta" das tips planilhadas chega com ?aposta=ID: abre o detalhe.
+  const [openBetId, setOpenBetId] = useState<number | null>(() => Number(searchParams.get("aposta")) || null);
+  const clearOpenBet = () => {
+    setOpenBetId(null);
+    const next = new URLSearchParams(searchParams);
+    next.delete("aposta");
+    setSearchParams(next, { replace: true });
+  };
+
+  // Abas do celular: as três que mais se usa e Todas. Outra combinação (pela
+  // folha de Status) deixa nenhuma marcada.
+  const STATUS_TABS = [
+    { value: "all", label: "Todas", status: [] as string[] },
+    { value: "won", label: "Ganhas", status: [String(ResultIdEnum.WON)] },
+    { value: "pending", label: "Abertas", status: [String(ResultIdEnum.PENDING)] },
+    { value: "lost", label: "Perdidas", status: [String(ResultIdEnum.LOST)] },
+  ];
+  const statusTab =
+    filters.statusFilter.length === 0
+      ? "all"
+      : (filters.statusFilter.length === 1 && STATUS_TABS.find((t) => t.status[0] === filters.statusFilter[0])?.value) || "other";
 
   // Puxar do topo substitui o botao de recarregar que saiu do header mobile.
   const pull = usePullToRefresh(actions.reload, isMobile);
@@ -165,35 +187,7 @@ export default function ApostasPage() {
       subtitle={`${formatInt(total)} registros`}
       inlineSubtitle
       hideBottomNav={selection.selectionMode}
-      mobileHeader={
-        <PageHeader
-          title="Apostas"
-          subtitle={`${formatInt(total)} registros`}
-          // Seleção múltipla entra por toque longo no card e o refresh por
-          // pull-to-refresh: no header ficam só busca e filtros.
-          actions={
-            <>
-              <Button
-                variant="icon"
-                onClick={toggleMobileSearch}
-                aria-label={mobileSearchExpanded ? "Fechar busca" : "Buscar apostas"}
-                aria-expanded={mobileSearchExpanded}
-                className={mobileSearchExpanded ? "text-accent-text" : undefined}
-              >
-                <MagnifyingGlass />
-              </Button>
-              <Button
-                variant="icon"
-                onClick={() => setMobileFilterOpen(true)}
-                aria-label="Abrir filtros"
-                badge={filters.activeMobileFilterCount}
-              >
-                <SlidersHorizontal />
-              </Button>
-            </>
-          }
-        />
-      }
+      mobileFullBleed
       actions={
         <>
           {/* Abaixo de md quem cria é o FAB. */}
@@ -205,21 +199,43 @@ export default function ApostasPage() {
     >
       <PullToRefreshIndicator distance={pull.distance} refreshing={pull.refreshing} />
 
-      <div className="md:hidden">
-        <MobileSearchBar
-          value={filters.searchTerm}
-          onChange={filters.setSearch}
-          resultsCount={total}
-          open={mobileSearchExpanded}
-          onClose={() => setMobileSearchExpanded(false)}
-          inputRef={searchInputRef}
-        />
-      </div>
+      {/* Celular: no topo só busca e globo; o resto dos filtros no ajuste. A
+          seleção troca o topo (dentro da lista). */}
+      {!selection.selectionMode &&
+        (mobileSearchExpanded ? (
+          <SearchTopBar
+            value={filters.searchTerm}
+            onChange={filters.setSearch}
+            onCancel={toggleMobileSearch}
+            inputRef={searchInputRef}
+            placeholder="Buscar jogo, mercado ou casa"
+          />
+        ) : (
+          <MobileTopBar
+            title="Apostas"
+            subtitle={`${formatInt(total)} ${total === 1 ? "registro" : "registros"}`}
+            actions={
+              <Button variant="icon" onClick={toggleMobileSearch} aria-label="Buscar apostas">
+                <MagnifyingGlass />
+              </Button>
+            }
+          >
+            <UnderlineTabs
+              tabs={STATUS_TABS}
+              value={statusTab}
+              onChange={(v) => filters.setStatus(STATUS_TABS.find((t) => t.value === v)!.status)}
+              trailing={
+                <Button variant="icon" onClick={() => setMobileFilterOpen(true)} aria-label="Filtrar apostas" className="relative h-10 w-10">
+                  <SlidersHorizontal />
+                  {filters.activeMobileFilterCount > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent-text" aria-hidden="true" />}
+                </Button>
+              }
+            />
+          </MobileTopBar>
+        ))}
 
-      <MobileStatusPills value={filters.statusFilter} onChange={filters.setStatus} />
-
-      <div className="space-y-4 min-w-0">
-        <ConferenciaCallout />
+      <div className="space-y-5 min-w-0 px-4 pt-4 sm:px-0 sm:pt-0">
+        {!selection.selectionMode && <ConferenciaCallout />}
         {/* Breakpoint alinhado com o mobileHeader/sheets (isMobile, 640px) — antes
             usava md: (768px) e deixava 640-767px sem nenhum filtro visível. */}
         {!isMobile && <ApostasFilter {...filterProps} />}
@@ -231,6 +247,8 @@ export default function ApostasPage() {
             {...listProps}
             selection={selection}
             onDelete={(id) => actions.deleteOne(id)}
+            openBetId={openBetId}
+            onOpenedBet={clearOpenBet}
           />
         </div>
 
@@ -260,8 +278,8 @@ export default function ApostasPage() {
           setCreateModalOpen(true);
         }}
         aria-label="Nova aposta"
-        className="animate-pop-in md:hidden fixed right-4 z-40"
-        style={{ bottom: "calc(72px + env(safe-area-inset-bottom))" }}
+        className={cn("animate-pop-in md:hidden fixed right-4 z-40 h-16 w-16", selection.selectionMode && "hidden")}
+        style={{ bottom: "calc(84px + env(safe-area-inset-bottom))" }}
       >
         <Plus weight="bold" />
       </Button>

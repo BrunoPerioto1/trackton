@@ -27,11 +27,11 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
   return (
     <div
       className={cn(
-        "relative flex items-center h-11 rounded-xl border border-input bg-card transition-colors focus-within:border-accent",
+        "relative flex items-center h-12 rounded-2xl border border-transparent bg-foreground/[0.06] sm:h-11 sm:rounded-xl sm:border-input sm:bg-card transition-colors focus-within:border-accent",
         className,
       )}
     >
-      <MagnifyingGlass size={16} className="absolute left-3 text-zinc-500 pointer-events-none" />
+      <MagnifyingGlass size={18} className="absolute left-3.5 text-zinc-400 pointer-events-none" />
       <input
         ref={ref}
         type="search"
@@ -44,7 +44,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
         }}
         autoFocus={autoFocus}
         placeholder={placeholder}
-        className="flex-1 min-w-0 h-full bg-transparent pl-9 pr-10 text-base text-foreground placeholder:text-zinc-600 outline-none [&::-webkit-search-cancel-button]:hidden"
+        className="flex-1 min-w-0 h-full bg-transparent pl-11 pr-10 text-base text-foreground placeholder:text-zinc-600 outline-none [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button

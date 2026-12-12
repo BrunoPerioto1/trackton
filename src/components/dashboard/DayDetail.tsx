@@ -267,35 +267,7 @@ function DayPanel({ day, days, filters, colors, onChange, mobile }: DayDetailPro
   );
 
   if (mobile) {
-    const count = data.bets.length;
-    return (
-      <BottomSheet
-        open
-        onOpenChange={onOpenChange}
-        title={<DayTitle day={day} />}
-        action={<div className="mr-1"><DayNav day={day} days={days} onChange={onChange} /></div>}
-        // Resumo e abas ficam parados; só a lista rola por baixo.
-        subHeader={
-          <div className="pt-1">
-            {summary}
-            <div className="-mx-4 mt-4 border-t border-foreground/[0.06]" />
-          </div>
-        }
-        footer={
-          <button
-            type="button"
-            onClick={openInBets}
-            className="press flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-foreground/10 text-[15px] font-medium text-accent-text hover:border-foreground/25"
-          >
-            {data.isPending ? "Abrir em Apostas" : `Abrir ${count} ${count === 1 ? "aposta" : "apostas"} em Apostas`}
-            <ArrowRight size={16} />
-          </button>
-        }
-        contentClassName="h-[88dvh]"
-      >
-        <BetRows data={data} tab={tab} colors={colors} />
-      </BottomSheet>
-    );
+    return <DaySheet day={day} days={days} data={data} tab={tab} onTab={setTab} colors={colors} onChange={onChange} onOpenInBets={openInBets} />;
   }
 
   return (
@@ -337,6 +309,128 @@ function DayPanel({ day, days, filters, colors, onChange, mobile }: DayDetailPro
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+  );
+}
+
+const MOBILE_CHIP_LABEL: Record<Outcome, string> = { green: "Green", red: "Red", pending: "Abertas", void: "Devolvidas" };
+
+/**
+ * Folha do dia no celular: o resumo no título, o filtro por desfecho com a
+ * contagem e as apostas num bloco só. O link leva pra Apostas filtrada no dia.
+ */
+function DaySheet({
+  day,
+  days,
+  data,
+  tab,
+  onTab,
+  colors,
+  onChange,
+  onOpenInBets,
+}: {
+  day: string;
+  days: string[];
+  data: DayData;
+  tab: Outcome | "all";
+  onTab: (tab: Outcome | "all") => void;
+  colors: Colors;
+  onChange: (day: string | null) => void;
+  onOpenInBets: () => void;
+}) {
+  const i = days.indexOf(day);
+  const prev = i > 0 ? days[i - 1] : null;
+  const next = i >= 0 && i < days.length - 1 ? days[i + 1] : null;
+  const date = parseISO(day);
+  const weekday = format(date, "EEEE", { locale: ptBR }).replace("-feira", "");
+  const title = `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${format(date, "dd MMM", { locale: ptBR })}`;
+  const count = data.bets.length;
+  const chips = [
+    { key: "all" as const, label: "Todas", n: count },
+    ...(["green", "red", "pending", "void"] as const).filter((k) => data.counts[k] > 0).map((k) => ({ key: k, label: MOBILE_CHIP_LABEL[k], n: data.counts[k] })),
+  ];
+  const shown = tab === "all" ? data.bets : data.bets.filter((b) => outcomeOf(b) === tab);
+  const arrow = "flex h-11 w-11 items-center justify-center rounded-full bg-foreground/[0.07] text-zinc-200 disabled:text-zinc-700";
+
+  return (
+    <BottomSheet
+      open
+      onOpenChange={(open) => !open && onChange(null)}
+      hideClose
+      title={title}
+      subtitle={
+        data.isPending ? (
+          <Skeleton className="h-4 w-40" />
+        ) : (
+          <span className="text-base font-semibold tabular-nums" style={{ color: performanceColor(data.total, colors) }}>
+            {formatMoney(data.total, { signed: true })} · {count} {count === 1 ? "aposta" : "apostas"}
+          </span>
+        )
+      }
+      action={
+        <div className="flex gap-2 pr-1">
+          <button type="button" aria-label="Dia anterior" disabled={!prev} onClick={() => prev && onChange(prev)} className={arrow}>
+            <CaretLeft size={18} />
+          </button>
+          <button type="button" aria-label="Próximo dia" disabled={!next} onClick={() => next && onChange(next)} className={arrow}>
+            <CaretRight size={18} />
+          </button>
+        </div>
+      }
+      subHeader={
+        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
+          {chips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              aria-pressed={tab === chip.key}
+              onClick={() => onTab(chip.key)}
+              className={cn(
+                "press h-10 shrink-0 rounded-full px-4 text-[15px] font-medium tabular-nums",
+                tab === chip.key ? "bg-foreground text-background" : "bg-foreground/[0.07] text-zinc-300",
+              )}
+            >
+              {chip.label} {chip.n}
+            </button>
+          ))}
+        </div>
+      }
+      footer={
+        <button type="button" onClick={onOpenInBets} className="press flex h-12 w-full items-center justify-center gap-2 text-base font-medium text-accent-text">
+          {data.isPending ? "Ver em Apostas" : `Ver ${count === 1 ? "a aposta" : `as ${count}`} em Apostas`}
+          <CaretRight size={16} />
+        </button>
+      }
+    >
+      <div className="pb-2 pt-1">
+        {data.isPending ? (
+          <Skeleton className="h-48 w-full rounded-2xl" />
+        ) : (
+          <ul className="overflow-hidden rounded-2xl bg-foreground/[0.045] divide-y divide-foreground/[0.06]">
+            {shown.map((bet) => {
+              const outcome = outcomeOf(bet);
+              const profit = Number(bet.profit ?? 0);
+              return (
+                <li key={bet.id} className="flex items-center gap-3 px-4 py-3.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-base font-medium leading-snug text-foreground">{bet.market}</span>
+                    <span className="mt-0.5 block truncate text-sm text-zinc-500">
+                      {[bet.game, bet.houseName, `@${formatOdd(bet.odd, { decimals: 2 })}`].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  {outcome === "pending" ? (
+                    <span className="shrink-0 text-base text-zinc-500">aberta</span>
+                  ) : (
+                    <span className="shrink-0 text-base font-semibold tabular-nums" style={{ color: outcome === "void" && profit === 0 ? "var(--color-muted)" : performanceColor(profit, colors) }}>
+                      {outcome === "void" && profit === 0 ? "devolvida" : formatMoney(profit, { signed: true })}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </BottomSheet>
   );
 }
 

@@ -157,5 +157,26 @@ export function useTipPageActions({ onStart }: { onStart: () => void }) {
     );
   };
 
-  return { dismiss, undismiss, planilhar, batch, runBatch, run, doPlanilhar };
+  // Caiu pelo gesto ou pelo menu: fácil de errar, então vem com Desfazer.
+  const dismissWithUndo = (id: number) => {
+    onStart();
+    dismiss.mutate(id, {
+      onSuccess: () =>
+        actionToast.success({
+          title: "Tip marcada como caiu",
+          action: {
+            label: "Desfazer",
+            onClick: () =>
+              undismiss.mutate(id, {
+                onSuccess: () => actionToast.success({ title: "Tip de volta na fila" }),
+                onError: (e: Error) => actionToast.error({ description: e.message }),
+              }),
+          },
+          duration: 5000,
+        }),
+      onError: (e: Error) => actionToast.error({ description: e.message }),
+    });
+  };
+
+  return { dismiss, undismiss, planilhar, batch, runBatch, run, doPlanilhar, dismissWithUndo };
 }

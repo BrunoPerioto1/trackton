@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { DateRange } from "react-day-picker";
-import { ArrowRight, CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, Info } from "@phosphor-icons/react";
 import { BottomSheet } from "./BottomSheet";
 import { Calendar } from "@/components/ui/calendar";
-import { Button } from "@/components/ui/button";
+import { SheetButton } from "@/components/ui/sheet-parts";
 import { cn } from "@/lib/utils";
 
 interface PeriodCalendarSheetProps {
@@ -32,12 +32,12 @@ const ACCENT_FAINT = "bg-accent/[0.08]";
 const rangeCalendarClassNames = {
   months: "flex flex-col",
   month: "w-full space-y-2",
-  caption: "relative flex h-10 items-center justify-center",
-  caption_label: "text-[15px] font-semibold capitalize",
+  caption: "relative flex h-11 items-center",
+  caption_label: "pl-1 text-lg font-semibold capitalize",
   nav: "flex items-center",
   nav_button:
-    "h-10 w-10 flex items-center justify-center rounded-full text-zinc-300 hover:text-foreground hover:bg-foreground/[0.06] transition-colors",
-  nav_button_previous: "absolute left-0",
+    "h-10 w-10 flex items-center justify-center rounded-full bg-foreground/[0.06] text-zinc-200 hover:text-foreground disabled:opacity-30 transition-colors",
+  nav_button_previous: "absolute right-12",
   nav_button_next: "absolute right-0",
   table: "w-full border-collapse",
   head_row: "grid grid-cols-7",
@@ -45,7 +45,7 @@ const rangeCalendarClassNames = {
   // Respiro entre as semanas: cada uma vira uma pílula, não um bloco único.
   row: "grid grid-cols-7 mt-1.5",
   cell: "relative p-0 text-center text-sm",
-  day: "h-9 w-full p-0 text-sm font-normal text-foreground/85 rounded-full hover:bg-foreground/[0.06] transition-colors",
+  day: "h-11 w-full p-0 text-base font-medium text-foreground/85 rounded-full hover:bg-foreground/[0.06] transition-colors",
   day_selected: "day-selected",
   day_range_start: "day-range-start",
   day_range_end: "day-range-end",
@@ -54,6 +54,7 @@ const rangeCalendarClassNames = {
 };
 
 const fullDate = (date: Date) => format(date, "dd MMM yyyy", { locale: ptBR });
+const shortDate = (date: Date) => format(date, "dd MMM", { locale: ptBR });
 
 // Sheet do período personalizado — sem chips de atalho (Mês atual/60 dias/90
 // dias), esse sheet já É o "personalizado".
@@ -86,36 +87,29 @@ export function PeriodCalendarSheet({ open, onOpenChange, from, to, onApply, nes
       nested={nested}
       open={open}
       onOpenChange={onOpenChange}
+      onBack={nested ? () => onOpenChange(false) : undefined}
+      hideClose={nested}
       title="Período"
+      action={
+        <span className="px-3 text-base text-zinc-400 tabular-nums" aria-live="polite">
+          {days ? `${days} dia${days > 1 ? "s" : ""}` : ""}
+        </span>
+      }
       footer={
-        <div className="flex flex-col gap-3.5">
-          <p className="text-sm text-zinc-500 truncate" aria-live="polite">
-            {range?.from && range?.to ? (
-              <>
-                <span className="font-medium text-foreground">
-                  {fullDate(range.from)} – {fullDate(range.to)}
-                </span>
-                {` · ${days} dia${days > 1 ? "s" : ""}`}
-              </>
-            ) : range?.from ? (
-              "Selecione a data final"
-            ) : (
-              "Selecione a data inicial"
-            )}
-          </p>
-          <Button className="w-full min-h-[44px]" disabled={!range?.from || !range?.to} onClick={handleApply}>
-            Aplicar período
-          </Button>
-        </div>
+        <SheetButton disabled={!range?.from || !range?.to} onClick={handleApply}>
+          {range?.from && range?.to
+            ? `Usar ${format(range.from, "dd", { locale: ptBR })}${range.from.getMonth() === range.to.getMonth() ? "" : " " + format(range.from, "MMM", { locale: ptBR })} – ${shortDate(range.to)}`
+            : range?.from
+              ? "Escolha o fim"
+              : "Escolha o início"}
+        </SheetButton>
       }
     >
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-1 pb-4">
-        {(["from", "to"] as const).map((field, i) => {
+      {/* Início e Fim num controle só; o que está em edição fica azul. */}
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-foreground/[0.05] p-1">
+        {(["from", "to"] as const).map((field) => {
           const date = field === "from" ? range?.from : range?.to;
           const isActive = activeField === field;
-          // Azul só enquanto essa ponta está sendo escolhida; com o intervalo
-          // completo o campo ativo fica só um tom acima do outro.
-          const isPicking = isActive && !(range?.from && range?.to);
           return (
             <button
               key={field}
@@ -123,24 +117,22 @@ export function PeriodCalendarSheet({ open, onOpenChange, from, to, onApply, nes
               aria-pressed={isActive}
               onClick={() => handleFieldClick(field)}
               className={cn(
-                "min-h-[56px] rounded-lg border px-3 py-2 text-left transition-colors",
-                i === 1 && "col-start-3",
-                isPicking ? `border-accent ${ACCENT_FAINT}` : isActive ? "border-foreground/25 bg-card" : "border-input bg-card"
+                "min-h-[60px] rounded-xl border px-4 py-2 text-left transition-colors",
+                isActive ? `border-accent ${ACCENT_FAINT}` : "border-transparent",
               )}
             >
-              <span className={cn("block text-[11px] font-medium uppercase tracking-wider", isPicking ? "text-accent" : "text-zinc-500")}>
-                {field === "from" ? "De" : "Até"}
+              <span className={cn("block text-xs font-medium uppercase tracking-wider", isActive ? "text-accent-text" : "text-zinc-500")}>
+                {field === "from" ? "Início" : "Fim"}
               </span>
-              <span className={cn("mt-0.5 block text-[15px] truncate", date ? "font-medium text-foreground" : "text-zinc-500")}>
-                {date ? fullDate(date) : "Selecionar"}
+              <span className={cn("mt-0.5 block text-base truncate", date ? "font-semibold text-foreground" : "text-zinc-500")}>
+                {date ? fullDate(date) : "Escolher"}
               </span>
             </button>
           );
         })}
-        <ArrowRight size={14} className="col-start-2 row-start-1 text-zinc-500" aria-hidden="true" />
       </div>
 
-      <div className="border-t border-foreground/10 pt-3 pb-2">
+      <div className="pt-4 pb-2">
         <Calendar
           mode="range"
           selected={range}
@@ -148,14 +140,21 @@ export function PeriodCalendarSheet({ open, onOpenChange, from, to, onApply, nes
             setRange(next);
             if (next?.from && !next?.to) setActiveField("to");
           }}
+          // Não existe aposta no futuro: dias depois de hoje ficam apagados
+          // e a seta pro mês seguinte desliga.
+          disabled={{ after: new Date() }}
+          toMonth={new Date()}
           initialFocus
           className="period-range-cal p-0"
-          classNames={rangeCalendarClassNames}
+          classNames={{ ...rangeCalendarClassNames, day_disabled: "opacity-30 pointer-events-none" }}
           components={{
             IconLeft: () => <CaretLeft size={16} />,
             IconRight: () => <CaretRight size={16} />,
           }}
         />
+        <p className="mt-3 flex items-center gap-1.5 text-[13px] text-zinc-500">
+          <Info size={14} /> Dias depois de hoje ficam apagados
+        </p>
       </div>
     </BottomSheet>
   );

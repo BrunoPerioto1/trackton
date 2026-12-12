@@ -46,7 +46,20 @@ export function useHouseFilters(houses: HouseBalanceDto[]) {
     toggleOnlyNegative: () => { setOnlyNegative((v) => !v); setOnlyWithBalance(false); },
     sort,
     setSort,
+    /** "Todas", "Com saldo" ou "Negativas" de uma vez (folha de filtros do celular). */
+    setShow: (show: "all" | "balance" | "negative") => {
+      setOnlyWithBalance(show === "balance");
+      setOnlyNegative(show === "negative");
+    },
     filteredHouses,
+    /** Quantas casas um rascunho da folha de filtros deixaria. */
+    countFor: ({ show, houseIds: ids }: { show: "all" | "balance" | "negative"; houseIds: number[] }) =>
+      houses.filter(
+        (h) =>
+          (!ids.length || ids.includes(h.houseId)) &&
+          (show !== "balance" || houseMoney(h).available > 0) &&
+          (show !== "negative" || Number(h.realHouseBalance) < 0),
+      ).length,
     hasFilters: !!searchTerm || onlyNegative || onlyWithBalance || houseIds.length > 0,
     clear: () => { setSearchTerm(""); setOnlyNegative(false); setOnlyWithBalance(false); setHouseIds([]); },
   };

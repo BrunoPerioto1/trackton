@@ -1,16 +1,19 @@
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CaretDown, CaretRight } from "@phosphor-icons/react";
-import { SelectCheckButton } from "@/components/ui/select-check";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SectionLabel } from "@/components/ui/section-label";
+import { CheckBox } from "@/components/ui/sheet-parts";
+import { SelectionTopBar } from "@/components/layout/MobileHeader";
 import { cn } from "@/lib/utils";
 import { AnimatedSignedCurrency } from "@/components/ui/animated-currency";
-import { settledProfit } from "@/lib/bet-status";
-import { betDate, betIdsOfMonth, groupCheckState, type MonthGroup } from "@/lib/bet-grouping";
+import { settledProfit, mapResultToStatus } from "@/lib/bet-status";
+import { betDate, type MonthGroup } from "@/lib/bet-grouping";
+import { groupSameGame } from "@/lib/bet-same-game";
+import { formatMoney, formatOdd, formatTime, houseDisplayName } from "@/lib/format";
+import { tapHaptic } from "@/lib/haptics";
 import type { BetItem } from "@/api/routes/get-bets";
 import type { BulkSelection } from "@/hooks/apostas/use-bulk-selection";
-import { BetCardMobile } from "./BetCardMobile";
+import { useLongPress } from "@/hooks/apostas/use-long-press";
+import { ReturnValue } from "./ReturnValue";
 
 interface ApostasGroupedMobileProps {
   groups: MonthGroup[];
@@ -20,69 +23,124 @@ interface ApostasGroupedMobileProps {
   onOpenDetail: (aposta: BetItem) => void;
 }
 
-export function ApostasGroupedMobile({ groups, selection, isMonthOpen, onToggleMonth, onOpenDetail }: ApostasGroupedMobileProps) {
+/** Direita da linha: cor só pra ganhou e perdeu; aberta fica neutra. */
+function BetOutcome({ bet }: { bet: BetItem }) {
+  const status = mapResultToStatus(bet);
+  if (status === "pendente") return <span className="shrink-0 text-base text-zinc-500">aberta</span>;
+  return <ReturnValue aposta={bet} className="shrink-0 text-[17px] font-semibold" />;
+}
+
+/** Uma aposta dentro do bloco do jogo: mercado em cima, "Br365 · @2.50 · R$ 30" embaixo. */
+function BetLine({ bet, selection, onOpen }: { bet: BetItem; selection: BulkSelection; onOpen: () => void }) {
+  const selected = selection.isSelected(bet.id);
+  // Segurar uma aposta entra no modo seleção já com ela marcada.
+  const longPress = useLongPress(() => {
+    tapHaptic();
+    selection.enter(bet.id);
+  });
+  const meta = [bet.houseName ? houseDisplayName(bet.houseName) : null, `@${formatOdd(bet.odd, { decimals: 2 })}`, formatMoney(Number(bet.stake), { cents: "auto" })]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <div className="space-y-5">
-      {groups.map((month) => {
-        const monthIds = betIdsOfMonth(month);
-        const isOpen = isMonthOpen(month.key);
-        return (
-          <section key={month.key} className="space-y-3">
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3">
-              {selection.selectionMode && monthIds.length > 0 && (
-                <SelectCheckButton
-                  checked={groupCheckState(monthIds, selection.selected) === true}
-                  indeterminate={groupCheckState(monthIds, selection.selected) === "indeterminate"}
-                  onClick={() => selection.toggleMany(monthIds)}
-                  label={`Selecionar todas as apostas de ${month.label}`} />
-              )}
-              <button type="button" aria-expanded={isOpen} onClick={() => onToggleMonth(month.key)}
-                className="min-h-12 flex flex-1 items-center gap-2 min-w-0 text-left">
-                {isOpen ? <CaretDown size={16} /> : <CaretRight size={16} />}
-                <span className="font-semibold text-lg truncate">{month.label}</span>
-                <span className="text-xs font-normal text-zinc-400 shrink-0">{month.count}</span>
+    <div
+      role={selection.selectionMode ? "checkbox" : "button"}
+      aria-checked={selection.selectionMode ? selected : undefined}
+      tabIndex={0}
+      onClick={() => (selection.selectionMode ? selection.toggle(bet.id) : onOpen())}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          if (selection.selectionMode) selection.toggle(bet.id);
+          else onOpen();
+        }
+      }}
+      {...longPress}
+      className={cn("press flex select-none items-center gap-3.5 px-5 py-3.5", selected && "bg-accent/[0.1]")}
+    >
+      {selection.selectionMode && <CheckBox checked={selected} />}
+      <div className="min-w-0 flex-1">
+        <p className="text-[17px] leading-snug text-foreground">{bet.market}</p>
+        <p className="mt-0.5 truncate text-[15px] text-zinc-500 tabular-nums">{meta}</p>
+      </div>
+      <BetOutcome bet={bet} />
+    </div>
+  );
+}
+
+/**
+ * Lista do celular, enxuta: mês e dia com o lucro de cada um, e as apostas do
+ * mesmo jogo juntas num bloco, com o horário uma vez por jogo.
+ */
+export function ApostasGroupedMobile({ groups, selection, isMonthOpen, onToggleMonth, onOpenDetail }: ApostasGroupedMobileProps) {
+  const loadedIds = groups.flatMap((m) => m.weeks.flatMap((w) => w.days.flatMap((d) => d.bets.map((b) => b.id))));
+
+  return (
+    <div>
+      {selection.selectionMode && (
+        <SelectionTopBar
+          className="-mx-4"
+          count={selection.selected.size}
+          total={loadedIds.length}
+          onClose={selection.clear}
+          onToggleAll={() => selection.toggleMany(loadedIds)}
+        />
+      )}
+      <div className="space-y-7">
+        {groups.map((month) => {
+          const isOpen = isMonthOpen(month.key);
+          return (
+            <section key={month.key} className="space-y-4">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => onToggleMonth(month.key)}
+                className="flex w-full items-center justify-between gap-3 px-1 text-left"
+              >
+                <span className={cn("truncate text-[22px] font-semibold capitalize tracking-tight", !isOpen && "text-zinc-400")}>{month.label}</span>
+                <AnimatedSignedCurrency value={month.total} className="shrink-0 text-lg font-semibold" />
               </button>
-              <AnimatedSignedCurrency value={month.total} className="text-sm shrink-0" />
-            </div>
-            {isOpen && month.loading && month.weeks.length === 0 && (
-              <div className="space-y-2" aria-label="Carregando apostas do mês">
-                {[0, 1].map((i) => (
-                  <Skeleton key={i} className="h-20 rounded-xl" delay={i * 60} />
-                ))}
-              </div>
-            )}
-            {isOpen && month.weeks.flatMap((week) => week.days).map((day) => {
-              const dayIds = day.bets.map((bet) => bet.id);
-              const total = day.bets.reduce((sum, bet) => sum + settledProfit(bet), 0);
-              return (
-                <section key={day.key} aria-label={day.label} className="ml-2 border-l border-foreground/[0.06] pl-2">
-                  <div className="flex items-center gap-2 mb-1 min-h-8 py-1">
-                    {selection.selectionMode && (
-                      <SelectCheckButton
-                        checked={groupCheckState(dayIds, selection.selected) === true}
-                        indeterminate={groupCheckState(dayIds, selection.selected) === "indeterminate"}
-                        onClick={() => selection.toggleMany(dayIds)}
-                        label={`Selecionar todas as apostas de ${day.label}`} />
-                    )}
-                    <SectionLabel
-                      className="flex-1 px-0"
-                      count={day.bets.length}
-                      action={<AnimatedSignedCurrency value={total} className="text-xs" />}
-                    >
-                      {format(betDate(day.bets[0]), "dd MMM yyyy", { locale: ptBR })}
-                    </SectionLabel>
-                  </div>
-                  <div className="space-y-2">
-                    {day.bets.map((bet) => (
-                      <BetCardMobile key={bet.id} aposta={bet} onOpen={() => onOpenDetail(bet)} selection={selection} />
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
-          </section>
-        );
-      })}
+
+              {isOpen && month.loading && month.weeks.length === 0 && (
+                <div className="space-y-3" aria-label="Carregando apostas do mês">
+                  {[0, 1].map((i) => (
+                    <Skeleton key={i} className="h-36 rounded-2xl" delay={i * 60} />
+                  ))}
+                </div>
+              )}
+
+              {isOpen &&
+                month.weeks
+                  .flatMap((week) => week.days)
+                  .map((day) => {
+                    const total = day.bets.reduce((sum, bet) => sum + settledProfit(bet), 0);
+                    return (
+                      <section key={day.key} aria-label={day.label} className="space-y-3">
+                        <div className="flex items-center justify-between px-1">
+                          <h3 className="text-sm font-medium uppercase tracking-[0.08em] text-zinc-500">
+                            {`${format(betDate(day.bets[0]), "EEEE", { locale: ptBR }).slice(0, 3)}, ${format(betDate(day.bets[0]), "dd MMM", { locale: ptBR })}`}
+                          </h3>
+                          <AnimatedSignedCurrency value={total} className="text-[15px] font-semibold" />
+                        </div>
+                        {groupSameGame(day.bets).map((game) => (
+                          <div key={game[0].id} className="overflow-hidden rounded-2xl bg-card">
+                            <div className="flex items-baseline justify-between gap-3 px-5 pb-1 pt-4">
+                              <p className="min-w-0 truncate text-lg font-semibold">{game[0].game}</p>
+                              <span className="shrink-0 text-[15px] tabular-nums text-zinc-500">{formatTime(betDate(game[0]))}</span>
+                            </div>
+                            <div className="divide-y divide-foreground/[0.06]">
+                              {game.map((bet) => (
+                                <BetLine key={bet.id} bet={bet} selection={selection} onOpen={() => onOpenDetail(bet)} />
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </section>
+                    );
+                  })}
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

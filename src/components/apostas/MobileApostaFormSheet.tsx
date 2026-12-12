@@ -7,7 +7,9 @@ import { useSports, findSport } from "@/hooks/queries/use-sports";
 import { DataHoraSheet, formatDataHora } from "./DataHoraSheet";
 import { Input } from "@/components/ui/input";
 import { FormSheet } from "@/components/ui/form-sheet";
-import { formatMoney, houseDisplayName } from "@/lib/format";
+import { formatDate, formatMoney, formatTime, houseDisplayName } from "@/lib/format";
+import { CalendarBlank } from "@phosphor-icons/react";
+import { HouseAvatar } from "@/components/ui/house-avatar";
 import { cn } from "@/lib/utils";
 import { useApostaForm } from "@/hooks/apostas/use-aposta-form";
 import { type BetItem } from "@/api/routes/get-bets";
@@ -19,7 +21,10 @@ import { OddBoostHint } from "./OddBoostHint";
 import { MatchedTipsCard } from "./MatchedTipsCard";
 
 // Mesmo rótulo do FormField (AiFieldLabel acrescenta o selo de "lido pela IA").
-const fieldLabel = "text-xs font-medium uppercase tracking-wider text-muted";
+const fieldLabel = "text-[13px] font-medium uppercase tracking-[0.08em] text-zinc-500";
+// Campos do celular: caixa cheia, alta, sem contorno até receber o foco.
+const fieldBox = "h-14 rounded-2xl border-transparent bg-foreground/[0.05] px-5 text-[17px]";
+const selectBox = "min-h-14 rounded-2xl border-transparent bg-foreground/[0.05] px-4 text-[17px]";
 
 interface MobileApostaFormSheetProps {
   open: boolean;
@@ -94,7 +99,7 @@ export function MobileApostaFormSheet({ open, onClose, onApostaAdded, initialDat
       submitting={submitting}
       submitLabel={
         isEditing
-          ? "Atualizar aposta"
+          ? "Salvar alterações"
           : scan.remaining > 0
             ? `Registrar e ler o próximo (${scan.remaining})`
             : tipId
@@ -102,7 +107,7 @@ export function MobileApostaFormSheet({ open, onClose, onApostaAdded, initialDat
               : "Registrar aposta"
       }
     >
-      <form id="mobile-aposta-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form id="mobile-aposta-form" onSubmit={handleSubmit} className="flex flex-col gap-5 pb-2">
         {/* Edição de aposta já registrada não lê print — só o cadastro novo. */}
         {!isEditing && (
           <BetSlipUpload
@@ -127,106 +132,127 @@ export function MobileApostaFormSheet({ open, onClose, onApostaAdded, initialDat
           />
         )}
 
-        <div className="space-y-1.5">
-          <AiFieldLabel htmlFor="bet-game" mark={aiMarks.game} className={fieldLabel}>Evento *</AiFieldLabel>
+        {!isEditing && (
+          <div className="flex items-center gap-3 text-sm text-zinc-500" aria-hidden="true">
+            <span className="h-px flex-1 bg-foreground/10" />
+            ou preencha à mão
+            <span className="h-px flex-1 bg-foreground/10" />
+          </div>
+        )}
+
+        {/* Na ordem do bilhete: jogo, mercado, odd e stake, casa e esporte. */}
+        <div className="space-y-2">
+          <AiFieldLabel htmlFor="bet-game" mark={aiMarks.game} className={fieldLabel}>{isEditing ? "Evento" : "Jogo"}</AiFieldLabel>
           <Input
             placeholder="Ex: Palmeiras x Flamengo"
             id="bet-game"
-            className={aiFieldRing(aiMarks.game)}
+            className={cn(fieldBox, aiFieldRing(aiMarks.game))}
             value={formData.game}
             onChange={(e) => setField("game", e.target.value)}
           />
         </div>
 
-        <div className="space-y-1.5">
-          <AiFieldLabel htmlFor="bet-market" mark={aiMarks.market} className={fieldLabel}>Mercado *</AiFieldLabel>
-          <Input
-            placeholder="Ex: Mais de 2.5 gols"
+        <div className="space-y-2">
+          <AiFieldLabel htmlFor="bet-market" mark={aiMarks.market} className={fieldLabel}>Mercado</AiFieldLabel>
+          {/* Quebra em várias linhas em vez de cortar o mercado longo. */}
+          <textarea
+            placeholder="Ex: Mais de 2,5 gols"
             id="bet-market"
-            className={aiFieldRing(aiMarks.market)}
+            rows={1}
+            className={cn(fieldBox, "block w-full resize-none border py-4 leading-snug text-foreground outline-none placeholder:text-muted-foreground [field-sizing:content] focus:border-accent", aiFieldRing(aiMarks.market))}
             value={formData.market}
             onChange={(e) => setField("market", e.target.value)}
           />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <AiFieldLabel mark={aiMarks.houseId} className={fieldLabel}>Casa *</AiFieldLabel>
-            <SheetSelectField
-              summary={houseName ? houseDisplayName(houseName) : "Selecionar"}
-              onOpen={() => setCasaOpen(true)}
-              className="min-h-[44px] sm:min-h-[36px]"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <AiFieldLabel htmlFor="bet-odd" mark={aiMarks.odd} className={fieldLabel}>Odd *</AiFieldLabel>
+          <div className="space-y-2">
+            <AiFieldLabel htmlFor="bet-odd" mark={aiMarks.odd} className={fieldLabel}>Odd</AiFieldLabel>
             {/* type="text", não "number": com locale pt-BR o input numérico
                 trata a vírgula como caractere inválido e zera o valor sem
                 avisar — justamente o separador que o placeholder pede. */}
             <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg text-zinc-500">@</span>
               <Input
                 type="text"
                 inputMode="decimal"
-                placeholder="Ex: 1,92"
+                placeholder="1,92"
                 id="bet-odd"
-                className={cn(aiFieldRing(aiMarks.odd), originalOdd !== null && "pr-24")}
+                className={cn(fieldBox, "pl-10", aiFieldRing(aiMarks.odd), originalOdd !== null && "pr-24")}
                 value={formData.odd}
                 onChange={(e) => setField("odd", e.target.value)}
               />
               <OddBoostHint originalOdd={originalOdd} />
             </div>
           </div>
+          <div className="space-y-2">
+            <AiFieldLabel htmlFor="bet-stake" mark={aiMarks.stake} className={fieldLabel}>Stake</AiFieldLabel>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg text-zinc-500">R$</span>
+              <Input
+                type="text"
+                inputMode="decimal"
+                placeholder="100,00"
+                id="bet-stake"
+                className={cn(fieldBox, "pl-12", aiFieldRing(aiMarks.stake))}
+                value={formData.stake}
+                onChange={(e) => setField("stake", e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <AiFieldLabel mark={aiMarks.houseId} className={fieldLabel}>Casa</AiFieldLabel>
+            <SheetSelectField
+              summary={houseName ? houseDisplayName(houseName) : ""}
+              placeholder="Escolher"
+              onOpen={() => setCasaOpen(true)}
+              leading={houseName && <HouseAvatar name={houseName} size="sm" className="h-7 w-7" />}
+              className={selectBox}
+            />
+          </div>
+          <div className="space-y-2">
+            <AiFieldLabel mark={aiMarks.sport} className={fieldLabel}>Esporte</AiFieldLabel>
+            <SheetSelectField
+              summary={findSport(sports, formData.sport)?.name ?? formData.sport}
+              placeholder="Escolher"
+              onOpen={() => setSportOpen(true)}
+              leading={formData.sport && <SportIcon name={findSport(sports, formData.sport)?.name} className="shrink-0 text-zinc-400" />}
+              className={cn(selectBox, aiFieldRing(aiMarks.sport))}
+            />
+          </div>
         </div>
 
         {isEditing && (
-          <div className="space-y-1.5">
-            <span className={fieldLabel}>Data e hora *</span>
+          <div className="space-y-2">
+            <span className={fieldLabel}>Horário do jogo</span>
             <SheetSelectField
               summary={formatDataHora(formData.betTime)}
               onOpen={() => setDataHoraOpen(true)}
-              className="min-h-[44px] sm:min-h-[36px]"
+              leading={<CalendarBlank size={20} className="shrink-0 text-zinc-400" />}
+              className={selectBox}
             />
+            {initialData?.eventStartAt && (
+              <p className="pt-1 text-sm text-zinc-500">
+                Planilhada em {formatDate(initialData.betTime)} às {formatTime(initialData.betTime)}
+              </p>
+            )}
           </div>
         )}
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <AiFieldLabel mark={aiMarks.sport} className={fieldLabel}>Esporte</AiFieldLabel>
-            <SheetSelectField
-              summary={findSport(sports, formData.sport)?.name ?? (formData.sport || "Selecionar")}
-              onOpen={() => setSportOpen(true)}
-              leading={formData.sport && <SportIcon name={findSport(sports, formData.sport)?.name} className="text-zinc-400 shrink-0" />}
-              className={cn("min-h-[44px] sm:min-h-[36px]", aiFieldRing(aiMarks.sport))}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <AiFieldLabel htmlFor="bet-stake" mark={aiMarks.stake} className={fieldLabel}>Stake (R$) *</AiFieldLabel>
-            <Input
-              type="text"
-              inputMode="decimal"
-              placeholder="Ex: 100,00"
-              id="bet-stake"
-              className={aiFieldRing(aiMarks.stake)}
-              value={formData.stake}
-              onChange={(e) => setField("stake", e.target.value)}
-            />
-          </div>
-        </div>
 
         {scan.result && (
           <MatchedTipsCard tips={scan.result.matchedTips} selected={tipId} onSelect={setTipId} />
         )}
 
         {potentialReturn && (
-          <div className="grid grid-cols-2 gap-3 rounded-xl border border-success/20 bg-success/[0.07] p-3">
-            <div>
-              <p className={fieldLabel}>Possível ganho</p>
-              <p className="text-xl font-semibold tabular-nums text-success">{formatMoney(potentialReturn.total)}</p>
-            </div>
-            <div>
-              <p className={fieldLabel}>Lucro se ganhar</p>
-              <p className="text-xl font-semibold tabular-nums text-foreground">{formatMoney(potentialReturn.profit, { signed: true })}</p>
-            </div>
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-foreground/[0.045] px-5 py-4">
+            <span className="text-[15px] text-zinc-400">{isEditing ? "Se ganhar" : "Retorno se ganhar"}</span>
+            <span className="flex items-baseline gap-2.5 tabular-nums">
+              <span className="text-lg font-semibold">{formatMoney(potentialReturn.total)}</span>
+              <span className="text-[15px] font-medium text-success">{formatMoney(potentialReturn.profit, { signed: true })}</span>
+            </span>
           </div>
         )}
       </form>

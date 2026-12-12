@@ -1,7 +1,10 @@
-import { useRef, useState } from "react";
-import { SelectCheck } from "@/components/ui/select-check";
+import { useRef, useState, type TouchEvent } from "react";
+import { Calculator, Check, Info, X } from "@phosphor-icons/react";
+import { BottomSheet } from "@/components/apostas/BottomSheet";
+import { CheckBox } from "@/components/ui/sheet-parts";
 import { cn } from "@/lib/utils";
 import { tapHaptic } from "@/lib/haptics";
+import { formatMoney, formatOdd, houseDisplayName } from "@/lib/format";
 import { parseFairOdd } from "@/lib/odd-calc";
 import { useLongPress } from "@/hooks/apostas/use-long-press";
 import type { TipItem } from "@/api/routes/get-tips";
@@ -12,9 +15,59 @@ import { TipOddCalcSheet } from "./TipOddCalcSheet";
 /** Valores que o "Odd mudou?" leva pro planilhar (stake e odd de agora). */
 export type TipPlanilharInitial = { stake: number | null; odd: number };
 
-// Mesmo gesto da tela de Apostas (BetCardMobile): toque longo entra no modo de
-// seleção já com esta tip marcada; dentro do modo, toque simples marca/desmarca.
-// Fora dele não há checkbox — o "Selecionar" fixo em cada card era ruído na fila.
+// Quanto o card precisa andar pro gesto valer. Menos que isso volta pro lugar.
+const SWIPE_TRIGGER = 96;
+
+/** Tudo o que saiu do card mora aqui, com uma linha dizendo o que cada ação faz. */
+function TipActionsSheet({
+  tip,
+  open,
+  onOpenChange,
+  onApostei,
+  onCaiu,
+  onOddMudou,
+  onDetalhes,
+}: {
+  tip: TipItem;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onApostei: () => void;
+  onCaiu: () => void;
+  onOddMudou?: () => void;
+  onDetalhes: () => void;
+}) {
+  const subtitle = [
+    tip.odd !== null ? formatOdd(tip.odd, { decimals: 2 }) : null,
+    tip.recommendedStake !== null ? formatMoney(tip.recommendedStake) : null,
+    tip.house ? houseDisplayName(tip.house) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const rows = [
+    { icon: Check, title: "Apostei", hint: "Abre a confirmação de valor, odd e casa", tone: "text-success", onClick: onApostei },
+    { icon: X, title: "Caiu", hint: "Tira a tip da lista", tone: "text-danger", onClick: onCaiu },
+    ...(onOddMudou ? [{ icon: Calculator, title: "Odd mudou?", hint: "Confere se ainda vale apostar", tone: "", onClick: onOddMudou }] : []),
+    { icon: Info, title: "Detalhes da tip", hint: "Mensagem original e horário do jogo", tone: "", onClick: onDetalhes },
+  ];
+  return (
+    <BottomSheet open={open} onOpenChange={onOpenChange} hideClose title={tip.game ?? "Tip"} subtitle={<span className="tabular-nums">{subtitle}</span>}>
+      <div className="mb-4 overflow-hidden rounded-2xl bg-foreground/[0.045] divide-y divide-foreground/[0.06]">
+        {rows.map(({ icon: Icon, title, hint, tone, onClick }) => (
+          <button key={title} type="button" onClick={onClick} className="press flex w-full items-center gap-4 px-4 py-3.5 text-left">
+            <Icon size={24} className={cn("shrink-0", tone || "text-zinc-300")} />
+            <span className="min-w-0">
+              <span className={cn("block text-[17px] font-semibold", tone || "text-foreground")}>{title}</span>
+              <span className="block text-sm text-zinc-400">{hint}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </BottomSheet>
+  );
+}
+
+// Toque longo entra no modo de seleção já com esta tip marcada; dentro do
+// modo, toque simples marca/desmarca. Deslizar: → Apostei, ← Caiu.
 export function TipCardMobileItem({
   tip,
   canSelect,
@@ -24,6 +77,8 @@ export function TipCardMobileItem({
   onPlanilhar,
   onDismiss,
   onUndismiss,
+  onOpenBet,
+  now,
 }: {
   tip: TipItem;
   canSelect: boolean;
@@ -31,8 +86,11 @@ export function TipCardMobileItem({
   checked: boolean;
   onToggle: () => void;
   onPlanilhar: (initial?: TipPlanilharInitial) => void;
+  /** Caiu, já com o Desfazer no aviso. */
   onDismiss: () => void;
   onUndismiss: () => void;
+  onOpenBet?: () => void;
+  now?: Date;
 }) {
   // O click que o navegador solta ao fim do toque longo desmarcaria na hora a
   // tip que acabou de ser marcada.
@@ -44,61 +102,136 @@ export function TipCardMobileItem({
     onToggle();
   });
 
-  const [sheet, setSheet] = useState<"message" | "calc" | null>(null);
+  const [sheet, setSheet] = useState<"menu" | "message" | "calc" | null>(null);
   const fair = parseFairOdd(tip.calcLink);
-  const canCalc = tip.status === "pending" && fair !== null;
+  const pending = tip.status === "pending";
+  const canCalc = pending && fair !== null;
+
+  // Deslizar só na fila pendente e fora do modo de seleção. O gesto só vira
+  // deslize quando anda mais de lado que pra baixo: rolar a lista continua livre.
+  const swipeable = pending && !selectionMode;
+  const drag = useRef<{ x: number; y: number; horizontal: boolean | null } | null>(null);
+  const [dx, setDx] = useState(0);
+  const [settling, setSettling] = useState(false);
+
+  const onTouchStart = (e: TouchEvent) => {
+    ignoreNextClick.current = false;
+    if (canSelect) longPress.onTouchStart();
+    if (!swipeable) return;
+    setSettling(false);
+    drag.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, horizontal: null };
+  };
+  const onTouchMove = (e: TouchEvent) => {
+    longPress.onTouchMove();
+    const d = drag.current;
+    if (!d) return;
+    const mx = e.touches[0].clientX - d.x;
+    const my = e.touches[0].clientY - d.y;
+    if (d.horizontal === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) d.horizontal = Math.abs(mx) > Math.abs(my);
+    if (d.horizontal) setDx(mx);
+  };
+  const onTouchEnd = () => {
+    longPress.onTouchEnd();
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.horizontal) return;
+    ignoreNextClick.current = true;
+    setSettling(true);
+    if (dx > SWIPE_TRIGGER) {
+      tapHaptic();
+      onPlanilhar();
+    } else if (dx < -SWIPE_TRIGGER) {
+      tapHaptic();
+      onDismiss();
+    }
+    setDx(0);
+  };
 
   return (
     <>
-      <div
-        className={cn(
-          "relative rounded-2xl border border-border bg-card shadow-card transition-colors",
-          // Accent, não verde: verde na tela já quer dizer lucro.
-          checked && "border-accent bg-accent/[0.08]",
-          selectionMode && "press-sm cursor-pointer select-none",
+      <div className="relative overflow-hidden rounded-2xl">
+        {/* O que o gesto vai fazer aparece por trás do card. */}
+        {dx !== 0 && (
+          <div
+            aria-hidden="true"
+            className={cn(
+              "absolute inset-0 flex items-center px-8 text-white",
+              dx > 0 ? "justify-start bg-success-solid" : "justify-end bg-danger-solid",
+            )}
+          >
+            <span className={cn("flex flex-col items-center gap-1 text-[15px] font-semibold transition-opacity", Math.abs(dx) < 40 && "opacity-50")}>
+              {dx > 0 ? <Check size={26} /> : <X size={26} />}
+              {dx > 0 ? "Apostei" : "Caiu"}
+            </span>
+          </div>
         )}
-        onClickCapture={(event) => {
-          if (ignoreNextClick.current) {
-            ignoreNextClick.current = false;
-            event.stopPropagation();
-            event.preventDefault();
-            return;
-          }
-          // No modo de seleção o card inteiro é o alvo: os botões dele (Apostar,
-          // Caiu) não disparam, o toque só marca/desmarca.
-          if (selectionMode) {
-            event.stopPropagation();
-            event.preventDefault();
-            onToggle();
-          }
-        }}
-        {...(canSelect ? longPress : {})}
-        // Nem todo navegador solta aquele click: um toque novo zera a trava,
-        // senão o próximo toque de verdade seria engolido.
-        onTouchStart={() => {
-          ignoreNextClick.current = false;
-          if (canSelect) longPress.onTouchStart();
-        }}
-      >
-        <TipCard
-          tip={tip}
-          onPlanilhar={() => onPlanilhar()}
-          onDismiss={onDismiss}
-          onUndismiss={onUndismiss}
-          onOpenMessage={() => setSheet("message")}
-          onOpenCalc={canCalc ? () => setSheet("calc") : undefined}
-          selecting={selectionMode}
-          leading={
-            selectionMode && (
-              <SelectCheck checked={checked} />
-            )
-          }
-        />
+        <div
+          className={cn(
+            "relative rounded-2xl border border-transparent bg-card",
+            checked && "border-accent/70 bg-accent/[0.07]",
+            selectionMode && "press-sm cursor-pointer select-none",
+            settling && "transition-transform duration-200",
+          )}
+          style={dx ? { transform: `translateX(${dx}px)` } : undefined}
+          onClickCapture={(event) => {
+            if (ignoreNextClick.current) {
+              ignoreNextClick.current = false;
+              event.stopPropagation();
+              event.preventDefault();
+              return;
+            }
+            // No modo de seleção o card inteiro é o alvo: os botões dele não
+            // disparam, o toque só marca/desmarca.
+            if (selectionMode) {
+              event.stopPropagation();
+              event.preventDefault();
+              onToggle();
+            }
+          }}
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+          onTouchCancel={onTouchEnd}
+        >
+          <TipCard
+            tip={tip}
+            now={now}
+            onMore={() => setSheet("menu")}
+            onUndismiss={onUndismiss}
+            onOpenBet={onOpenBet}
+            selecting={selectionMode}
+            leading={selectionMode && <CheckBox checked={checked} />}
+          />
+        </div>
       </div>
 
       {/* Fora do invólucro de propósito: evento de dentro de um portal sobe
           pela árvore do React, e um toque longo num campo do sheet entraria no
           modo de seleção (que depois engoliria os cliques). */}
+      <TipActionsSheet
+        tip={tip}
+        open={sheet === "menu"}
+        onOpenChange={(o) => !o && setSheet(null)}
+        onApostei={() => {
+          setSheet(null);
+          onPlanilhar();
+        }}
+        onCaiu={() => {
+          setSheet(null);
+          onDismiss();
+        }}
+        onOddMudou={
+          canCalc
+            ? () => setSheet("calc")
+            : pending && tip.calcLink
+              ? () => {
+                  setSheet(null);
+                  window.open(tip.calcLink!, "_blank", "noopener,noreferrer");
+                }
+              : undefined
+        }
+        onDetalhes={() => setSheet("message")}
+      />
       <TipMessageSheet
         tip={tip}
         fair={fair}

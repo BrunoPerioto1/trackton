@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Calculator, Check, CheckCircle, WarningCircle, XCircle } from "@phosphor-icons/react";
+import { Calculator, Check, CheckCircle, Minus, Plus, WarningCircle, XCircle } from "@phosphor-icons/react";
 import { BottomSheet } from "@/components/apostas/BottomSheet";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -55,14 +55,23 @@ export function TipOddCalcSheet({
       ? `A ${formatOdd(odd)} está abaixo da odd justa (${formatOdd(fair)}). Melhor marcar como caiu.`
       : result.verdict === "warn"
         ? `A ${formatOdd(odd)} mal passa da odd justa. Se entrar, a stake cai junto.`
-        : `A ${formatOdd(odd)} segue acima da odd justa. Stake ajustada à vantagem atual.`;
+        : tip.odd !== null && odd < tip.odd
+          ? `Caiu de ${formatOdd(tip.odd)} para ${formatOdd(odd)}, mas segue acima da odd justa (${formatOdd(fair)}).`
+          : `A ${formatOdd(odd)} segue acima da odd justa (${formatOdd(fair)}). Stake ajustada à vantagem atual.`;
+
+  // Passo de 0,05 nos botões: a odd da casa quase sempre anda nesse degrau.
+  const step = (delta: number) => {
+    const base = valid ? odd : (tip.odd ?? 1.5);
+    const next = Math.max(1.01, Math.round((base + delta) * 100) / 100);
+    setOddInput(next.toFixed(2).replace(".", ","));
+  };
 
   // A % é o que dá pra comparar com a da tip (o 🔴 do canal); o valor em
   // reais depende da banca do Perfil.
   const percentLabel = vale ? formatPercent(result.percent / 100, { decimals: 2 }) : "—";
   const apostarLabel = vale && result.stake !== null ? formatMoney(result.stake) : "—";
 
-  const field = (
+  const field = desktop ? (
     <div className="space-y-3">
       {tip.market && <p className="text-sm text-zinc-400">{tip.market}</p>}
       <div className="space-y-2">
@@ -74,7 +83,7 @@ export function TipOddCalcSheet({
           <Input
             id="calc-odd"
             inputMode="decimal"
-            autoFocus={desktop}
+            autoFocus
             value={oddInput}
             onChange={(e) => setOddInput(e.target.value)}
             onFocus={(e) => e.target.select()}
@@ -84,12 +93,39 @@ export function TipOddCalcSheet({
         </div>
       </div>
     </div>
+  ) : (
+    // Celular: digita, lê o veredito, decide. Os botões andam 0,05.
+    <div className="space-y-2">
+      <Label htmlFor="calc-odd" className="text-sm text-zinc-400">Odd que a casa mostra agora</Label>
+      <div className="flex h-[72px] items-center gap-2 rounded-2xl border border-accent bg-foreground/[0.04] pl-5 pr-3">
+        <input
+          id="calc-odd"
+          inputMode="decimal"
+          value={oddInput}
+          onChange={(e) => setOddInput(e.target.value)}
+          onFocus={(e) => e.target.select()}
+          className="min-w-0 flex-1 bg-transparent text-[28px] font-bold tabular-nums outline-none"
+          placeholder="0,00"
+        />
+        {([-0.05, 0.05] as const).map((d) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => step(d)}
+            aria-label={d < 0 ? "Diminuir odd" : "Aumentar odd"}
+            className="press flex h-12 w-12 items-center justify-center rounded-xl bg-foreground/[0.08] text-zinc-200"
+          >
+            {d < 0 ? <Minus size={20} /> : <Plus size={20} />}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 
   const verdict = (
     <div className="space-y-3 pt-2 pb-2">
       {result && meta && VerdictIcon && (
-        <div className={cn("space-y-2 rounded-xl border px-4 py-3.5", meta.box)}>
+        <div className={cn("space-y-2 rounded-2xl border px-5 py-4", meta.box)}>
           <p className="flex items-center gap-2 text-base font-semibold">
             <VerdictIcon size={20} weight="fill" />
             {meta.title}
@@ -128,14 +164,14 @@ export function TipOddCalcSheet({
     <div className="space-y-2">
       <Button
         size="lg"
-        className="h-12 w-full border-transparent bg-success-solid text-base text-white hover:bg-success-solid/90"
+        className="h-14 w-full rounded-2xl text-base sm:h-12 sm:rounded-lg"
         disabled={!vale}
         onClick={() => result && onApostei({ stake: result.stake, odd })}
       >
         <Check size={16} weight="bold" />
         {!result ? "Informe a odd" : vale ? (result.stake !== null ? `Apostei ${formatMoney(result.stake)}` : "Apostei") : "Não vale apostar"}
       </Button>
-      <Button variant="secondary" className="h-11 w-full border-danger/30 text-danger hover:bg-danger/10" onClick={onDismiss}>
+      <Button variant="secondary" className="h-14 w-full rounded-2xl border-danger/30 text-base text-danger hover:bg-danger/10 sm:h-11 sm:rounded-lg" onClick={onDismiss}>
         Não vale mais · caiu
       </Button>
     </div>
@@ -161,6 +197,8 @@ export function TipOddCalcSheet({
       open={open}
       onOpenChange={onOpenChange}
       title="Odd mudou?"
+      subtitle={`${tip.game ?? "Tip"}${tip.odd !== null ? ` · tip a ${formatOdd(tip.odd)}` : ""}`}
+      hideClose
       // O campo fica no subHeader (fora da área rolável): com o teclado aberto
       // sobra pouca altura entre o título e o rodapé, e dentro da rolagem ele
       // acabava cortado atrás dos botões.

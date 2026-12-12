@@ -94,14 +94,17 @@ export function useBetActions() {
 
   const finalizeOne = async (id: number, resultId: ResultIdEnum, cashoutValue?: number) => {
     patchCachedBets((a) => (a.id === id ? settle(a, resultId, cashoutValue) : a));
+    let ok = true;
     try {
       await finalizeBet(id, { resultId, cashoutValue });
       actionToast.success({ icon: Check, title: resultId === ResultIdEnum.PENDING ? "Aposta voltou para pendente" : "Aposta liquidada" });
     } catch (e) {
+      ok = false;
       actionToast.error({ description: errText(e, "Falha ao liquidar aposta") });
     }
     // Com erro também: o refetch desfaz o otimista.
     await reload();
+    return ok;
   };
 
   const duplicate = async (aposta: BetItem) => {
