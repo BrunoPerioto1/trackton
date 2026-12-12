@@ -56,7 +56,7 @@ export function BottomNav() {
             key={item.path}
             to={item.path}
             onClick={() => !isActive && tapHaptic()}
-            className="flex min-w-0 flex-1 flex-col items-center gap-1 [-webkit-tap-highlight-color:transparent]"
+            className="press flex min-w-0 flex-1 flex-col items-center gap-1"
             style={{
               color: isActive ? "var(--color-nav-active)" : "#71717a",
               transition: "color var(--dur-base) var(--ease-out-soft)",

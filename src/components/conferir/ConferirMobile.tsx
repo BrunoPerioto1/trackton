@@ -14,6 +14,7 @@ import { formatDate, formatInt, formatMoney, formatOdd, formatTime } from "@/lib
 import { tapHaptic } from "@/lib/haptics";
 import { aguardandoResultado, lucroSugerido, motivoCurto } from "@/lib/settlement-view";
 import { cn } from "@/lib/utils";
+import { stagger } from "@/lib/motion";
 import type { useSelecao } from "./selection";
 
 type Aba = "bot" | "mao";
@@ -164,7 +165,7 @@ function PropostaTela({
   const quando = s.eventStartAt ? `${formatDate(s.eventStartAt).slice(0, 5)} ${formatTime(s.eventStartAt)}` : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-background animate-in slide-in-from-right duration-200 sm:hidden">
+    <div className="animate-screen-in fixed inset-0 z-50 flex flex-col bg-background sm:hidden">
       <MobileStackBar
         title={`Proposta ${posicao} de ${total}`}
         subtitle={[s.game, quando].filter(Boolean).join(" · ")}
@@ -329,7 +330,7 @@ export function ConferirMobile(p: ConferirMobileProps) {
             <p className="py-12 text-center text-[15px] text-zinc-500">{p.buscando ? "Lendo os placares dos jogos que já terminaram…" : "Nada pra confirmar agora."}</p>
           ) : (
             <>
-              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] animate-rise stagger">
                 {chips.map((c) => (
                   <button
                     key={c.value}
@@ -346,14 +347,14 @@ export function ConferirMobile(p: ConferirMobileProps) {
                   </button>
                 ))}
               </div>
-              <div className="flex items-center justify-between px-1">
+              <div className="flex items-center justify-between px-1 animate-rise stagger" style={stagger(1)}>
                 <span className="text-[15px] text-zinc-400">{sel.selecting ? `Se confirmar ${marcadas.length === 1 ? "a marcada" : `as ${marcadas.length}`}` : "Se confirmar tudo"}</span>
                 <span className="text-xl font-bold tabular-nums" style={{ color: color(total) }}>
                   {total > 0 ? "+" : ""}
                   {formatMoney(total)}
                 </span>
               </div>
-              <ul className="overflow-hidden rounded-2xl bg-card divide-y divide-foreground/[0.06]">
+              <ul className="overflow-hidden rounded-2xl bg-card divide-y divide-foreground/[0.06] animate-rise stagger" style={stagger(2)}>
                 {p.filtrada.map((s) => (
                   <PropostaLinha key={s.betId} s={s} sel={sel} onOpen={() => setAberta(s.betId)} />
                 ))}
@@ -367,7 +368,7 @@ export function ConferirMobile(p: ConferirMobileProps) {
         ) : p.naMao.length === 0 ? (
           <p className="py-12 text-center text-[15px] text-zinc-500">Nenhuma aposta esperando você.</p>
         ) : (
-          <ul className="overflow-hidden rounded-2xl bg-card divide-y divide-foreground/[0.06]">
+          <ul className="overflow-hidden rounded-2xl bg-card divide-y divide-foreground/[0.06] animate-rise stagger">
             {p.naMao.map((b) => (
               <MaoLinha key={b.betId} b={b} onLiquidar={() => setLiquidando(comoAposta(b))} />
             ))}

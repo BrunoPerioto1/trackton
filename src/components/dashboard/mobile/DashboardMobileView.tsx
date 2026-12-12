@@ -23,6 +23,7 @@ import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { AccessGlobe } from "@/components/layout/AccessGlobe";
 import { MOBILE_PERIODS } from "@/lib/dashboard-periods";
+import { stagger } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { DashboardFiltersSheet, countActiveDashboardFilters, type DashboardFiltersDraft } from "./DashboardFiltersSheet";
 import { DayDetail } from "../DayDetail";
@@ -293,7 +294,8 @@ export function DashboardMobileView({
           <AccessGlobe />
         </header>
 
-        <section className="mt-7">
+        {/* Entrada em cascata, como o Início antigo: cada bloco um degrau. */}
+        <section className="mt-7 animate-rise stagger" style={stagger(1)}>
           <p className="text-[15px] text-zinc-400">{profitLabel}</p>
           {/* Corre até o novo valor ao trocar Mensal/Anual, em vez de pular. */}
           <p className="mt-1 text-[44px] font-bold leading-none tracking-tight tabular-nums transition-colors duration-300" style={{ color: color(profit) }}>
@@ -301,7 +303,7 @@ export function DashboardMobileView({
           </p>
         </section>
 
-        <div className="mt-7 flex gap-1" role="radiogroup" aria-label="Período">
+        <div className="mt-7 flex gap-1 animate-rise stagger" style={stagger(2)} role="radiogroup" aria-label="Período">
           {MOBILE_PERIODS.map((p) => (
             <button
               key={p.value}
@@ -322,7 +324,7 @@ export function DashboardMobileView({
           ))}
         </div>
 
-        <section className={cn("mt-8 transition-opacity duration-200", stale && "opacity-50")}>
+        <section className={cn("mt-8 animate-rise stagger transition-opacity duration-200", stale && "opacity-50")} style={stagger(3)}>
           <div className="mb-4 flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-semibold">{perDay ? "Dia a dia" : bars.length > 0 && bars[0].label.includes("/") ? "Semana a semana" : "Mês a mês"}</h2>
             <p className="truncate text-[13px] text-zinc-500 tabular-nums">
@@ -340,7 +342,7 @@ export function DashboardMobileView({
           )}
         </section>
 
-        <section className={cn("mt-9 transition-opacity duration-200", stale && "opacity-50")}>
+        <section className={cn("mt-9 animate-rise stagger transition-opacity duration-200", stale && "opacity-50")} style={stagger(4)}>
           <h2 className="mb-3 text-lg font-semibold">{RESUMO[preset]}</h2>
           <div className="grid grid-cols-2 gap-3">
             <SummaryCard label="ROI" value={formatPercent(roi, { signed: true })} hint="lucro ÷ apostado" color={color(roi)} />
