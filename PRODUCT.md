@@ -36,7 +36,7 @@ Sucesso: o apostador registra tudo o que aposta sem atrito e confia nos números
 
 ## Capabilities and Constraints
 
-- Dois planos (regras em `meu-bot-telegram/src/users/plan.ts`):
+- Dois planos (regras em `trackton-api/src/users/plan.ts`):
   - Grátis: registro digitado sem limite (site e bot), 5 leituras de print ou áudio por IA por dia, saldo por casa e dashboard.
   - Pro, R$ 40 por mês, sem fidelidade: tudo do Grátis, leitura por IA sem limite, conferência pelo placar, exportação em CSV e planilhar as tips do grupo.
 - Conta nova tem 3 dias de Pro grátis, sem cartão. Acabou o Pro, a conta cai no Grátis: nada é bloqueado nem apagado.
