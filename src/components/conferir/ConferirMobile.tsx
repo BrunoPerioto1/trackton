@@ -6,7 +6,7 @@ import type { SettlementQueue, SettlementReviewItem, SettlementSuggestion } from
 import { BottomSheet } from "@/components/apostas/BottomSheet";
 import { LiquidarSheet } from "@/components/apostas/LiquidarSheet";
 import { MobileStackBar, MobileTopBar, SelectionTopBar } from "@/components/layout/MobileHeader";
-import { CheckBox, RowGroup, SheetButton } from "@/components/ui/sheet-parts";
+import { RowGroup, SelectSlot, SheetButton } from "@/components/ui/sheet-parts";
 import { ListCardSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { useLongPress } from "@/hooks/apostas/use-long-press";
 import { usePerformanceColor } from "@/hooks/use-performance-color";
@@ -76,7 +76,7 @@ function PropostaLinha({ s, sel, onOpen }: { s: SettlementSuggestion; sel: Sel; 
       {...longPress}
       className={cn("press flex select-none items-center gap-3.5 px-5 py-4", checked && "bg-accent/[0.1]")}
     >
-      {sel.selecting && <CheckBox checked={checked} />}
+      <SelectSlot show={sel.selecting} checked={checked} />
       <div className="min-w-0 flex-1">
         <p className="text-[17px] font-medium leading-snug">{s.market}</p>
         <p className="mt-0.5 text-[15px] leading-snug text-zinc-500">{contexto}</p>

@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ApostasDaySkeleton } from "./ApostasMobileSkeleton";
-import { CheckBox } from "@/components/ui/sheet-parts";
+import { SelectSlot } from "@/components/ui/sheet-parts";
 import { SelectionTopBar } from "@/components/layout/MobileHeader";
 import { cn } from "@/lib/utils";
 import { AnimatedSignedCurrency } from "@/components/ui/animated-currency";
@@ -66,7 +66,7 @@ function BetLine({ bet, selection, onOpen }: { bet: BetItem; selection: BulkSele
       {...longPress}
       className={cn("press flex select-none items-center gap-3.5 px-5 py-3.5", selected && "bg-accent/[0.1]")}
     >
-      {selection.selectionMode && <CheckBox checked={selected} />}
+      <SelectSlot show={selection.selectionMode} checked={selected} />
       <div className="min-w-0 flex-1">
         <p className="text-[17px] leading-snug text-foreground">{bet.market}</p>
         <p className="mt-0.5 truncate text-[15px] text-zinc-500 tabular-nums">{meta}</p>

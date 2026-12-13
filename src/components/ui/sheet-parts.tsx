@@ -109,7 +109,32 @@ export function CheckBox({ checked, partial, className }: { checked: boolean; pa
         className,
       )}
     >
-      {partial ? <Minus size={14} weight="bold" /> : checked && <Check size={14} weight="bold" />}
+      {/* O visto entra com o mesmo pop do ícone da aba ativa: marcar tem resposta, não só troca de cor. */}
+      {partial ? <Minus size={14} weight="bold" /> : checked && <Check size={14} weight="bold" className="animate-pop-in" />}
+    </span>
+  );
+}
+
+/**
+ * Caixa de marcar de uma linha de lista que entra e sai com o modo seleção.
+ * Fica sempre montada e abre a largura aos poucos: sem isso a caixa aparecia de
+ * uma vez e empurrava o texto de todas as linhas num salto. `gap` é o gap do
+ * flex da linha (px), descontado enquanto a caixa está fechada.
+ */
+export function SelectSlot({ show, checked, gap = 14 }: { show: boolean; checked: boolean; gap?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex shrink-0 items-center overflow-hidden"
+      style={{
+        width: show ? 24 : 0,
+        marginRight: show ? 0 : -gap,
+        opacity: show ? 1 : 0,
+        transition:
+          "width var(--dur-base) var(--ease-out-soft), margin-right var(--dur-base) var(--ease-out-soft), opacity var(--dur-fast) linear",
+      }}
+    >
+      <CheckBox checked={show && checked} />
     </span>
   );
 }
