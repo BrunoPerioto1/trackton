@@ -39,7 +39,24 @@ export interface TipItem {
   /** Início do jogo, do cache de eventos do provider. Null quando o confronto não foi reconhecido. */
   eventStartAt: string | null;
   isAviso: boolean;
+  /** Nota "Sobrecarga: esta aposta já tem…" lida pela API e cruzada com as apostas do usuário. */
+  overload?: TipOverload | null;
   text: string;
+}
+
+export interface TipOverload {
+  /** % que o canal já mandou desta aposta antes. */
+  previousPercent: number;
+  /** % total da aposta pela regra de agora. */
+  targetPercent: number;
+  /** % que esta entrada soma. */
+  addPercent: number;
+  previousEntries: number;
+  /** Apostas do usuário nas entradas anteriores (mesmo jogo e mercado). */
+  userBets: number;
+  userStake: number;
+  /** Total da regra pela banca menos o que já apostou; null sem banca. */
+  remainingStake: number | null;
 }
 
 export interface TipsSummary {

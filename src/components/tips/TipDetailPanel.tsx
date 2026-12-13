@@ -20,6 +20,7 @@ import type { TipItem } from "@/api/routes/get-tips";
 import type { TipPlanilharInitial } from "./TipCardMobileItem";
 import { parseFairOdd } from "@/lib/odd-calc";
 import { TipOddCalcSheet } from "./TipOddCalcSheet";
+import { TipOverloadNote } from "./TipOverloadNote";
 
 function Stat({ label, value, className }: { label: string; value: string; className?: string }) {
   return (
@@ -118,7 +119,9 @@ export function TipDetailPanel({
         {tip.market && <p className="mt-1 text-sm opacity-70">{tip.market}</p>}
         {meta && <p className="mt-1 text-xs opacity-45">{meta}</p>}
 
-        {tip.isAviso && (
+        {tip.overload ? (
+          <TipOverloadNote overload={tip.overload} className="mt-3 px-3 py-2.5 [&_p]:text-[13px]" />
+        ) : tip.isAviso && (
           <p className="mt-3 flex items-center gap-1.5 text-xs text-warning">
             <Warning size={14} weight="fill" /> SOBRECARGA — confira a odd na casa antes de apostar
           </p>
