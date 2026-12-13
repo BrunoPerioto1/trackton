@@ -5,7 +5,7 @@ import { CheckBox } from "@/components/ui/sheet-parts";
 import { SelectionTopBar } from "@/components/layout/MobileHeader";
 import { cn } from "@/lib/utils";
 import { AnimatedSignedCurrency } from "@/components/ui/animated-currency";
-import { settledProfit, mapResultToStatus } from "@/lib/bet-status";
+import { settledProfit } from "@/lib/bet-status";
 import { betDate, type MonthGroup } from "@/lib/bet-grouping";
 import { groupSameGame } from "@/lib/bet-same-game";
 import { formatMoney, formatOdd, formatTime, houseDisplayName } from "@/lib/format";
@@ -24,11 +24,19 @@ interface ApostasGroupedMobileProps {
   onOpenDetail: (aposta: BetItem) => void;
 }
 
-/** Direita da linha: cor só pra ganhou e perdeu; aberta fica neutra. */
+/**
+ * Direita da linha: cor só pra ganhou e perdeu; aberta fica neutra. O "aberta"
+ * mora dentro do ReturnValue pra ele não remontar ao liquidar: assim o lucro
+ * corre do zero até o valor, como antes da tela enxuta.
+ */
 function BetOutcome({ bet }: { bet: BetItem }) {
-  const status = mapResultToStatus(bet);
-  if (status === "pendente") return <span className="shrink-0 text-base text-zinc-500">aberta</span>;
-  return <ReturnValue aposta={bet} className="shrink-0 text-[17px] font-semibold" />;
+  return (
+    <ReturnValue
+      aposta={bet}
+      className="shrink-0 text-[17px] font-semibold"
+      pending={<span className="shrink-0 text-base text-zinc-500">aberta</span>}
+    />
+  );
 }
 
 /** Uma aposta dentro do bloco do jogo: mercado em cima, "Br365 · @2.50 · R$ 30" embaixo. */

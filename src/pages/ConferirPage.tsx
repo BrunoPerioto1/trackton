@@ -528,6 +528,7 @@ export default function ConferirPage() {
           carregando={carregando}
           carregandoMao={carregandoMao}
           buscando={compute.isPending}
+          fila={fila}
           vazioTotal={vazioTotal}
           ocupado={ocupado}
           sel={sel}

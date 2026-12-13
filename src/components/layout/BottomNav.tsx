@@ -59,7 +59,9 @@ export function BottomNav() {
             className="press flex min-w-0 flex-1 flex-col items-center gap-1"
             style={{
               color: isActive ? "var(--color-nav-active)" : "#71717a",
-              transition: "color var(--dur-base) var(--ease-out-soft)",
+              // O style inline vence o `.press`: sem o transform aqui, o encolher
+              // do toque perdia a transição e "pulava".
+              transition: "color var(--dur-base) var(--ease-out-soft), transform var(--dur-fast) var(--ease-out-soft)",
             }}
           >
             <span className="relative flex h-7 w-12 items-center justify-center">

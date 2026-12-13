@@ -446,6 +446,12 @@
   to { opacity: 0; transform: translate3d(0, 6px, 0); }
 }
 
+@keyframes value-pop {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
 @keyframes shimmer {
   from { background-position: -180% 0; }
   to { background-position: 180% 0; }
@@ -481,6 +487,11 @@
   .animate-value {
     animation: value-flash var(--dur-base) var(--ease-out-soft);
   }
+  /* Lucro correndo ao liquidar (ReturnValue, totais do dia/mes): um pulso
+     curto enquanto o numero anda, pra o olho achar o que mudou. */
+  .animate-value-pop {
+    animation: value-pop 650ms var(--ease-out-soft);
+  }
   /* Tela empilhada (detalhe de casa, historico): entra deslizando da direita,
      como um push de navegacao nativo. */
   .animate-screen-in {
@@ -514,6 +525,17 @@
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
+  }
+  /* Mesmo feedback do `.press`, mais discreto (card grande). Sem a transicao
+     aqui, quem usava so `.press-sm` encolhia aos saltos e trocava a cor de
+     selecao sem fade. */
+  .press-sm {
+    transition:
+      transform var(--dur-fast) var(--ease-out-soft),
+      background-color var(--dur-fast) linear,
+      border-color var(--dur-fast) linear,
+      color var(--dur-fast) linear;
+    -webkit-tap-highlight-color: transparent;
   }
   .press:active {
     transform: scale(0.97);
@@ -576,6 +598,7 @@
   .animate-route-in,
   .animate-pop-in,
   .animate-value,
+  .animate-value-pop,
   .animate-toast-in,
   .animate-bar-in,
   .animate-screen-in,

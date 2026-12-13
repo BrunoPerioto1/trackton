@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Check, CheckCircle, Checks, DotsThree, MagnifyingGlassMinus, MinusCircle, XCircle } from "@phosphor-icons/react";
+import { Check, CheckCircle, CircleNotch, Checks, DotsThree, MagnifyingGlassMinus, MinusCircle, XCircle } from "@phosphor-icons/react";
 import { ResultIdEnum } from "@/api/routes/get-bets";
 import type { BetItem } from "@/api/routes/get-bets";
-import type { SettlementReviewItem, SettlementSuggestion } from "@/api/routes/get-settlement";
+import type { SettlementQueue, SettlementReviewItem, SettlementSuggestion } from "@/api/routes/get-settlement";
 import { BottomSheet } from "@/components/apostas/BottomSheet";
 import { LiquidarSheet } from "@/components/apostas/LiquidarSheet";
 import { MobileStackBar, MobileTopBar, SelectionTopBar } from "@/components/layout/MobileHeader";
@@ -261,6 +261,8 @@ export interface ConferirMobileProps {
   carregando: boolean;
   carregandoMao: boolean;
   buscando: boolean;
+  /** Fila do menu: diz quantas apostas o bot está lendo na primeira carga. */
+  fila?: SettlementQueue;
   vazioTotal: boolean;
   ocupado: boolean;
   sel: Sel;
@@ -315,6 +317,19 @@ export function ConferirMobile(p: ConferirMobileProps) {
         ) : p.aba === "bot" ? (
           p.carregando ? (
             <div className="space-y-4" role="status" aria-label="Lendo os placares">
+              {/* Dizer quantas estão sendo lidas, com a barra andando, evita a
+                  sensação de travado (era assim antes da tela enxuta). */}
+              <div className="space-y-2 px-1 animate-fade-in">
+                <p className="text-[17px] font-medium text-foreground">Lendo os placares</p>
+                <p className="text-[15px] text-zinc-500">
+                  {p.fila?.settleable
+                    ? `${formatInt(p.fila.settleable)} de ${formatInt(p.fila.pending)} apostas pendentes · pode levar alguns segundos`
+                    : "pode levar alguns segundos"}
+                </p>
+                <div className="h-1 overflow-hidden rounded-full bg-foreground/[0.06]">
+                  <div className="h-full w-1/3 animate-pulse rounded-full bg-accent" />
+                </div>
+              </div>
               <div className="flex gap-2">
                 {[24, 28, 24].map((w, i) => (
                   <Skeleton key={i} className="h-11 shrink-0 rounded-full" style={{ width: w * 4 }} delay={i * 40} />
@@ -327,7 +342,10 @@ export function ConferirMobile(p: ConferirMobileProps) {
               <ListCardSkeleton rows={4} delay={120} />
             </div>
           ) : p.lista.length === 0 ? (
-            <p className="py-12 text-center text-[15px] text-zinc-500">{p.buscando ? "Lendo os placares dos jogos que já terminaram…" : "Nada pra confirmar agora."}</p>
+            <p className="flex items-center justify-center gap-2.5 py-12 text-center text-[15px] text-zinc-500 animate-fade-in" aria-live="polite">
+              {p.buscando && <CircleNotch size={18} className="shrink-0 animate-spin" />}
+              {p.buscando ? "Lendo os placares dos jogos que já terminaram…" : "Nada pra confirmar agora."}
+            </p>
           ) : (
             <>
               <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] animate-rise stagger">
