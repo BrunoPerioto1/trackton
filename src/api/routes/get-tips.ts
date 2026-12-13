@@ -45,17 +45,19 @@ export interface TipItem {
 }
 
 export interface TipOverload {
-  /** % que o canal já mandou desta aposta antes. */
-  previousPercent: number;
-  /** % total da aposta pela regra de agora. */
-  targetPercent: number;
-  /** % que esta entrada soma. */
-  addPercent: number;
+  /** aposta = a mesma aposta; lado = o mesmo lado do jogo; superodd = os dois lados de uma Super Odd. */
+  kind: "aposta" | "lado" | "superodd";
+  /**
+   * livre = não pegou nenhuma entrada anterior (entrada cheia); falta = pegou e ainda cabe;
+   * completo = regra atingida; abaixo_minimo = sobra menos que o mínimo; outro_lado = pegou o outro lado da Super Odd.
+   */
+  reason: "livre" | "falta" | "completo" | "abaixo_minimo" | "outro_lado";
   previousEntries: number;
-  /** Apostas do usuário nas entradas anteriores (mesmo jogo e mercado). */
-  userBets: number;
+  /** Entradas anteriores que o usuário planilhou (casadas pelo horário). */
+  userEntries: number;
   userStake: number;
-  /** Total da regra pela banca menos o que já apostou; null sem banca. */
+  targetPercent: number | null;
+  /** Quanto apostar nesta (R$); 0 = não entrar; null sem banca. */
   remainingStake: number | null;
 }
 
