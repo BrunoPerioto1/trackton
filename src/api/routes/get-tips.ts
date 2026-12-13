@@ -39,7 +39,26 @@ export interface TipItem {
   /** Início do jogo, do cache de eventos do provider. Null quando o confronto não foi reconhecido. */
   eventStartAt: string | null;
   isAviso: boolean;
+  /** Nota "Sobrecarga: esta aposta já tem…" lida pela API e cruzada com as apostas do usuário. */
+  overload?: TipOverload | null;
   text: string;
+}
+
+export interface TipOverload {
+  /** aposta = a mesma aposta; lado = o mesmo lado do jogo; superodd = os dois lados de uma Super Odd. */
+  kind: "aposta" | "lado" | "superodd";
+  /**
+   * livre = não pegou nenhuma entrada anterior (entrada cheia); falta = pegou e ainda cabe;
+   * completo = regra atingida; abaixo_minimo = sobra menos que o mínimo; outro_lado = pegou o outro lado da Super Odd.
+   */
+  reason: "livre" | "falta" | "completo" | "abaixo_minimo" | "outro_lado";
+  previousEntries: number;
+  /** Entradas anteriores que o usuário planilhou (casadas pelo horário). */
+  userEntries: number;
+  userStake: number;
+  targetPercent: number | null;
+  /** Quanto apostar nesta (R$); 0 = não entrar; null sem banca. */
+  remainingStake: number | null;
 }
 
 export interface TipsSummary {

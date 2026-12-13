@@ -14,6 +14,7 @@ import { formatMoney, formatOdd, formatPercent, formatTime, houseDisplayName, ki
 import { cn } from "@/lib/utils";
 import { tipTiming } from "@/lib/tip-schedule";
 import type { TipItem } from "@/api/routes/get-tips";
+import { TipOverloadNote } from "./TipOverloadNote";
 
 // % da banca sugerido, nao retorno: sem sinal e sem verde, que liam como EV.
 function bankrollShare(value: number) {
@@ -143,7 +144,9 @@ export function TipCard({
           </ul>
         )}
 
-        {pending && tip.isAviso && !selecting && (
+        {pending && tip.overload && !selecting && <TipOverloadNote overload={tip.overload} />}
+
+        {pending && tip.isAviso && !tip.overload && !selecting && (
           <div className="flex items-center gap-3 rounded-xl bg-warning/[0.1] px-4 py-3 text-warning">
             <Warning size={22} className="shrink-0" />
             <div className="min-w-0 text-[15px] leading-snug">
