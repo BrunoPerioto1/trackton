@@ -8,7 +8,8 @@ const pct = (v: number) => formatPercent(v / 100, { decimals: 2 });
 /**
  * O que a sobrecarga quer dizer pra ESTE usuário, em duas linhas, no lugar
  * do parágrafo do canal: quanto ele já tem na aposta e quanto falta pro
- * total da regra. Quem não pegou as entradas anteriores aposta o total.
+ * total da regra. Quem não pegou as entradas anteriores aposta o total. O
+ * botão Apostar já vem com o que falta (a API manda na stake recomendada).
  */
 function overloadLines(o: TipOverload): { title: string; detail: string } {
   const title = `Sobrecarga · total ${pct(o.targetPercent)}`;
@@ -17,8 +18,9 @@ function overloadLines(o: TipOverload): { title: string; detail: string } {
       o.remainingStake === null ? "" : o.remainingStake > 0 ? ` · falta ${formatMoney(o.remainingStake)}` : " · já completou";
     return { title, detail: `Você já tem ${formatMoney(o.userStake)} nesta aposta${falta}` };
   }
-  const vezes = o.previousEntries > 1 ? ` em ${o.previousEntries} entradas` : "";
-  return { title, detail: `Saiu ${pct(o.previousPercent)} antes${vezes} · você não pegou` };
+  // Só conta o que ele planilhou: entrada que o filtro de % cortou ou que
+  // não deu tempo de pegar não pesa, e a stake é a do total.
+  return { title, detail: "Você não pegou as anteriores · vale o total" };
 }
 
 export function TipOverloadNote({ overload, className }: { overload: TipOverload; className?: string }) {
