@@ -55,7 +55,7 @@ export function TipPlanilharDialog({
   const casa = form.houseOptions[form.houseOption];
   const casaNome = houses.find((h) => h.id === form.houseIds[0])?.name ?? casa?.house ?? tip.house ?? null;
   // Múltiplas contas passa pelo modal de confirmação conta por conta.
-  const planilhar = () => (form.multi ? setConfirming(true) : onConfirm(form.overrides()));
+  const planilhar = () => (form.split ? setConfirming(true) : onConfirm(form.overrides()));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -107,7 +107,7 @@ export function TipPlanilharDialog({
             <Check size={16} weight="bold" />
             {busy
               ? "Planilhando…"
-              : form.multi
+              : form.split
                 ? `Planilhar em ${form.parts.length} ${form.parts.length === 1 ? "conta" : "contas"}`
                 : "Planilhar e sair da fila"}
           </Button>

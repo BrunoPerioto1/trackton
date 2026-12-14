@@ -75,13 +75,13 @@ export function TipPlanilharSheet({
         <div className="space-y-2">
           <SheetButton
             disabled={!form.valid || busy}
-            onClick={() => (form.multi ? setConfirming(true) : onConfirm(form.overrides()))}
+            onClick={() => (form.split ? setConfirming(true) : onConfirm(form.overrides()))}
           >
             <Check weight="bold" />
             {busy
               ? "Planilhando…"
               : `Planilhar ${form.valid ? formatMoney(form.stakeValue) : ""}${
-                  form.multi ? ` em ${form.parts.length} ${form.parts.length === 1 ? "conta" : "contas"}` : ""
+                  form.split ? ` em ${form.parts.length} ${form.parts.length === 1 ? "conta" : "contas"}` : ""
                 }`}
           </SheetButton>
           <button

@@ -34,9 +34,10 @@ export function useTipPlanilhar(tip: TipItem, initial?: { stake: number | null; 
     setHouseIds(!option.main && option.houseId ? [option.houseId] : []);
   };
 
-  // Múltiplas contas: com 2+ ativas na casa escolhida, a aposta é dividida.
-  // Começa em todas as ativas e em partes iguais; "Ajustar" abre um campo
-  // por conta e a stake vira a soma deles.
+  // Múltiplas contas: com 2+ ativas na casa escolhida dá pra dividir, mas a
+  // conta seguinte só entra no que passar do 🚦 da anterior (R$ 70 com
+  // limite de R$ 50 = R$ 50 + R$ 20; cabendo numa, vai numa só). Mexer numa
+  // parte abre a divisão manual e a stake vira a soma delas.
   const option = houseOptions[houseOption];
   const effectiveHouseId = houseIds[0] ?? option?.houseId ?? null;
   const { active: activeAccounts, multi } = useAccountsOfHouse(effectiveHouseId);
@@ -69,7 +70,11 @@ export function useTipPlanilhar(tip: TipItem, initial?: { stake: number | null; 
 
   const stakeValue = parsePtBrNumber(stake);
   const oddValue = parsePtBrNumber(odd);
-  const parts = multi ? splitEqual(stakeValue, chosen, customSplit) : [];
+  // O 🚦 do canal é só da casa principal.
+  const perAccount = option?.main ? tip.limit : null;
+  const parts = multi ? allocate(stakeValue, chosen, perAccount, customSplit) : [];
+  // Dividida de fato: 2+ contas com parte (vai pelo modal de confirmação).
+  const split = parts.length >= 2;
   const valid =
     stakeValue > 0 && oddValue > 1 && (!multi || (parts.length > 0 && parts.every((p) => p.stake > 0)));
 
@@ -99,6 +104,8 @@ export function useTipPlanilhar(tip: TipItem, initial?: { stake: number | null; 
     overrides,
     // Múltiplas contas
     multi,
+    split,
+    chosenCount: chosen.length,
     activeAccounts,
     accountIds,
     toggleAccount,
@@ -117,18 +124,26 @@ export interface AccountPart {
   stake: number;
 }
 
-// Partes iguais em centavos, o resto na primeira conta (mesma regra da API).
-// Com divisão ajustada, cada conta fica com o que foi digitado.
-function splitEqual(
+// Mesma regra da API: enche a primeira conta até o limite e o resto vai pra
+// seguinte, só nas contas que precisar (o que passar do limite somado fica na
+// última). Com divisão ajustada, cada conta fica com o que foi digitado.
+function allocate(
   total: number,
   accounts: { id: number; name: string }[],
+  limit: number | null,
   custom: Record<number, string> | null,
 ): AccountPart[] {
   if (!accounts.length) return [];
   if (custom)
-    return accounts.map((a) => ({ accountId: a.id, name: a.name, stake: parsePtBrNumber(custom[a.id] ?? "") || 0 }));
-  const cents = Math.round((total || 0) * 100);
-  const base = Math.floor(cents / accounts.length);
-  const rest = cents - base * accounts.length;
-  return accounts.map((a, i) => ({ accountId: a.id, name: a.name, stake: (base + (i === 0 ? rest : 0)) / 100 }));
+    return accounts
+      .filter((a) => a.id in custom)
+      .map((a) => ({ accountId: a.id, name: a.name, stake: parsePtBrNumber(custom[a.id] ?? "") || 0 }));
+  let left = Math.round((total || 0) * 100);
+  const perAccount = limit !== null && limit > 0 ? Math.round(limit * 100) : left;
+  const n = perAccount > 0 && left > perAccount ? Math.min(accounts.length, Math.ceil(left / perAccount)) : 1;
+  return accounts.slice(0, n).map((a, i) => {
+    const cents = i === n - 1 ? left : Math.min(left, perAccount);
+    left -= cents;
+    return { accountId: a.id, name: a.name, stake: cents / 100 };
+  });
 }

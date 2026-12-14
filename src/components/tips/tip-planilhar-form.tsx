@@ -78,7 +78,7 @@ export function TipStakeFields({
   const casa = form.houseOptions[form.houseOption];
   const sugerida = casa?.recommendedStake ?? null;
   // Múltiplas contas: o 🚦 vale em cada conta marcada.
-  const contas = form.multi ? form.parts.length : 1;
+  const contas = form.multi ? form.chosenCount : 1;
   const limite = casa?.main && tip.limit !== null ? tip.limit * contas : null;
   return (
     <>
@@ -152,7 +152,8 @@ export function TipOddField({ form }: { form: TipPlanilharForm }) {
 const NUMERO = "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[13px] font-semibold tabular-nums text-accent-text";
 
 // "Em quais contas?" + a divisão. Só aparece com 2+ contas ativas na casa
-// escolhida; conta única segue igual a antes.
+// escolhida; conta única segue igual a antes. A divisão mostra só as contas
+// que a stake precisa (cabendo no limite, uma).
 export function TipAccountsFields({ form, tip }: { form: TipPlanilharForm; tip: TipItem }) {
   if (!form.multi) return null;
   // O 🚦 do canal é só da casa principal, como no atalho de Limite.
@@ -162,7 +163,7 @@ export function TipAccountsFields({ form, tip }: { form: TipPlanilharForm; tip: 
       <p className="text-xs font-medium uppercase tracking-wider text-muted">Em quais contas?</p>
       {limite !== null && (
         <p className="text-sm tabular-nums text-zinc-400">
-          Limite {formatMoney(limite)} por conta · {formatMoney(limite * form.parts.length)} no total
+          Limite {formatMoney(limite)} por conta · a próxima conta só entra no que passar disso
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -189,7 +190,7 @@ export function TipAccountsFields({ form, tip }: { form: TipPlanilharForm; tip: 
           <span className="text-xs font-medium uppercase tracking-wider text-muted">Divisão</span>
           {form.customSplit && (
             <button type="button" onClick={form.resetSplit} className="h-9 text-[13px] text-accent-text">
-              Partes iguais
+              Refazer pelo limite
             </button>
           )}
         </div>
