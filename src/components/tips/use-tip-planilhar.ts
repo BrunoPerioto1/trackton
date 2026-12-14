@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAccountsOfHouse } from "@/hooks/queries/use-house-accounts";
 import { parsePtBrNumber } from "@/lib/format";
 import { defaultHouseOption, tipHouseOptions } from "@/lib/tip-houses";
 import type { PlanilharTipDto, TipItem } from "@/api/routes/get-tips";
@@ -33,14 +34,50 @@ export function useTipPlanilhar(tip: TipItem, initial?: { stake: number | null; 
     setHouseIds(!option.main && option.houseId ? [option.houseId] : []);
   };
 
+  // Múltiplas contas: com 2+ ativas na casa escolhida, a aposta é dividida.
+  // Começa em todas as ativas e em partes iguais; "Ajustar" abre um campo
+  // por conta e a stake vira a soma deles.
+  const option = houseOptions[houseOption];
+  const effectiveHouseId = houseIds[0] ?? option?.houseId ?? null;
+  const { active: activeAccounts, multi } = useAccountsOfHouse(effectiveHouseId);
+  const activeKey = activeAccounts.map((a) => a.id).join(",");
+  const [accountIds, setAccountIds] = useState<number[]>([]);
+  const [customSplit, setCustomSplit] = useState<Record<number, string> | null>(null);
+  useEffect(() => {
+    setAccountIds(activeAccounts.map((a) => a.id));
+    setCustomSplit(null);
+    // activeKey resume a lista: a referência muda a cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey]);
+  const chosen = activeAccounts.filter((a) => accountIds.includes(a.id));
+
+  const toggleAccount = (id: number) => {
+    setCustomSplit(null);
+    setAccountIds((ids) => (ids.includes(id) ? (ids.length > 1 ? ids.filter((x) => x !== id) : ids) : [...ids, id]));
+  };
+  const setAccountStake = (id: number, value: string) => {
+    const next = { ...(customSplit ?? Object.fromEntries(parts.map((p) => [p.accountId, toInput(p.stake)]))), [id]: value };
+    setCustomSplit(next);
+    const total = chosen.reduce((sum, a) => sum + Math.round(parsePtBrNumber(next[a.id] ?? "") * 100), 0) / 100;
+    setStake(toInput(total));
+  };
+  // Mexer no total volta pra partes iguais.
+  const setStakeTotal = (value: string) => {
+    setCustomSplit(null);
+    setStake(value);
+  };
+
   const stakeValue = parsePtBrNumber(stake);
   const oddValue = parsePtBrNumber(odd);
-  const valid = stakeValue > 0 && oddValue > 1;
+  const parts = multi ? splitEqual(stakeValue, chosen, customSplit) : [];
+  const valid =
+    stakeValue > 0 && oddValue > 1 && (!multi || (parts.length > 0 && parts.every((p) => p.stake > 0)));
 
   const overrides = (): PlanilharTipDto => ({
     stake: stakeValue,
     odd: oddValue,
     ...(houseIds[0] ? { houseId: houseIds[0] } : {}),
+    ...(multi && parts.length ? { accounts: parts.map((p) => ({ accountId: p.accountId, stake: p.stake })) } : {}),
   });
 
   return {
@@ -48,7 +85,7 @@ export function useTipPlanilhar(tip: TipItem, initial?: { stake: number | null; 
     houseOption,
     pickHouse,
     stake,
-    setStake,
+    setStake: setStakeTotal,
     odd,
     setOdd,
     houseIds,
@@ -60,7 +97,38 @@ export function useTipPlanilhar(tip: TipItem, initial?: { stake: number | null; 
     valid,
     retorno: stakeValue * oddValue,
     overrides,
+    // Múltiplas contas
+    multi,
+    activeAccounts,
+    accountIds,
+    toggleAccount,
+    parts,
+    customSplit: customSplit !== null,
+    setAccountStake,
+    resetSplit: () => setCustomSplit(null),
   };
 }
 
 export type TipPlanilharForm = ReturnType<typeof useTipPlanilhar>;
+
+export interface AccountPart {
+  accountId: number;
+  name: string;
+  stake: number;
+}
+
+// Partes iguais em centavos, o resto na primeira conta (mesma regra da API).
+// Com divisão ajustada, cada conta fica com o que foi digitado.
+function splitEqual(
+  total: number,
+  accounts: { id: number; name: string }[],
+  custom: Record<number, string> | null,
+): AccountPart[] {
+  if (!accounts.length) return [];
+  if (custom)
+    return accounts.map((a) => ({ accountId: a.id, name: a.name, stake: parsePtBrNumber(custom[a.id] ?? "") || 0 }));
+  const cents = Math.round((total || 0) * 100);
+  const base = Math.floor(cents / accounts.length);
+  const rest = cents - base * accounts.length;
+  return accounts.map((a, i) => ({ accountId: a.id, name: a.name, stake: (base + (i === 0 ? rest : 0)) / 100 }));
+}

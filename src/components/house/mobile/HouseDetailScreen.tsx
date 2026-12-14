@@ -10,6 +10,7 @@ import { formatInt, formatMoney, formatPercent, formatTime, houseDisplayName } f
 import { houseMoney } from "@/lib/house-groups";
 import { cn } from "@/lib/utils";
 import { TransactionActions } from "../TransactionActions";
+import { HouseAccountsSection } from "../HouseAccountsSection";
 
 const TYPE_META: Record<string, { label: string; icon: typeof ArrowDownLeft }> = {
   DEPOSIT: { label: "Depósito", icon: ArrowDownLeft },
@@ -137,6 +138,8 @@ export function HouseDetailScreen({ house, onBack, onNewTransaction, onMore }: H
             </a>
           )}
         </div>
+
+        <HouseAccountsSection houseId={house.houseId} className="mt-8" />
 
         <h2 className="mt-8 text-lg font-semibold">Movimentações</h2>
         <div className="mt-3 grid grid-cols-2 gap-3">

@@ -2,6 +2,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatMoney, formatOdd, houseDisplayName, signColor } from "@/lib/format";
 import { toInput, type TipPlanilharForm } from "./use-tip-planilhar";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { cn } from "@/lib/utils";
 import type { TipItem } from "@/api/routes/get-tips";
 
 const chipClass =
@@ -75,7 +77,9 @@ export function TipStakeFields({
   // Sugerida e limite são da casa escolhida: o 🚦 do canal é só da principal.
   const casa = form.houseOptions[form.houseOption];
   const sugerida = casa?.recommendedStake ?? null;
-  const limite = casa?.main ? tip.limit : null;
+  // Múltiplas contas: o 🚦 vale em cada conta marcada.
+  const contas = form.multi ? form.parts.length : 1;
+  const limite = casa?.main && tip.limit !== null ? tip.limit * contas : null;
   return (
     <>
       <div className="space-y-2">
@@ -112,6 +116,9 @@ export function TipStakeFields({
               onClick={() => form.setStake(toInput(limite))}
             >
               Limite <span className="text-zinc-500">{formatMoney(limite)}</span>
+              {contas > 1 && tip.limit !== null && (
+                <span className="text-zinc-500"> · {contas} × {formatMoney(tip.limit)}</span>
+              )}
             </button>
           )}
         </div>
@@ -139,5 +146,120 @@ export function TipOddField({ form }: { form: TipPlanilharForm }) {
         placeholder="0,00"
       />
     </div>
+  );
+}
+
+const NUMERO = "flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[13px] font-semibold tabular-nums text-accent-text";
+
+// "Em quais contas?" + a divisão. Só aparece com 2+ contas ativas na casa
+// escolhida; conta única segue igual a antes.
+export function TipAccountsFields({ form, tip }: { form: TipPlanilharForm; tip: TipItem }) {
+  if (!form.multi) return null;
+  // O 🚦 do canal é só da casa principal, como no atalho de Limite.
+  const limite = form.houseOptions[form.houseOption]?.main ? tip.limit : null;
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium uppercase tracking-wider text-muted">Em quais contas?</p>
+      {limite !== null && (
+        <p className="text-sm tabular-nums text-zinc-400">
+          Limite {formatMoney(limite)} por conta · {formatMoney(limite * form.parts.length)} no total
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {form.activeAccounts.map((a) => {
+          const on = form.accountIds.includes(a.id);
+          return (
+            <button
+              key={a.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => form.toggleAccount(a.id)}
+              className={cn(
+                "h-11 rounded-xl border px-4 text-[15px] font-medium transition-colors",
+                on ? "border-accent/60 bg-accent/15 text-foreground" : "border-border text-zinc-500 hover:bg-foreground/[0.07]",
+              )}
+            >
+              {a.name}
+            </button>
+          );
+        })}
+      </div>
+      <div className="overflow-hidden rounded-xl border border-border">
+        <div className="flex items-center justify-between bg-foreground/[0.02] px-3.5 py-1.5">
+          <span className="text-xs font-medium uppercase tracking-wider text-muted">Divisão</span>
+          {form.customSplit && (
+            <button type="button" onClick={form.resetSplit} className="h-9 text-[13px] text-accent-text">
+              Partes iguais
+            </button>
+          )}
+        </div>
+        {form.parts.map((p) => (
+          <div key={p.accountId} className="flex items-center gap-3 border-t border-border px-3.5 py-1.5">
+            <label htmlFor={`parte-${p.accountId}`} className="min-w-0 flex-1 truncate text-sm text-zinc-300">
+              {p.name}
+            </label>
+            <span className="text-sm text-zinc-500">R$</span>
+            <input
+              id={`parte-${p.accountId}`}
+              inputMode="decimal"
+              value={toInput(p.stake)}
+              onChange={(e) => form.setAccountStake(p.accountId, e.target.value)}
+              onFocus={(e) => e.target.select()}
+              className="h-10 w-24 rounded-lg border border-border bg-background px-2 text-right text-sm font-semibold tabular-nums"
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Modal de confirmação antes de gravar: conta por conta, o total e o retorno.
+export function TipAccountsConfirm({
+  form,
+  houseName,
+  open,
+  onOpenChange,
+  onConfirm,
+  busy,
+}: {
+  form: TipPlanilharForm;
+  houseName: string | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+  busy: boolean;
+}) {
+  const n = form.parts.length;
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Confirmar em ${n} ${n === 1 ? "conta" : "contas"}?`}
+      description={`A aposta${houseName ? ` na ${houseDisplayName(houseName)}` : ""} é registrada com o total e a parte de cada conta.`}
+      confirmLabel={busy ? "Planilhando…" : `Registrar ${formatMoney(form.stakeValue)}`}
+      pending={busy}
+      onConfirm={onConfirm}
+    >
+      <div className="overflow-hidden rounded-xl border border-border text-left">
+        {form.parts.map((p, i) => (
+          <div key={p.accountId} className={cn("flex items-center gap-3 px-3.5 py-2.5", i > 0 && "border-t border-border")}>
+            <span className={NUMERO} aria-hidden="true">{i + 1}</span>
+            <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
+            <span className="text-sm font-semibold tabular-nums">{formatMoney(p.stake)}</span>
+          </div>
+        ))}
+        <div className="flex items-center justify-between border-t border-border bg-foreground/[0.03] px-3.5 py-2.5">
+          <span className="text-xs font-medium uppercase tracking-wider text-muted">Total</span>
+          <span className="text-base font-bold tabular-nums">{formatMoney(form.stakeValue)}</span>
+        </div>
+      </div>
+      <p className="mt-2 text-left text-sm tabular-nums text-zinc-400">
+        Retorno {formatMoney(form.retorno)} · lucro{" "}
+        <span className={signColor(form.retorno - form.stakeValue)}>
+          {formatMoney(form.retorno - form.stakeValue, { signed: true })}
+        </span>
+      </p>
+    </ConfirmDialog>
   );
 }

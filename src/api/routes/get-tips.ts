@@ -30,7 +30,10 @@ export interface TipItem {
   market: string | null;
   odd: number | null;
   percent: number | null;
+  /** Limite da tip por conta (🚦). */
   limit: number | null;
+  /** Contas ativas na casa da tip; com 2+ o limite vale em cada uma. */
+  accountCount?: number;
   recommendedStake: number | null;
   potentialProfit: number | null;
   link: string | null;
@@ -99,6 +102,8 @@ export interface PlanilharTipDto {
   stake?: number;
   odd?: number;
   houseId?: number;
+  /** Múltiplas contas: quanto foi em cada conta. A stake vira a soma. */
+  accounts?: { accountId: number; stake: number }[];
 }
 
 export function planilharTip(id: number, overrides: PlanilharTipDto = {}) {

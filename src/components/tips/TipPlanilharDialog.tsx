@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Check, PencilSimple, XCircle } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +17,8 @@ import {
 } from "@/components/ui/select";
 import { useHouses } from "@/hooks/queries/use-houses";
 import {
+  TipAccountsConfirm,
+  TipAccountsFields,
   TipContextLine,
   TipHouseChoice,
   TipOddField,
@@ -48,6 +51,11 @@ export function TipPlanilharDialog({
 }) {
   const houses = useHouses();
   const form = useTipPlanilhar(tip, initial);
+  const [confirming, setConfirming] = useState(false);
+  const casa = form.houseOptions[form.houseOption];
+  const casaNome = houses.find((h) => h.id === form.houseIds[0])?.name ?? casa?.house ?? tip.house ?? null;
+  // Múltiplas contas passa pelo modal de confirmação conta por conta.
+  const planilhar = () => (form.multi ? setConfirming(true) : onConfirm(form.overrides()));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -60,6 +68,7 @@ export function TipPlanilharDialog({
         <div className="space-y-3">
           <TipHouseChoice form={form} />
           <TipStakeFields tip={tip} form={form} />
+          <TipAccountsFields form={form} tip={tip} />
 
           {form.editing && (
             <div className="space-y-3 border-t border-border pt-3">
@@ -93,10 +102,14 @@ export function TipPlanilharDialog({
           <Button
             className="h-11 w-full border-transparent bg-success-solid text-white hover:bg-success-solid/90"
             disabled={!form.valid || busy}
-            onClick={() => onConfirm(form.overrides())}
+            onClick={planilhar}
           >
             <Check size={16} weight="bold" />
-            {busy ? "Planilhando…" : "Planilhar e sair da fila"}
+            {busy
+              ? "Planilhando…"
+              : form.multi
+                ? `Planilhar em ${form.parts.length} ${form.parts.length === 1 ? "conta" : "contas"}`
+                : "Planilhar e sair da fila"}
           </Button>
 
           <div className="flex gap-2">
@@ -125,6 +138,17 @@ export function TipPlanilharDialog({
           </button>
         </div>
       </DialogContent>
+      <TipAccountsConfirm
+        form={form}
+        houseName={casaNome}
+        open={confirming}
+        onOpenChange={setConfirming}
+        busy={busy}
+        onConfirm={() => {
+          setConfirming(false);
+          onConfirm(form.overrides());
+        }}
+      />
     </Dialog>
   );
 }

@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { formatMoney, formatInt, formatPercent, houseDisplayName, signColor } from "@/lib/format";
 import { HouseAvatar } from "@/components/ui/house-avatar";
+import { HouseAccountsSection } from "./HouseAccountsSection";
 
 interface HouseDetailsModalProps {
   house: HouseBalanceDto | null;
@@ -92,6 +93,8 @@ export function HouseDetailsModal({ house, isOpen, onClose, onNewTransaction }: 
               <Row label="Taxa de acerto" value={formatPercent(hitRate)} />
               <Row label="ROI" value={formatPercent(roi, { signed: true })} valueClass={signColor(roi)} />
             </div>
+
+            <HouseAccountsSection houseId={house.houseId} />
           </div>
 
           <div className="flex gap-2 p-5 border-t border-border">

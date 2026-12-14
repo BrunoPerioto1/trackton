@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { SheetButton } from "@/components/ui/sheet-parts";
 import { useHouses } from "@/hooks/queries/use-houses";
 import { useMe } from "@/hooks/queries/use-me";
-import { TipHouseChoice } from "./tip-planilhar-form";
+import { TipAccountsConfirm, TipAccountsFields, TipHouseChoice } from "./tip-planilhar-form";
 import { toInput, useTipPlanilhar } from "./use-tip-planilhar";
 import { evaluateOdd, parseFairOdd } from "@/lib/odd-calc";
 import { formatMoney, formatOdd, houseDisplayName, signColor } from "@/lib/format";
@@ -40,6 +40,7 @@ export function TipPlanilharSheet({
   const houses = useHouses();
   const form = useTipPlanilhar(tip, initial);
   const [casaOpen, setCasaOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const { me } = useMe();
 
   const casa = form.houseOptions[form.houseOption];
@@ -72,9 +73,16 @@ export function TipPlanilharSheet({
       }
       footer={
         <div className="space-y-2">
-          <SheetButton disabled={!form.valid || busy} onClick={() => onConfirm(form.overrides())}>
+          <SheetButton
+            disabled={!form.valid || busy}
+            onClick={() => (form.multi ? setConfirming(true) : onConfirm(form.overrides()))}
+          >
             <Check weight="bold" />
-            {busy ? "Planilhando…" : `Planilhar ${form.valid ? formatMoney(form.stakeValue) : ""}`}
+            {busy
+              ? "Planilhando…"
+              : `Planilhar ${form.valid ? formatMoney(form.stakeValue) : ""}${
+                  form.multi ? ` em ${form.parts.length} ${form.parts.length === 1 ? "conta" : "contas"}` : ""
+                }`}
           </SheetButton>
           <button
             type="button"
@@ -126,6 +134,8 @@ export function TipPlanilharSheet({
             </p>
           )}
         </div>
+
+        <TipAccountsFields form={form} tip={tip} />
 
         {/* Odd e casa diferentes ficam recolhidas: é o caso raro. */}
         <div className="border-y border-foreground/[0.08]">
@@ -192,6 +202,17 @@ export function TipPlanilharSheet({
         houseIds={form.houseIds}
         onChange={form.setHouseIds}
         multiple={false}
+      />
+      <TipAccountsConfirm
+        form={form}
+        houseName={casaNome}
+        open={confirming}
+        onOpenChange={setConfirming}
+        busy={busy}
+        onConfirm={() => {
+          setConfirming(false);
+          onConfirm(form.overrides());
+        }}
       />
     </BottomSheet>
   );
