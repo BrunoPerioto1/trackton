@@ -179,6 +179,8 @@ export default function ApostasPage() {
     onEdit: (a: BetItem) => { setEditAposta(a); setEditModalOpen(true); },
     onDuplicate: actions.duplicate,
     onFinalize: actions.finalizeOne,
+    // Pelo caminho do lote por causa do Desfazer: deslize erra fácil.
+    onSwipeResult: (id: number, resultId: ResultIdEnum) => void actions.bulkFinalize([id], resultId),
   };
 
   return (

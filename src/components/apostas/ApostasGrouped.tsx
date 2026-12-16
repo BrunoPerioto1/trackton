@@ -22,6 +22,8 @@ interface ApostasGroupedProps {
   onDelete?: (id: number) => void;
   onDuplicate?: (aposta: BetItem) => void;
   onFinalize?: (id: number, resultId: ResultIdEnum, cashoutValue?: number) => void;
+  /** Resultado pelo deslize no celular (com Desfazer no aviso). */
+  onSwipeResult?: (id: number, resultId: ResultIdEnum) => void;
   selection: BulkSelection;
   /** Abre o detalhe desta aposta ao montar ("Ver aposta" das tips planilhadas). */
   openBetId?: number | null;
@@ -32,7 +34,7 @@ interface ApostasGroupedProps {
 // linhas só do mês aberto (antes a tela baixava o filtro inteiro pra somar).
 // Estado de expansão e de detalhe ficam aqui, o único ponto comum ao desktop e
 // ao mobile.
-export function ApostasGrouped({ filters, months, isLoading, onEdit, onDelete, onDuplicate, onFinalize, selection, hasFilters, onClearFilters, openBetId, onOpenedBet }: ApostasGroupedProps) {
+export function ApostasGrouped({ filters, months, isLoading, onEdit, onDelete, onDuplicate, onFinalize, onSwipeResult, selection, hasFilters, onClearFilters, openBetId, onOpenedBet }: ApostasGroupedProps) {
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [detailAposta, setDetailAposta] = useState<BetItem | null>(null);
@@ -103,6 +105,7 @@ export function ApostasGrouped({ filters, months, isLoading, onEdit, onDelete, o
           isMonthOpen={isMonthOpen}
           onToggleMonth={toggleMonth}
           onOpenDetail={setDetailAposta}
+          onSwipeResult={onSwipeResult}
         />
       ) : (
         <ApostasGroupedDesktop

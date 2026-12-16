@@ -2,12 +2,14 @@ import { useRef, useState, type TouchEvent } from "react";
 import { Calculator, Check, Info, X } from "@phosphor-icons/react";
 import { BottomSheet } from "@/components/apostas/BottomSheet";
 import { CheckBox } from "@/components/ui/sheet-parts";
+import { SwipeBackdrop } from "@/components/ui/swipe-backdrop";
 import { cn } from "@/lib/utils";
 import { stagger } from "@/lib/motion";
 import { tapHaptic } from "@/lib/haptics";
 import { formatMoney, formatOdd, houseDisplayName } from "@/lib/format";
 import { parseFairOdd } from "@/lib/odd-calc";
 import { useLongPress } from "@/hooks/apostas/use-long-press";
+import { useSwipeActions } from "@/hooks/use-swipe-actions";
 import type { TipItem } from "@/api/routes/get-tips";
 import { TipCard } from "./TipCard";
 import { TipMessageSheet } from "./TipMessageSheet";
@@ -15,9 +17,6 @@ import { TipOddCalcSheet } from "./TipOddCalcSheet";
 
 /** Valores que o "Odd mudou?" leva pro planilhar (stake e odd de agora). */
 export type TipPlanilharInitial = { stake: number | null; odd: number };
-
-// Quanto o card precisa andar pro gesto valer. Menos que isso volta pro lugar.
-const SWIPE_TRIGGER = 96;
 
 /** Tudo o que saiu do card mora aqui, com uma linha dizendo o que cada ação faz. */
 function TipActionsSheet({
@@ -116,78 +115,34 @@ export function TipCardMobileItem({
   const pending = tip.status === "pending";
   const canCalc = pending && fair !== null;
 
-  // Deslizar só na fila pendente e fora do modo de seleção. O gesto só vira
-  // deslize quando anda mais de lado que pra baixo: rolar a lista continua livre.
-  // O card anda direto pelo DOM: estado a cada pixel re-renderizava o card
-  // inteiro no meio do gesto e travava no celular. Estado só muda com a direção.
+  // Deslizar só na fila pendente e fora do modo de seleção.
   const swipeable = pending && !selectionMode;
-  const drag = useRef<{ x: number; y: number; horizontal: boolean | null; dx: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const labelRef = useRef<HTMLSpanElement>(null);
-  const [dir, setDir] = useState<-1 | 0 | 1>(0);
-
-  const moveCard = (dx: number, animate: boolean) => {
-    const el = cardRef.current;
-    if (!el) return;
-    el.style.transition = animate ? "transform 200ms var(--ease-out-soft)" : "";
-    el.style.transform = dx ? `translateX(${dx}px)` : "";
-    if (labelRef.current) labelRef.current.style.opacity = Math.abs(dx) < 40 ? "0.5" : "1";
-  };
+  const swipe = useSwipeActions({ cardRef, enabled: swipeable, onRight: () => onPlanilhar(), onLeft: onDismiss });
 
   const onTouchStart = (e: TouchEvent) => {
     ignoreNextClick.current = false;
     if (canSelect) longPress.onTouchStart();
-    if (!swipeable) return;
-    drag.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, horizontal: null, dx: 0 };
+    swipe.onTouchStart(e);
   };
   const onTouchMove = (e: TouchEvent) => {
     longPress.onTouchMove();
-    const d = drag.current;
-    if (!d) return;
-    const mx = e.touches[0].clientX - d.x;
-    const my = e.touches[0].clientY - d.y;
-    if (d.horizontal === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) d.horizontal = Math.abs(mx) > Math.abs(my);
-    if (!d.horizontal) return;
-    d.dx = mx;
-    moveCard(mx, false);
-    setDir(mx > 0 ? 1 : mx < 0 ? -1 : 0);
+    swipe.onTouchMove(e);
   };
   const onTouchEnd = () => {
     longPress.onTouchEnd();
-    const d = drag.current;
-    drag.current = null;
-    if (!d?.horizontal) return;
-    ignoreNextClick.current = true;
-    if (d.dx > SWIPE_TRIGGER) {
-      tapHaptic();
-      onPlanilhar();
-    } else if (d.dx < -SWIPE_TRIGGER) {
-      tapHaptic();
-      onDismiss();
-    }
-    moveCard(0, true);
-    setDir(0);
+    if (swipe.onTouchEnd()) ignoreNextClick.current = true;
+  };
+  const onTouchCancel = () => {
+    longPress.onTouchCancel();
+    swipe.onTouchCancel();
   };
 
   return (
     <>
       {/* content-visibility: card fora da tela não é pintado (lista de até 200). */}
       <div className="relative overflow-hidden rounded-2xl animate-rise stagger [contain-intrinsic-size:auto_220px] [content-visibility:auto]" style={stagger(index)}>
-        {/* O que o gesto vai fazer aparece por trás do card. */}
-        {dir !== 0 && (
-          <div
-            aria-hidden="true"
-            className={cn(
-              "absolute inset-0 flex items-center px-8 text-white",
-              dir > 0 ? "justify-start bg-success-solid" : "justify-end bg-danger-solid",
-            )}
-          >
-            <span ref={labelRef} className="flex flex-col items-center gap-1 text-[15px] font-semibold opacity-50 transition-opacity">
-              {dir > 0 ? <Check size={26} /> : <X size={26} />}
-              {dir > 0 ? "Apostei" : "Caiu"}
-            </span>
-          </div>
-        )}
+        <SwipeBackdrop dir={swipe.dir} labelRef={swipe.labelRef} right="Apostei" left="Caiu" />
         <div
           ref={cardRef}
           className={cn(
@@ -215,7 +170,7 @@ export function TipCardMobileItem({
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
-          onTouchCancel={onTouchEnd}
+          onTouchCancel={onTouchCancel}
         >
           <TipCard
             tip={tip}

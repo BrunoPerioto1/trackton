@@ -1,18 +1,21 @@
+import { useRef, type TouchEvent } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ApostasDaySkeleton } from "./ApostasMobileSkeleton";
 import { SelectSlot } from "@/components/ui/sheet-parts";
+import { SwipeBackdrop } from "@/components/ui/swipe-backdrop";
 import { SelectionTopBar } from "@/components/layout/MobileHeader";
 import { cn } from "@/lib/utils";
 import { AnimatedSignedCurrency } from "@/components/ui/animated-currency";
-import { settledProfit } from "@/lib/bet-status";
+import { mapResultToStatus, settledProfit, statusLabel } from "@/lib/bet-status";
 import { betDate, type MonthGroup } from "@/lib/bet-grouping";
 import { groupSameGame } from "@/lib/bet-same-game";
 import { formatMoney, formatOdd, formatTime, houseDisplayName } from "@/lib/format";
 import { tapHaptic } from "@/lib/haptics";
-import type { BetItem } from "@/api/routes/get-bets";
+import { type BetItem, ResultIdEnum } from "@/api/routes/get-bets";
 import type { BulkSelection } from "@/hooks/apostas/use-bulk-selection";
 import { useLongPress } from "@/hooks/apostas/use-long-press";
+import { useSwipeActions } from "@/hooks/use-swipe-actions";
 import { stagger } from "@/lib/motion";
 import { ReturnValue } from "./ReturnValue";
 
@@ -22,6 +25,8 @@ interface ApostasGroupedMobileProps {
   isMonthOpen: (key: string) => boolean;
   onToggleMonth: (key: string) => void;
   onOpenDetail: (aposta: BetItem) => void;
+  /** Deslizar a aposta aberta: → Ganha, ← Perdida. */
+  onSwipeResult?: (id: number, resultId: ResultIdEnum) => void;
 }
 
 /**
@@ -39,39 +44,98 @@ function BetOutcome({ bet }: { bet: BetItem }) {
   );
 }
 
-/** Uma aposta dentro do bloco do jogo: mercado em cima, "Br365 · @2.50 · R$ 30" embaixo. */
-function BetLine({ bet, selection, onOpen }: { bet: BetItem; selection: BulkSelection; onOpen: () => void }) {
+/**
+ * Uma aposta dentro do bloco do jogo: mercado em cima, "Br365 · @2.50 · R$ 30"
+ * embaixo. Deslizar (mesmo gesto de Tips) liquida a aposta aberta: → Ganha,
+ * ← Perdida. A já liquidada não desliza: corrigir resultado é pelo detalhe.
+ */
+function BetLine({
+  bet,
+  selection,
+  onOpen,
+  onSwipeResult,
+}: {
+  bet: BetItem;
+  selection: BulkSelection;
+  onOpen: () => void;
+  onSwipeResult?: (id: number, resultId: ResultIdEnum) => void;
+}) {
   const selected = selection.isSelected(bet.id);
   // Segurar uma aposta entra no modo seleção já com ela marcada.
   const longPress = useLongPress(() => {
     tapHaptic();
     selection.enter(bet.id);
   });
+
+  const swipeable = !!onSwipeResult && !selection.selectionMode && mapResultToStatus(bet) === "pendente";
+  const rowRef = useRef<HTMLDivElement>(null);
+  // O click que o navegador solta ao fim do deslize abriria o detalhe.
+  const ignoreNextClick = useRef(false);
+  const swipe = useSwipeActions({
+    cardRef: rowRef,
+    enabled: swipeable,
+    onRight: () => onSwipeResult?.(bet.id, ResultIdEnum.WON),
+    onLeft: () => onSwipeResult?.(bet.id, ResultIdEnum.LOST),
+  });
+
   const meta = [bet.houseName ? houseDisplayName(bet.houseName) : null, `@${formatOdd(bet.odd, { decimals: 2 })}`, formatMoney(Number(bet.stake), { cents: "auto" })]
     .filter(Boolean)
     .join(" · ");
   return (
-    <div
-      role={selection.selectionMode ? "checkbox" : "button"}
-      aria-checked={selection.selectionMode ? selected : undefined}
-      tabIndex={0}
-      onClick={() => (selection.selectionMode ? selection.toggle(bet.id) : onOpen())}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
+    <div className="relative overflow-hidden">
+      <SwipeBackdrop dir={swipe.dir} labelRef={swipe.labelRef} right={statusLabel.ganha} left={statusLabel.perdida} />
+      <div
+        ref={rowRef}
+        role={selection.selectionMode ? "checkbox" : "button"}
+        aria-checked={selection.selectionMode ? selected : undefined}
+        tabIndex={0}
+        onClick={() => {
+          if (ignoreNextClick.current) {
+            ignoreNextClick.current = false;
+            return;
+          }
           if (selection.selectionMode) selection.toggle(bet.id);
           else onOpen();
-        }
-      }}
-      {...longPress}
-      className={cn("press flex select-none items-center gap-3.5 px-5 py-3.5", selected && "bg-accent/[0.1]")}
-    >
-      <SelectSlot show={selection.selectionMode} checked={selected} />
-      <div className="min-w-0 flex-1">
-        <p className="text-[17px] leading-snug text-foreground">{bet.market}</p>
-        <p className="mt-0.5 truncate text-[15px] text-zinc-500 tabular-nums">{meta}</p>
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            if (selection.selectionMode) selection.toggle(bet.id);
+            else onOpen();
+          }
+        }}
+        onTouchStart={(e: TouchEvent) => {
+          ignoreNextClick.current = false;
+          longPress.onTouchStart();
+          swipe.onTouchStart(e);
+        }}
+        onTouchMove={(e: TouchEvent) => {
+          longPress.onTouchMove();
+          swipe.onTouchMove(e);
+        }}
+        onTouchEnd={() => {
+          longPress.onTouchEnd();
+          if (swipe.onTouchEnd()) ignoreNextClick.current = true;
+        }}
+        onTouchCancel={() => {
+          longPress.onTouchCancel();
+          swipe.onTouchCancel();
+        }}
+        className={cn(
+          "press relative flex select-none items-center gap-3.5 px-5 py-3.5",
+          // Fundo próprio: sem ele o verde/vermelho do deslize vaza por trás do texto.
+          selected ? "bg-accent/[0.1]" : "bg-card",
+          // Gesto de lado é nosso; de cima pra baixo continua do navegador.
+          swipeable && "touch-pan-y",
+        )}
+      >
+        <SelectSlot show={selection.selectionMode} checked={selected} />
+        <div className="min-w-0 flex-1">
+          <p className="text-[17px] leading-snug text-foreground">{bet.market}</p>
+          <p className="mt-0.5 truncate text-[15px] text-zinc-500 tabular-nums">{meta}</p>
+        </div>
+        <BetOutcome bet={bet} />
       </div>
-      <BetOutcome bet={bet} />
     </div>
   );
 }
@@ -80,7 +144,7 @@ function BetLine({ bet, selection, onOpen }: { bet: BetItem; selection: BulkSele
  * Lista do celular, enxuta: mês e dia com o lucro de cada um, e as apostas do
  * mesmo jogo juntas num bloco, com o horário uma vez por jogo.
  */
-export function ApostasGroupedMobile({ groups, selection, isMonthOpen, onToggleMonth, onOpenDetail }: ApostasGroupedMobileProps) {
+export function ApostasGroupedMobile({ groups, selection, isMonthOpen, onToggleMonth, onOpenDetail, onSwipeResult }: ApostasGroupedMobileProps) {
   const loadedIds = groups.flatMap((m) => m.weeks.flatMap((w) => w.days.flatMap((d) => d.bets.map((b) => b.id))));
 
   return (
@@ -136,7 +200,7 @@ export function ApostasGroupedMobile({ groups, selection, isMonthOpen, onToggleM
                             </div>
                             <div className="divide-y divide-foreground/[0.06]">
                               {game.map((bet) => (
-                                <BetLine key={bet.id} bet={bet} selection={selection} onOpen={() => onOpenDetail(bet)} />
+                                <BetLine key={bet.id} bet={bet} selection={selection} onOpen={() => onOpenDetail(bet)} onSwipeResult={onSwipeResult} />
                               ))}
                             </div>
                           </div>

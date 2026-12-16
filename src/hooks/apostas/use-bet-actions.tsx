@@ -130,6 +130,9 @@ export function useBetActions() {
   // por status, e cada Cashout sozinho com o valor recebido (ver planBetUndo).
   const bulkFinalize = async (ids: number[], resultId: ResultIdEnum, onSuccess?: () => void) => {
     if (ids.length === 0) return;
+    // Liquidar várias em seguida (deslizando): o refetch da anterior ainda em voo
+    // traria esta aposta como aberta e apagaria o otimista.
+    await queryClient.cancelQueries({ queryKey: MONTH_ROWS });
     const previous = cachedBets()
       .filter((a) => ids.includes(a.id))
       .map((a) => ({
@@ -173,7 +176,7 @@ export function useBetActions() {
         icon: CheckCircle,
         title: (
           <>
-            {ids.length} apostas marcadas como{" "}
+            {ids.length === 1 ? "Aposta marcada" : `${ids.length} apostas marcadas`} como{" "}
             <span className={statusWordClassFor[resultId] ?? undefined}>{statusLabelByResultId[resultId] ?? "atualizada"}</span>
           </>
         ),
@@ -186,6 +189,8 @@ export function useBetActions() {
         return orig ? { ...a, resultId: orig.resultId, resultName: orig.resultName, profit: orig.profit } : a;
       });
       actionToast.error({ description: errText(e, "Falha ao atualizar status") });
+      // O cancelQueries acima pode ter parado uma busca de outra aposta.
+      void reload();
     } finally {
       setBulkLoading(false);
     }
