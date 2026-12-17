@@ -20,6 +20,7 @@ import { RefreshButton } from "@/components/ui/refresh-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SearchField } from "@/components/ui/search-field";
+import { SortSelect, type SortOption } from "@/components/ui/sort-select";
 import { SectionLabel } from "@/components/ui/section-label";
 import { actionToast } from "@/lib/action-toast";
 import { formatInt, formatMoney } from "@/lib/format";
@@ -57,6 +58,14 @@ const emptyByTab: Record<TipStatus, { title: string; description: string }> = {
     description: "Tips que você descartar ficam guardadas aqui, e dá para devolver para a fila.",
   },
 };
+
+type OrdemDaFila = "recentes" | "inicio";
+
+// Mesmos nomes da folha de filtros do celular (TipFilterSheets).
+const ORDENS_DA_FILA: SortOption<OrdemDaFila>[] = [
+  { value: "recentes", label: "Mais recentes", hint: "última tip enviada primeiro" },
+  { value: "inicio", label: "Começa antes", hint: "jogo mais perto de começar primeiro" },
+];
 
 export default function TipsPage() {
   const [tab, setTab] = useState<TipStatus>("pending");
@@ -124,18 +133,17 @@ export default function TipsPage() {
   );
   // Contagem de cada bloco antes do filtro: é o que as opções de Início mostram.
   const contagemInicio = Object.fromEntries((todosGrupos ?? []).map((g) => [g.id, g.tips.length]));
-  // Lista única por envio, a mais nova em cima: tip cai rápido, e com blocos
-  // uma tip sem horário (ou com horário errado) ficava escondida lá embaixo.
-  // Os blocos só servem pro filtro "Início".
-  const tips = useMemo(
-    () =>
-      grupos
-        ? grupos
-            .flatMap((g) => g.tips)
-            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        : tipsDoServidor,
-    [grupos, tipsDoServidor],
-  );
+  // Padrão: lista única por envio, a mais nova em cima (tip cai rápido, e com
+  // blocos uma tip sem horário ficava escondida lá embaixo). "Começa antes"
+  // mantém a ordem dos blocos, que já é a do relógio do jogo.
+  const [ordem, setOrdem] = useState<OrdemDaFila>("recentes");
+  const tips = useMemo(() => {
+    if (!grupos) return tipsDoServidor;
+    const lista = grupos.flatMap((g) => g.tips);
+    return ordem === "inicio"
+      ? lista
+      : lista.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [grupos, tipsDoServidor, ordem]);
 
   // Só no desktop: a linha clicada abre o painel da direita. Guarda o id, não
   // a tip — depois de planilhar/descartar a lista é refeita, e um objeto
@@ -186,12 +194,21 @@ export default function TipsPage() {
     </button>
   );
 
-  // Sem blocos na lista. Só quando o filtro é "Iniciados" sozinho a lista vira
-  // esse bloco, pra manter a ação em lote das já começadas.
+  // Por envio a lista não tem blocos, só quando o filtro é "Iniciados" sozinho
+  // (pra manter a ação em lote das já começadas). Por início, os blocos são a
+  // própria ordem: o cabeçalho por dia de chegada não faria sentido.
   const soIniciados = grupos?.length === 1 && grupos[0].id === "started" && inicioAtivo;
-  const gruposDaLista: TipListGroup[] | undefined = soIniciados
-    ? [{ key: "started", label: grupos![0].label, tips, action: marcarComecadas(tips) }]
-    : undefined;
+  const gruposDaLista: TipListGroup[] | undefined =
+    grupos && ordem === "inicio"
+      ? grupos.map((g) => ({
+          key: g.id,
+          label: g.label,
+          tips: g.tips,
+          action: g.id === "started" ? marcarComecadas(g.tips) : undefined,
+        }))
+      : soIniciados
+        ? [{ key: "started", label: grupos![0].label, tips, action: marcarComecadas(tips) }]
+        : undefined;
 
   // Recarregar é puxar a lista pra baixo, como no resto do app — não sobra
   // botão de reload competindo com o "..." na largura do header.
@@ -302,6 +319,16 @@ export default function TipsPage() {
             searchable={false}
             align="end"
             className="h-9 rounded-md border border-foreground/10 px-3 transition-colors hover:bg-foreground/[0.03]"
+          />
+        )}
+
+        {tab === "pending" && (
+          <SortSelect
+            options={ORDENS_DA_FILA}
+            value={ordem}
+            onChange={setOrdem}
+            label="Ordem"
+            className="mx-0 border border-foreground/10 px-3 text-sm transition-colors hover:bg-foreground/[0.03]"
           />
         )}
       </div>
