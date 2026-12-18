@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useNavigate } from "react-router-dom";
 import { ThemeSelect } from "./ThemeSelect";
-import { Bank, IdentificationCard, Palette, Pulse, Scan, ShieldCheck, SignOut, SlidersHorizontal, Sparkle, SquaresFour, TelegramLogo, Users, type Icon } from "@phosphor-icons/react";
+import { Bank, IdentificationCard, Palette, Pulse, Scales, Scan, ShieldCheck, SignOut, SlidersHorizontal, Sparkle, SquaresFour, TelegramLogo, Users, type Icon } from "@phosphor-icons/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { ListGroup, ListIcon, ListRow } from "@/components/ui/list-group";
@@ -168,6 +168,7 @@ export function PerfilMobileView({ me, summary, metricsLoading, metricsError, me
   // Admin entra por aqui no celular, e não na bottom nav: sétima aba deixaria
   // cada alvo com menos de 56px, e a tela é de manutenção, não de uso diário.
   const adminRows: Row[] = [
+    { to: "/valor", icon: Scales, label: "Valor", value: "Odd justa pelo print" },
     { to: "/admin/houses", icon: Bank, label: "Casas", value: "Catálogo e apelidos" },
     { to: "/admin/users", icon: Users, label: "Usuários", value: "Papéis e bloqueios" },
     { to: "/admin/pipeline", icon: Pulse, label: "Pipeline", value: "Saúde da coleta" },

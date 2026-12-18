@@ -68,6 +68,7 @@ export const api = {
   settlement: scoped('settlement/'),
   tips: scoped('tips'),
   admin: scoped('admin/'),
+  value: scoped('value/'),
 };
 
 // Nome antigo, ainda usado por várias rotas: devolve a mesma instância.

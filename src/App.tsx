@@ -25,6 +25,7 @@ const AdminTipsPage = lazy(() => import("./pages/AdminTipsPage"));
 const AdminHousesPage = lazy(() => import("./pages/AdminHousesPage"));
 const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage"));
 const AdminScannerPage = lazy(() => import("./pages/AdminScannerPage"));
+const ValorPage = lazy(() => import("./pages/ValorPage"));
 const PlanoPage = lazy(() => import("./pages/PlanoPage"));
 const LandingPage = lazy(() => import("./pages/LandingPage"));
 // Lazy como a landing: as duas trazem o <Logo />, e com ele a fonte dos títulos.
@@ -123,6 +124,8 @@ const App = () => (
           <Route path="/settlement/review" element={<Navigate to="/settlement?aba=mao" replace />} />
           <Route path="/houses" element={<RequireAuth><CasasPage /></RequireAuth>} />
           <Route path="/tips" element={<RequireAuth><TipsPage /></RequireAuth>} />
+          {/* Só admin: a cota de consultas das odds é uma só pro sistema inteiro. */}
+          <Route path="/valor" element={<RequireAdmin><ValorPage /></RequireAdmin>} />
           <Route path="/plano" element={<RequireAuth><PlanoPage /></RequireAuth>} />
           <Route path="/admin" element={<Navigate to="/admin/pipeline" replace />} />
           <Route path="/admin/pipeline" element={<RequireAdmin><AdminPage /></RequireAdmin>} />

@@ -11,6 +11,7 @@ import {
   UsersThree,
   GitFork,
   Scan,
+  Scales,
   GearSix,
   Sparkle,
   CaretUpDown,
@@ -50,6 +51,7 @@ interface NavItem {
   // O número vira link próprio: leva direto ao que ele conta.
   badgeHref?: string;
   badgeLabel?: string;
+  adminOnly?: boolean;
 }
 
 interface NavSection {
@@ -71,6 +73,7 @@ const sections: NavSection[] = [
       { label: "Tips", icon: PaperPlaneTilt, href: "/tips", badge: "tips" },
       { label: "Conferência", icon: ClipboardText, href: "/settlement", badge: "suggestions", badgeHighlight: true },
       { label: "Casas de Apostas", icon: Buildings, href: "/houses" },
+      { label: "Valor", icon: Scales, href: "/valor", adminOnly: true },
     ],
   },
   {
@@ -204,7 +207,7 @@ export function AppSidebar({ collapsed = false, setCollapsed = () => {}, onNavig
                 {section.title}
               </div>
             )}
-            {section.items.map((item) => {
+            {section.items.filter((item) => !item.adminOnly || isAdmin).map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname.startsWith(item.href);
               const badge = item.badge === "tips" ? tipCounts?.pending : item.badge ? fila?.[item.badge] : undefined;
