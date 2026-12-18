@@ -50,13 +50,17 @@ export interface TipItem {
 export interface TipOverload {
   /** aposta = a mesma aposta; lado = o mesmo lado do jogo; superodd = os dois lados de uma Super Odd. */
   kind: "aposta" | "lado" | "superodd";
+  /** Nota que cita a entrada anterior: aporte = completa até a regra; extra = aposta por cima do que já saiu. */
+  mode?: "aporte" | "extra" | null;
+  /** % que o canal diz já ter neste lado. */
+  channelPercent?: number | null;
   /**
-   * livre = não pegou nenhuma entrada anterior (entrada cheia); falta = pegou e ainda cabe;
+   * livre = não pegou nenhuma entrada anterior (entrada cheia); extra = pegou, mas esta vale cheia; falta = pegou e ainda cabe;
    * completo = regra atingida; abaixo_minimo = sobra menos que o mínimo; outro_lado = pegou o outro lado da Super Odd.
    */
-  reason: "livre" | "falta" | "completo" | "abaixo_minimo" | "outro_lado";
+  reason: "livre" | "extra" | "falta" | "completo" | "abaixo_minimo" | "outro_lado";
   previousEntries: number;
-  /** Entradas anteriores que o usuário planilhou (casadas pelo horário). */
+  /** Entradas anteriores que o usuário planilhou. */
   userEntries: number;
   userStake: number;
   targetPercent: number | null;

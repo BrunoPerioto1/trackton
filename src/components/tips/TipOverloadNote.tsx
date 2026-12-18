@@ -1,5 +1,5 @@
 import { Warning } from "@phosphor-icons/react";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TipOverload } from "@/api/routes/get-tips";
 
@@ -10,6 +10,7 @@ import type { TipOverload } from "@/api/routes/get-tips";
  * pesa. O botão Apostar já vem com o que falta (stake recomendada).
  */
 function overloadLines(o: TipOverload): { title: string; detail: string; stop: boolean } {
+  if (o.mode) return quotedLines(o);
   const where = o.kind === "aposta" ? "nesta aposta" : "neste lado";
   if (o.kind === "superodd")
     return o.reason === "outro_lado"
@@ -26,6 +27,22 @@ function overloadLines(o: TipOverload): { title: string; detail: string; stop: b
     detail: o.remainingStake !== null ? `${tem} · falta ${formatMoney(o.remainingStake)}` : tem,
     stop: false,
   };
+}
+
+// Aporte e sobrecarga que citam a entrada anterior: mostra também o "já
+// temos" do canal, que pode contar entrada que a tip não cita.
+function quotedLines(o: TipOverload): { title: string; detail: string; stop: boolean } {
+  const name = o.mode === "aporte" ? "Aporte" : "Sobrecarga";
+  const canal =
+    o.channelPercent != null
+      ? `Canal já tem ${formatPercent(o.channelPercent / 100, { decimals: 2, minDecimals: 1 })}`
+      : "Já saiu entrada";
+  if (!o.previousEntries) return { title: `${name} · confira`, detail: `${canal} · não achei as anteriores`, stop: false };
+  const detail = `${canal} · você ${o.userEntries ? formatMoney(o.userStake) : "não pegou"}`;
+  if (o.mode === "extra") return { title: `${name} · aposta extra`, detail, stop: false };
+  if (o.reason === "livre") return { title: `${name} · entrada cheia`, detail, stop: false };
+  if (o.reason === "completo") return { title: `${name} · regra atingida, não entre`, detail, stop: true };
+  return { title: o.remainingStake !== null ? `${name} · falta ${formatMoney(o.remainingStake)}` : name, detail, stop: false };
 }
 
 export function TipOverloadNote({ overload, className }: { overload: TipOverload; className?: string }) {
