@@ -183,7 +183,7 @@ export default function ValorPage() {
             <p role="alert" className="rounded-2xl border border-warning/30 bg-warning/[0.06] p-5 text-sm text-warning">{check.error.message}</p>
           ) : result?.fairOdd != null && validOdd ? (
             <>
-              <ValueVerdict result={result} fair={result.fairOdd} odd={odd} bankroll={bankroll && bankroll > 0 ? bankroll : null} />
+              <ValueVerdict result={result} market={form.market} fair={result.fairOdd} odd={odd} bankroll={bankroll && bankroll > 0 ? bankroll : null} />
               <p className="text-xs text-zinc-500">Odds consultadas às {formatTime(check.submittedAt)}. Elas mudam rápido.</p>
             </>
           ) : result?.reason ? (

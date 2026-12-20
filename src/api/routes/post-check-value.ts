@@ -18,6 +18,8 @@ export interface ValueResult {
   quotes: number | null;
   /** EV positivo abaixo disso pode ser só erro da referência (0.04 = 4%). */
   marginOfError: number;
+  /** Combinada do mesmo jogo: justa estimada, a margem vale para os dois lados. */
+  estimated?: boolean;
   canPush: boolean;
 }
 
