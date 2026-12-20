@@ -1,9 +1,12 @@
 import type { BetItem } from "@/api/routes/get-bets";
+import { isMultiGame } from "./bet-legs";
 
 // Cada casa escreve o jogo de um jeito ("PSG" / "Paris Saint-Germain") e a API
 // não manda id do evento. Como um time só joga uma vez por dia, basta UM dos
 // lados bater (no mesmo esporte) pra ser o mesmo jogo.
 function teamKeys(bet: BetItem): string[] {
+  // "Múltipla (2 jogos)" é rótulo, não jogo: duas delas não são o mesmo jogo.
+  if (isMultiGame(bet.game)) return [`multipla:${bet.id}`];
   return bet.game
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")

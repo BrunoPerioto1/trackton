@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { AnimatedSignedCurrency } from "@/components/ui/animated-currency";
 import { mapResultToStatus, settledProfit, statusLabel } from "@/lib/bet-status";
 import { betDate, type MonthGroup } from "@/lib/bet-grouping";
+import { betLegs } from "@/lib/bet-legs";
 import { groupSameGame } from "@/lib/bet-same-game";
 import { formatMoney, formatOdd, formatTime, houseDisplayName } from "@/lib/format";
 import { tapHaptic } from "@/lib/haptics";
@@ -17,6 +18,7 @@ import type { BulkSelection } from "@/hooks/apostas/use-bulk-selection";
 import { useLongPress } from "@/hooks/apostas/use-long-press";
 import { useSwipeActions } from "@/hooks/use-swipe-actions";
 import { stagger } from "@/lib/motion";
+import { BetLegList, MultiTitle } from "./BetLegs";
 import { ReturnValue } from "./ReturnValue";
 
 interface ApostasGroupedMobileProps {
@@ -44,6 +46,13 @@ function BetOutcome({ bet }: { bet: BetItem }) {
   );
 }
 
+/** Título do bloco: o jogo, ou "Múltipla" com a contagem. */
+function GameTitle({ bet }: { bet: BetItem }) {
+  const legs = betLegs(bet);
+  if (legs) return <MultiTitle count={legs.count} className="min-w-0 text-lg font-semibold" />;
+  return <p className="min-w-0 truncate text-lg font-semibold">{bet.game}</p>;
+}
+
 /**
  * Uma aposta dentro do bloco do jogo: mercado em cima, "Br365 · @2.50 · R$ 30"
  * embaixo. Deslizar (mesmo gesto de Tips) liquida a aposta aberta: → Ganha,
@@ -61,6 +70,7 @@ function BetLine({
   onSwipeResult?: (id: number, resultId: ResultIdEnum) => void;
 }) {
   const selected = selection.isSelected(bet.id);
+  const legs = betLegs(bet);
   // Segurar uma aposta entra no modo seleção já com ela marcada.
   const longPress = useLongPress(() => {
     tapHaptic();
@@ -131,7 +141,11 @@ function BetLine({
       >
         <SelectSlot show={selection.selectionMode} checked={selected} />
         <div className="min-w-0 flex-1">
-          <p className="text-[17px] leading-snug text-foreground">{bet.market}</p>
+          {legs ? (
+            <BetLegList legs={legs} className="mb-2 text-[15px] leading-snug" />
+          ) : (
+            <p className="text-[17px] leading-snug text-foreground">{bet.market}</p>
+          )}
           <p className="mt-0.5 truncate text-[15px] text-zinc-500 tabular-nums">{meta}</p>
         </div>
         <BetOutcome bet={bet} />
@@ -195,7 +209,7 @@ export function ApostasGroupedMobile({ groups, selection, isMonthOpen, onToggleM
                         {groupSameGame(day.bets).map((game) => (
                           <div key={game[0].id} className="overflow-hidden rounded-2xl bg-card">
                             <div className="flex items-baseline justify-between gap-3 px-5 pb-1 pt-4">
-                              <p className="min-w-0 truncate text-lg font-semibold">{game[0].game}</p>
+                              <GameTitle bet={game[0]} />
                               <span className="shrink-0 text-[15px] tabular-nums text-zinc-500">{formatTime(betDate(game[0]))}</span>
                             </div>
                             <div className="divide-y divide-foreground/[0.06]">

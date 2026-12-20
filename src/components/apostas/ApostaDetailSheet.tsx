@@ -8,6 +8,8 @@ import { formatMoney, formatTime, formatOdd, houseDisplayName, signColor } from 
 import { colorByResultId, mapResultToStatus } from "@/lib/bet-status";
 import { betDate } from "@/lib/bet-grouping";
 import { type BetItem, ResultIdEnum } from "@/api/routes/get-bets";
+import { betLegs } from "@/lib/bet-legs";
+import { BetLegList } from "./BetLegs";
 import { BottomSheet } from "./BottomSheet";
 import { LiquidarSheet } from "./LiquidarSheet";
 
@@ -36,6 +38,12 @@ export function ApostaDetailSheet({
   const house = aposta.houseName ? houseDisplayName(aposta.houseName) : null;
   const when = betDate(aposta);
   const retorno = pending ? stake * odd : profit != null ? stake + profit : null;
+  const legs = betLegs(aposta);
+  const selection = legs ? (
+    <BetLegList legs={legs} className="text-base leading-snug" />
+  ) : (
+    <p className="text-[17px] font-medium leading-snug">{aposta.market}</p>
+  );
   const resultColor = colorByResultId[String(aposta.resultId)];
   const resultWord: Record<string, string> = {
     ganha: "Ganhou",
@@ -59,7 +67,7 @@ export function ApostaDetailSheet({
       <div className="space-y-4 pb-4">
         {pending ? (
           <div className="rounded-2xl border border-foreground/[0.1] bg-foreground/[0.03] px-5 py-4">
-            <p className="text-[17px] font-medium leading-snug">{aposta.market}</p>
+            {selection}
             <div className="mt-4 grid grid-cols-3 gap-3 border-t border-foreground/[0.08] pt-4">
               {[
                 ["Odd", formatOdd(odd, { decimals: 2 })],
@@ -82,7 +90,7 @@ export function ApostaDetailSheet({
             className="block w-full rounded-2xl border px-5 py-4 text-left"
             style={{ borderColor: `color-mix(in srgb, ${resultColor} 35%, transparent)`, background: `color-mix(in srgb, ${resultColor} 9%, transparent)` }}
           >
-            <p className="text-[17px] font-medium leading-snug">{aposta.market}</p>
+            {selection}
             <div className="mt-3 flex items-end justify-between gap-3">
               <span className="text-base font-medium" style={{ color: resultColor }}>{resultWord[status]}</span>
               <span className={cn("text-[30px] font-bold leading-none tabular-nums", profit == null ? "text-muted" : signColor(profit))}>

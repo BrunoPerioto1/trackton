@@ -4,8 +4,10 @@ import { cn } from "@/lib/utils";
 import { formatMoney, formatTime, formatOdd, houseDisplayName } from "@/lib/format";
 import { mapResultToStatus, statusLabel, statusVariant } from "@/lib/bet-status";
 import { betDate } from "@/lib/bet-grouping";
+import { betLegs } from "@/lib/bet-legs";
 import { type BetItem, ResultIdEnum } from "@/api/routes/get-bets";
 import type { BulkSelection } from "@/hooks/apostas/use-bulk-selection";
+import { BetLegList, MultiTitle } from "./BetLegs";
 import { ReturnValue } from "./ReturnValue";
 import { RowActions } from "./RowActions";
 
@@ -33,6 +35,7 @@ export function BetRowDesktop({
 }) {
   const status = mapResultToStatus(aposta);
   const isSelected = selection.isSelected(aposta.id);
+  const legs = betLegs(aposta);
 
   const handleSelect = (shiftKey: boolean) => {
     if (shiftKey) selection.selectRange(orderedIds, aposta.id);
@@ -84,10 +87,17 @@ export function BetRowDesktop({
 
       <span className="text-xs opacity-55 truncate">{aposta.houseName ? houseDisplayName(aposta.houseName) : ""}</span>
 
-      <div className="min-w-0">
-        <p className="font-medium text-sm truncate">{aposta.game}</p>
-        <p className="text-xs opacity-55 truncate">{aposta.market}</p>
-      </div>
+      {legs ? (
+        <div className="min-w-0">
+          <MultiTitle count={legs.count} className="text-sm font-medium" />
+          <BetLegList legs={legs} inline className="mt-1" />
+        </div>
+      ) : (
+        <div className="min-w-0">
+          <p className="font-medium text-sm truncate">{aposta.game}</p>
+          <p className="text-xs opacity-55 truncate">{aposta.market}</p>
+        </div>
+      )}
 
       <span className="text-right text-sm tabular-nums opacity-80">{formatOdd(aposta.odd)}</span>
       <span className="text-right text-sm tabular-nums opacity-80">{formatMoney(Number(aposta.stake))}</span>
