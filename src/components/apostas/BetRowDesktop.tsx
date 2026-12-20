@@ -16,6 +16,11 @@ import { RowActions } from "./RowActions";
 export const BET_GRID =
   "grid items-center gap-3 grid-cols-[20px_46px_88px_minmax(0,1fr)_56px_84px_100px_104px_32px]";
 
+// Ícone não tem linha de base: o espaço de largura zero dá a ele a do título da
+// múltipla, e o ícone fica centrado nessa linha.
+const ICON_LINE = "flex items-center text-sm";
+const ZERO_WIDTH = "\u200b";
+
 export function BetRowDesktop({
   aposta,
   onEdit,
@@ -59,6 +64,8 @@ export function BetRowDesktop({
     <div
       className={cn(
         BET_GRID,
+        // Múltipla tem três linhas ou mais: hora, odd e valor ficam na do título.
+        legs && "items-baseline",
         "group py-[7px] px-2 -mx-2 rounded-md transition-colors duration-150",
         selection.selectionMode && "cursor-pointer",
         // Hover é percebido, não anunciado; seleção é clara, não dominante. O
@@ -71,9 +78,10 @@ export function BetRowDesktop({
       onMouseDown={preventShiftTextSelection}
     >
       <span
-        className={cn("transition-opacity", selection.selectionMode || isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100")}
+        className={cn("transition-opacity", legs && ICON_LINE, selection.selectionMode || isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100")}
         onClick={(e) => e.stopPropagation()}
       >
+        {legs && ZERO_WIDTH}
         {/* onClick traz o shiftKey (intervalo). Círculo no accent, como em
             Tips e Conferência: verde aqui competia com o resultado. */}
         <SelectCheckButton
@@ -105,7 +113,8 @@ export function BetRowDesktop({
 
       <Badge variant={statusVariant[status]} className="justify-self-start">{statusLabel[status]}</Badge>
 
-      <span onClick={(e) => e.stopPropagation()} className="justify-self-end">
+      <span onClick={(e) => e.stopPropagation()} className={cn("justify-self-end", legs && ICON_LINE)}>
+        {legs && ZERO_WIDTH}
         <RowActions aposta={aposta} onEdit={onEdit} onDelete={onDelete} onDuplicate={onDuplicate} onFinalize={onFinalize} />
       </span>
     </div>

@@ -4,25 +4,24 @@ import type { BetLegs as Legs } from "@/lib/bet-legs";
 /** "Múltipla" e a contagem, no lugar do nome do jogo. */
 export function MultiTitle({ count, className }: { count: number; className?: string }) {
   return (
-    <p className={cn("flex items-center gap-2", className)}>
+    <p className={cn("flex items-baseline gap-1.5", className)}>
       Múltipla
-      <span className="rounded-md bg-foreground/[0.08] px-1.5 py-px text-[0.8em] font-medium text-zinc-300">{count} jogos</span>
+      <span className="text-[0.85em] font-normal text-zinc-500">{count} jogos</span>
     </p>
   );
 }
 
 /**
- * Os jogos da múltipla, cada um com o palpite dele, presos por um fio à
- * esquerda (igual ao card de Tips). `inline` põe jogo e palpite lado a lado, com
- * os palpites alinhados numa coluna; sem ele o palpite desce pra baixo do jogo.
+ * Os jogos da múltipla, cada um com o palpite dele, na mesma margem do título.
+ * `inline` põe jogo e palpite lado a lado, com os palpites alinhados numa
+ * coluna; sem ele o palpite desce pra baixo do jogo.
  */
 export function BetLegList({ legs, inline = false, className }: { legs: Legs; inline?: boolean; className?: string }) {
   const hasGames = legs.legs.some((leg) => leg.game);
   return (
     <ul
       className={cn(
-        "border-l-2 border-foreground/15",
-        inline ? "grid gap-x-4 gap-y-0.5 pl-2.5 text-xs" : "space-y-2.5 pl-3.5",
+        inline ? "grid gap-x-4 gap-y-0.5 text-xs" : "space-y-2.5",
         inline && (hasGames && !legs.shared ? "grid-cols-[fit-content(45%)_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)]"),
         className,
       )}
