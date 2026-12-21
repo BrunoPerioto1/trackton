@@ -29,8 +29,11 @@ export function BetRowDesktop({
   onFinalize,
   selection,
   orderedIds,
+  inGame = false,
 }: {
   aposta: BetItem;
+  /** Dentro de um grupo de jogo: o nome do jogo e a hora ficam no cabeçalho do grupo. */
+  inGame?: boolean;
   onEdit?: (a: BetItem) => void;
   onDelete?: (id: number) => void;
   onDuplicate?: (a: BetItem) => void;
@@ -66,7 +69,8 @@ export function BetRowDesktop({
         BET_GRID,
         // Múltipla tem três linhas ou mais: hora, odd e valor ficam na do título.
         legs && "items-baseline",
-        "group py-[7px] px-2 -mx-2 rounded-md transition-colors duration-150",
+        "group px-2 -mx-2 rounded-md transition-colors duration-150",
+        "py-[7px]",
         selection.selectionMode && "cursor-pointer",
         // Hover é percebido, não anunciado; seleção é clara, não dominante. O
         // verde/vermelho do resultado segue sendo o mais forte da linha.
@@ -91,19 +95,40 @@ export function BetRowDesktop({
         />
       </span>
 
-      <span className="text-xs tabular-nums opacity-45">{formatTime(betDate(aposta))}</span>
+      <span className="text-xs tabular-nums opacity-45">{inGame ? "" : formatTime(betDate(aposta))}</span>
 
-      <span className="text-xs opacity-55 truncate">{aposta.houseName ? houseDisplayName(aposta.houseName) : ""}</span>
+      {/* No grupo do jogo a casa vai na linha de cima do mercado. */}
+      {!inGame && <span className="text-xs opacity-55 truncate">{aposta.houseName ? houseDisplayName(aposta.houseName) : ""}</span>}
 
-      {legs ? (
+      {legs && inGame ? (
+        // No bloco: "Múltipla" já está no cabeçalho; aqui a casa e os jogos.
+        <div className="min-w-0 col-span-2">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-muted truncate">
+            {aposta.houseName ? `${houseDisplayName(aposta.houseName)} · ` : ""}Múltipla
+          </p>
+          {/* Mesmo tamanho do mercado das simples. */}
+          <BetLegList legs={legs} inline className="mt-1 text-sm gap-y-1" />
+        </div>
+      ) : legs ? (
         <div className="min-w-0">
           <MultiTitle count={legs.count} className="text-sm font-medium" />
           <BetLegList legs={legs} inline className="mt-1" />
         </div>
       ) : (
-        <div className="min-w-0">
-          <p className="font-medium text-sm truncate">{aposta.game}</p>
-          <p className="text-xs opacity-55 truncate">{aposta.market}</p>
+        <div className={cn("min-w-0", inGame && "col-span-2")}>
+          {inGame ? (
+            <>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-muted truncate">
+                {aposta.houseName ? `${houseDisplayName(aposta.houseName)} · ` : ""}Aposta simples
+              </p>
+              <p className="text-sm truncate">{aposta.market}</p>
+            </>
+          ) : (
+            <>
+              <p className="font-medium text-sm truncate">{aposta.game}</p>
+              <p className="text-xs opacity-55 truncate">{aposta.market}</p>
+            </>
+          )}
         </div>
       )}
 

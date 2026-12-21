@@ -3,7 +3,10 @@ import { SelectCheckButton } from "@/components/ui/select-check";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { AnimatedSignedCurrency } from "@/components/ui/animated-currency";
-import { betIdsOfMonth, groupCheckState, type MonthGroup } from "@/lib/bet-grouping";
+import { betDate, betIdsOfMonth, groupCheckState, type MonthGroup } from "@/lib/bet-grouping";
+import { groupSameGame } from "@/lib/bet-same-game";
+import { betLegs } from "@/lib/bet-legs";
+import { formatTime } from "@/lib/format";
 import { type BetItem, ResultIdEnum } from "@/api/routes/get-bets";
 import type { BulkSelection } from "@/hooks/apostas/use-bulk-selection";
 import { BET_GRID, BetRowDesktop } from "./BetRowDesktop";
@@ -44,6 +47,30 @@ function ColumnHeader() {
       <span className="text-right">Valor</span>
       <span className="text-right">Resultado</span>
       <span>Status</span>
+      <span />
+    </div>
+  );
+}
+
+// Cabeçalho do jogo, nas mesmas colunas das linhas: hora, jogo e quantas
+// apostas. Sem valor somado: o dinheiro fica em cada aposta.
+// Bloco de um jogo (ou de uma múltipla): borda e fundo discretos.
+const BLOCK = "min-w-0 -mx-2 my-3 px-2 rounded-lg overflow-hidden border border-foreground/[0.06] bg-foreground/[0.015]";
+
+// Na múltipla o título é "Múltipla" e a contagem é de jogos.
+function GameHeader({ game, title, count }: { game: BetItem[]; title?: string; count?: string }) {
+  return (
+    <div className={cn(BET_GRID, "px-2 -mx-2 py-2.5 rounded-t-lg border-b border-foreground/[0.06] bg-foreground/[0.045]")}>
+      <span />
+      <span className="text-sm font-semibold tabular-nums opacity-80">{formatTime(betDate(game[0]))}</span>
+      <p className="col-span-2 font-semibold text-[15px] tracking-tight truncate">
+        {title ?? game[0].game}
+        <span className="ml-2 text-xs font-normal tabular-nums opacity-45">· {count ?? `${game.length} ${game.length === 1 ? "aposta" : "apostas"}`}</span>
+      </p>
+      <span />
+      <span />
+      <span />
+      <span />
       <span />
     </div>
   );
@@ -118,18 +145,44 @@ export function ApostasGroupedDesktop({
                       {/* Respiro entre linhas: selecionadas em sequência não
                           viram um bloco só. */}
                       <div className="space-y-1">
-                        {day.bets.map((bet) => (
-                          <BetRowDesktop
-                            key={bet.id}
-                            aposta={bet}
-                            onEdit={onEdit}
-                            onDelete={onDelete}
-                            onDuplicate={onDuplicate}
-                            onFinalize={onFinalize}
-                            selection={selection}
-                            orderedIds={orderedIds}
-                          />
-                        ))}
+                        {groupSameGame(day.bets).map((game) => {
+                          const row = (bet: BetItem, inGame = false) => (
+                            <BetRowDesktop
+                              key={bet.id}
+                              aposta={bet}
+                              inGame={inGame}
+                              onEdit={onEdit}
+                              onDelete={onDelete}
+                              onDuplicate={onDuplicate}
+                              onFinalize={onFinalize}
+                              selection={selection}
+                              orderedIds={orderedIds}
+                            />
+                          );
+                          // Simples sempre no bloco do jogo, com uma aposta ou várias.
+                          // Múltipla tem vários jogos: bloco só dela, com os
+                          // jogos e palpites dentro, nunca junto das simples.
+                          const multis = game.filter((b) => betLegs(b));
+                          const simples = game.filter((b) => !betLegs(b));
+                          return [
+                            ...multis.map((b) => {
+                              const n = betLegs(b)?.count ?? 0;
+                              return (
+                                <div key={`multipla-${b.id}`} role="group" aria-label={`Múltipla de ${n} jogos`} className={BLOCK}>
+                                  <GameHeader game={[b]} title="Múltipla" count={`${n} jogos`} />
+                                  {row(b, true)}
+                                </div>
+                              );
+                            }),
+                            simples.length > 0 && (
+                              <div key={`jogo-${simples[0].id}`} role="group" aria-label={`${simples[0].game}, ${simples.length} ${simples.length === 1 ? "aposta" : "apostas"}`} className={BLOCK}>
+                                <GameHeader game={simples} />
+                                {/* Divisória fina entre as apostas do mesmo jogo. */}
+                                <div className="divide-y divide-foreground/[0.05]">{simples.map((b) => row(b, true))}</div>
+                              </div>
+                            ),
+                          ];
+                        })}
                       </div>
                     </div>
                   );
