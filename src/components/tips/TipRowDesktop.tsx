@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { formatMoney, kickoffParts, formatOdd, houseDisplayName } from "@/lib/format";
+import { pendingAccounts } from "@/lib/tip-accounts";
 import type { TipItem, TipStatus } from "@/api/routes/get-tips";
 
 // Uma definição de colunas só, usada pelo cabeçalho e pelas linhas — mesmo
@@ -100,6 +101,7 @@ export function TipRowDesktop({
   showStart?: boolean;
 }) {
   const status = statusMeta[tip.status];
+  const missing = pendingAccounts(tip);
 
   return (
     // Marcada pra lote: mesmo padrão das linhas de Apostas — fundo azul leve
@@ -149,6 +151,9 @@ export function TipRowDesktop({
         </span>
         {tip.market && (
           <span className="mt-0.5 block truncate text-xs opacity-50">{tip.market}</span>
+        )}
+        {missing.length > 0 && (
+          <span className="mt-0.5 block truncate text-xs text-warning">Falta {missing.map((a) => a.name).join(", ")}</span>
         )}
       </span>
 

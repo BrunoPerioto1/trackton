@@ -1,4 +1,5 @@
 import type { PlanilharTipDto, TipItem } from "../api/routes/get-tips";
+import { pendingAccounts, scaleAccounts } from "./tip-accounts";
 import { defaultHouseOption, tipHouseOptions } from "./tip-houses";
 
 // Usa os valores revisados na tela, mesmo que a banca mude durante o lote.
@@ -11,6 +12,9 @@ export function tipPlanilharDefaults(tip: TipItem & { stakeOverride?: number }):
       !Number.isFinite(casa.odd) || !(casa.odd! > 1)) {
     throw new Error("Confira stake e odd em Editar antes de planilhar esta tip.");
   }
+  // Faltam só algumas contas: o lote completa a aposta que já existe.
+  const open = pendingAccounts(tip);
+  if (open.length) return { odd: casa.odd!, accounts: scaleAccounts(open, casa.recommendedStake!) };
   return {
     stake: casa.recommendedStake!,
     odd: casa.odd!,

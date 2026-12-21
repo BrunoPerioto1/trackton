@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { stagger } from "@/lib/motion";
 import { tapHaptic } from "@/lib/haptics";
 import { formatMoney, formatOdd, houseDisplayName } from "@/lib/format";
+import { pendingAccounts } from "@/lib/tip-accounts";
 import { parseFairOdd } from "@/lib/odd-calc";
 import { useLongPress } from "@/hooks/apostas/use-long-press";
 import { useSwipeActions } from "@/hooks/use-swipe-actions";
@@ -43,9 +44,12 @@ function TipActionsSheet({
   ]
     .filter(Boolean)
     .join(" · ");
+  const partial = pendingAccounts(tip).length > 0;
   const rows = [
-    { icon: Check, title: "Apostei", hint: "Abre a confirmação de valor, odd e casa", tone: "text-success", onClick: onApostei },
-    { icon: X, title: "Caiu", hint: "Tira a tip da lista", tone: "text-danger", onClick: onCaiu },
+    { icon: Check, title: partial ? "Apostei nas que faltam" : "Apostei", hint: "Abre a confirmação de valor, odd e casa", tone: "text-success", onClick: onApostei },
+    partial
+      ? { icon: X, title: "Não peguei nas que faltam", hint: "A aposta fica só com as contas já planilhadas", tone: "text-danger", onClick: onCaiu }
+      : { icon: X, title: "Caiu", hint: "Tira a tip da lista", tone: "text-danger", onClick: onCaiu },
     ...(onOddMudou ? [{ icon: Calculator, title: "Odd mudou?", hint: "Confere se ainda vale apostar", tone: "", onClick: onOddMudou }] : []),
     { icon: Info, title: "Detalhes da tip", hint: "Mensagem original e horário do jogo", tone: "", onClick: onDetalhes },
   ];
@@ -78,6 +82,7 @@ export function TipCardMobileItem({
   onDismiss,
   onUndismiss,
   onOpenBet,
+  onPlanAccount,
   now,
   index = 0,
 }: {
@@ -91,6 +96,7 @@ export function TipCardMobileItem({
   onDismiss: () => void;
   onUndismiss: () => void;
   onOpenBet?: () => void;
+  onPlanAccount: (accountId: number) => void;
   now?: Date;
   /** Posição na lista: degrau da entrada em cascata. */
   index?: number;
@@ -142,7 +148,7 @@ export function TipCardMobileItem({
     <>
       {/* content-visibility: card fora da tela não é pintado (lista de até 200). */}
       <div className="relative overflow-hidden rounded-2xl animate-rise stagger [contain-intrinsic-size:auto_220px] [content-visibility:auto]" style={stagger(index)}>
-        <SwipeBackdrop dir={swipe.dir} labelRef={swipe.labelRef} right="Apostei" left="Caiu" />
+        <SwipeBackdrop dir={swipe.dir} labelRef={swipe.labelRef} right="Apostei" left={pendingAccounts(tip).length ? "Não peguei" : "Caiu"} />
         <div
           ref={cardRef}
           className={cn(
@@ -178,6 +184,7 @@ export function TipCardMobileItem({
             onMore={() => setSheet("menu")}
             onUndismiss={onUndismiss}
             onOpenBet={onOpenBet}
+            onPlanAccount={onPlanAccount}
             selecting={selectionMode}
             leading={selectionMode && <CheckBox checked={checked} />}
           />

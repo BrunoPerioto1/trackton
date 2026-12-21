@@ -68,7 +68,7 @@ export function TipPlanilharDialog({
         <div className="space-y-3">
           <TipHouseChoice form={form} />
           <TipStakeFields tip={tip} form={form} />
-          <TipAccountsFields form={form} tip={tip} />
+          <TipAccountsFields form={form} tip={tip} busy={busy} onPlanOne={(id) => onConfirm(form.overridesFor(id))} />
 
           {form.editing && (
             <div className="space-y-3 border-t border-border pt-3">
@@ -79,6 +79,7 @@ export function TipPlanilharDialog({
                     desktop — o CasaSheet é a resposta pro toque, não pro
                     mouse. */}
                 <Select
+                  disabled={form.partial}
                   value={form.houseIds[0]?.toString() ?? ""}
                   onValueChange={(v) => form.setHouseIds([Number(v)])}
                 >
@@ -108,7 +109,7 @@ export function TipPlanilharDialog({
             {busy
               ? "Planilhando…"
               : form.split
-                ? `Planilhar em ${form.parts.length} ${form.parts.length === 1 ? "conta" : "contas"}`
+                ? `Planilhar em ${form.parts.length} contas`
                 : "Planilhar e sair da fila"}
           </Button>
 
@@ -118,7 +119,7 @@ export function TipPlanilharDialog({
               disabled={busy}
               onClick={onDismiss}
             >
-              <XCircle size={15} weight="bold" /> Caiu
+              <XCircle size={15} weight="bold" /> {form.partial ? "Não peguei" : "Caiu"}
             </Button>
             <Button
               variant="secondary"

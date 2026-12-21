@@ -1,3 +1,4 @@
+import { CheckCircle } from "@phosphor-icons/react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatMoney, formatOdd, houseDisplayName, signColor } from "@/lib/format";
@@ -153,20 +154,31 @@ const NUMERO = "flex h-7 w-7 shrink-0 items-center justify-center rounded-full b
 
 // "Em quais contas?" + a divisão. Só aparece com 2+ contas ativas na casa
 // escolhida; conta única segue igual a antes. A divisão mostra só as contas
-// que a stake precisa (cabendo no limite, uma).
-export function TipAccountsFields({ form, tip }: { form: TipPlanilharForm; tip: TipItem }) {
+// que a stake precisa (cabendo no limite, uma). O "Planilhar" da linha grava só
+// aquela conta e deixa as outras pendentes na tip.
+export function TipAccountsFields({
+  form,
+  tip,
+  onPlanOne,
+  busy,
+}: {
+  form: TipPlanilharForm;
+  tip: TipItem;
+  onPlanOne: (accountId: number) => void;
+  busy: boolean;
+}) {
   if (!form.multi) return null;
   // O 🚦 do canal é só da casa principal, como no atalho de Limite.
   const limite = form.houseOptions[form.houseOption]?.main ? tip.limit : null;
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium uppercase tracking-wider text-muted">Em quais contas?</p>
-      {limite !== null && (
+      {!form.partial && <p className="text-xs font-medium uppercase tracking-wider text-muted">Em quais contas?</p>}
+      {!form.partial && limite !== null && (
         <p className="text-sm tabular-nums text-zinc-400">
           Limite {formatMoney(limite)} por conta · a próxima conta só entra no que passar disso
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className={cn("flex flex-wrap gap-2", form.partial && "hidden")}>
         {form.activeAccounts.map((a) => {
           const on = form.accountIds.includes(a.id);
           return (
@@ -187,13 +199,20 @@ export function TipAccountsFields({ form, tip }: { form: TipPlanilharForm; tip: 
       </div>
       <div className="overflow-hidden rounded-xl border border-border">
         <div className="flex items-center justify-between bg-foreground/[0.02] px-3.5 py-1.5">
-          <span className="text-xs font-medium uppercase tracking-wider text-muted">Divisão</span>
-          {form.customSplit && (
+          <span className="text-xs font-medium uppercase tracking-wider text-muted">{form.partial ? "Contas" : "Divisão"}</span>
+          {form.customSplit && !form.partial && (
             <button type="button" onClick={form.resetSplit} className="h-9 text-[13px] text-accent-text">
               Refazer pelo limite
             </button>
           )}
         </div>
+        {form.done.map((a) => (
+          <div key={a.accountId} className="flex items-center gap-2 border-t border-border px-3.5 py-3 text-sm">
+            <CheckCircle size={18} weight="fill" className="shrink-0 text-success" />
+            <span className="min-w-0 flex-1 truncate text-zinc-400">{a.name} já planilhada</span>
+            <span className="tabular-nums text-zinc-400">{formatMoney(a.stake)}</span>
+          </div>
+        ))}
         {form.parts.map((p) => (
           <div key={p.accountId} className="flex items-center gap-3 border-t border-border px-3.5 py-1.5">
             <label htmlFor={`parte-${p.accountId}`} className="min-w-0 flex-1 truncate text-sm text-zinc-300">
@@ -208,9 +227,21 @@ export function TipAccountsFields({ form, tip }: { form: TipPlanilharForm; tip: 
               onFocus={(e) => e.target.select()}
               className="h-10 w-24 rounded-lg border border-border bg-background px-2 text-right text-sm font-semibold tabular-nums"
             />
+            {form.split && (
+              <button
+                type="button"
+                disabled={!form.valid || busy}
+                onClick={() => onPlanOne(p.accountId)}
+                aria-label={`Planilhar só ${p.name}`}
+                className="press h-10 shrink-0 rounded-lg bg-success/15 px-3 text-sm font-semibold text-success disabled:opacity-50"
+              >
+                Planilhar
+              </button>
+            )}
           </div>
         ))}
       </div>
+      {form.split && <p className="text-sm text-zinc-500">Planilhe uma de cada vez: as outras ficam pendentes na tip.</p>}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useAccountsOfHouse } from "@/hooks/queries/use-house-accounts";
 import { parsePtBrNumber } from "@/lib/format";
 import { defaultHouseOption, tipHouseOptions } from "@/lib/tip-houses";
+import { pendingAccounts, planOneAccount } from "@/lib/tip-accounts";
 import type { PlanilharTipDto, TipItem } from "@/api/routes/get-tips";
 
 export const toInput = (value: number | null) => value?.toFixed(2).replace(".", ",") ?? "";
@@ -17,7 +18,11 @@ export function useTipPlanilhar(tip: TipItem, initial?: { stake: number | null; 
   const houseOptions = tipHouseOptions(tip);
   const [houseOption, setHouseOption] = useState(initial ? 0 : defaultHouseOption(tip));
   const start = houseOptions[houseOption];
-  const [stake, setStake] = useState(toInput(initial?.stake ?? start.recommendedStake));
+  // Já planilhada em parte: aqui só entram as contas que faltam, com a stake
+  // de cada uma (a do "Odd mudou?" é da tip inteira).
+  const missing = pendingAccounts(tip);
+  const partial = missing.length > 0;
+  const [stake, setStake] = useState(toInput((partial ? null : initial?.stake) ?? start.recommendedStake));
   const [odd, setOdd] = useState(toInput(initial?.odd ?? start.odd));
   const [houseIds, setHouseIds] = useState<number[]>(
     !start.main && start.houseId ? [start.houseId] : [],
@@ -40,13 +45,16 @@ export function useTipPlanilhar(tip: TipItem, initial?: { stake: number | null; 
   // parte abre a divisão manual e a stake vira a soma delas.
   const option = houseOptions[houseOption];
   const effectiveHouseId = houseIds[0] ?? option?.houseId ?? null;
-  const { active: activeAccounts, multi } = useAccountsOfHouse(effectiveHouseId);
+  const house = useAccountsOfHouse(effectiveHouseId);
+  const activeAccounts = partial ? missing.map((a) => ({ id: a.accountId, name: a.name })) : house.active;
+  const multi = partial || house.multi;
   const activeKey = activeAccounts.map((a) => a.id).join(",");
+  const startSplit = partial ? Object.fromEntries(missing.map((a) => [a.accountId, toInput(a.stake)])) : null;
   const [accountIds, setAccountIds] = useState<number[]>([]);
-  const [customSplit, setCustomSplit] = useState<Record<number, string> | null>(null);
+  const [customSplit, setCustomSplit] = useState<Record<number, string> | null>(startSplit);
   useEffect(() => {
     setAccountIds(activeAccounts.map((a) => a.id));
-    setCustomSplit(null);
+    setCustomSplit(startSplit);
     // activeKey resume a lista: a referência muda a cada render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeKey]);
@@ -85,7 +93,17 @@ export function useTipPlanilhar(tip: TipItem, initial?: { stake: number | null; 
     ...(multi && parts.length ? { accounts: parts.map((p) => ({ accountId: p.accountId, stake: p.stake })) } : {}),
   });
 
+  // Só esta conta agora; as outras ficam pendentes na tip.
+  const overridesFor = (accountId: number): PlanilharTipDto => ({
+    odd: oddValue,
+    ...(houseIds[0] ? { houseId: houseIds[0] } : {}),
+    ...planOneAccount(parts, accountId),
+  });
+
   return {
+    partial,
+    done: partial ? (tip.accounts ?? []).filter((a) => !a.pending) : [],
+    overridesFor,
     houseOptions,
     houseOption,
     pickHouse,

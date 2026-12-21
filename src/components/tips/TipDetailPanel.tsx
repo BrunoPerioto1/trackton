@@ -20,6 +20,8 @@ import type { TipItem } from "@/api/routes/get-tips";
 import type { TipPlanilharInitial } from "./TipCardMobileItem";
 import { parseFairOdd } from "@/lib/odd-calc";
 import { TipOddCalcSheet } from "./TipOddCalcSheet";
+import { pendingAccounts } from "@/lib/tip-accounts";
+import { TipAccountsProgress } from "./TipAccountsProgress";
 import { TipOverloadNote } from "./TipOverloadNote";
 
 function Stat({ label, value, className }: { label: string; value: string; className?: string }) {
@@ -79,6 +81,7 @@ export function TipDetailPanel({
   onPlanilhar,
   onDismiss,
   onUndismiss,
+  onPlanAccount,
   busy = false,
   hasSelection = false,
 }: {
@@ -86,11 +89,13 @@ export function TipDetailPanel({
   onPlanilhar: (initial?: TipPlanilharInitial) => void;
   onDismiss: () => void;
   onUndismiss: () => void;
+  onPlanAccount: (accountId: number) => void;
   busy?: boolean;
   hasSelection?: boolean;
 }) {
   const [calcOpen, setCalcOpen] = useState(false);
   const fair = parseFairOdd(tip.calcLink);
+  const partial = pendingAccounts(tip).length > 0;
   const meta = [tip.sport, tip.house && houseDisplayName(tip.house)].filter(Boolean).join(" · ");
 
   return (
@@ -134,7 +139,7 @@ export function TipDetailPanel({
         <div className="grid grid-cols-3 gap-4">
           <Stat label="Odd" value={tip.odd != null ? formatOdd(tip.odd) : "—"} />
           <Stat
-            label="Stake sugerida"
+            label={partial ? "Falta apostar" : "Stake sugerida"}
             value={tip.recommendedStake !== null ? formatMoney(tip.recommendedStake) : "—"}
           />
           <Stat
@@ -150,6 +155,8 @@ export function TipDetailPanel({
             className="text-success"
           />
         </div>
+
+        <TipAccountsProgress tip={tip} onPlanAccount={onPlanAccount} className="mt-5" />
 
         {tip.link && (
           <Button
@@ -213,7 +220,7 @@ export function TipDetailPanel({
               onClick={onDismiss}
               disabled={busy}
             >
-              <XCircle size={16} weight="bold" /> Caiu
+              <XCircle size={16} weight="bold" /> {partial ? "Não peguei" : "Caiu"}
             </Button>
           </div>
         ) : tip.status === "caiu" ? (

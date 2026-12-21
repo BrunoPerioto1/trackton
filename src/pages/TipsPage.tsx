@@ -22,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SearchField } from "@/components/ui/search-field";
 import { SortSelect, type SortOption } from "@/components/ui/sort-select";
 import { SectionLabel } from "@/components/ui/section-label";
+import { pendingAccounts, planOneAccount } from "@/lib/tip-accounts";
 import { actionToast } from "@/lib/action-toast";
 import { formatInt, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,9 @@ const ORDENS_DA_FILA: SortOption<OrdemDaFila>[] = [
   { value: "recentes", label: "Mais recentes", hint: "última tip enviada primeiro" },
   { value: "inicio", label: "Começa antes", hint: "jogo mais perto de começar primeiro" },
 ];
+
+const dismissTitle = (tip: TipItem) =>
+  pendingAccounts(tip).length ? "Aposta fechada com as contas já planilhadas" : "Tip marcada como caiu";
 
 export default function TipsPage() {
   const [tab, setTab] = useState<TipStatus>("pending");
@@ -176,6 +180,11 @@ export default function TipsPage() {
   const { dismiss, undismiss, runBatch: runBatchWith, run, doPlanilhar, dismissWithUndo } = useTipPageActions({
     onStart: () => setPlanilhando(null),
   });
+  // Uma das contas que faltam, direto do card. Mesma trava do Pro do Planilhar.
+  const planAccount = (tip: TipItem, accountId: number) => {
+    if (!proGate("tipsPlanilhar", "Planilhar tips")) return;
+    doPlanilhar(tip.id, { ...(tip.odd !== null ? { odd: tip.odd } : {}), ...planOneAccount(pendingAccounts(tip), accountId) });
+  };
   const runBatch = (action: "planilhar" | "dismiss" | "undismiss", items = checkedTips) =>
     runBatchWith(action, items, () => {
       setBatchReview(null);
@@ -469,8 +478,9 @@ export default function TipsPage() {
                 key={selecionada.id}
                 tip={selecionada}
                 onPlanilhar={(initial) => openPlanilhar(selecionada, initial)}
-                onDismiss={() => run(dismiss, selecionada.id, "Tip marcada como caiu")}
+                onDismiss={() => run(dismiss, selecionada.id, dismissTitle(selecionada))}
                 onUndismiss={() => run(undismiss, selecionada.id, "Tip devolvida para a fila")}
+                onPlanAccount={(accountId) => planAccount(selecionada, accountId)}
                 hasSelection={checkedTips.length > 0}
               />
             )}
@@ -497,8 +507,9 @@ export default function TipsPage() {
                 checked={checkedIds.has(tip.id)}
                 onToggle={() => toggleChecked(tip.id)}
                 onPlanilhar={(initial) => openPlanilhar(tip, initial)}
-                onDismiss={() => dismissWithUndo(tip.id)}
+                onDismiss={() => dismissWithUndo(tip)}
                 onUndismiss={() => run(undismiss, tip.id, "Tip devolvida para a fila")}
+                onPlanAccount={(accountId) => planAccount(tip, accountId)}
                 onOpenBet={tip.betId ? () => navigate(`/bets?aposta=${tip.betId}`) : undefined}
               />
             ))}
@@ -556,7 +567,7 @@ export default function TipsPage() {
           open
           onOpenChange={(o) => !o && setPlanilhando(null)}
           onConfirm={(overrides) => doPlanilhar(planilhando.id, overrides)}
-          onDismiss={() => dismissWithUndo(planilhando.id)}
+          onDismiss={() => dismissWithUndo(planilhando)}
           busy={false}
         />
         ) : (
@@ -567,7 +578,7 @@ export default function TipsPage() {
             open
             onOpenChange={(o) => !o && setPlanilhando(null)}
             onConfirm={(overrides) => doPlanilhar(planilhando.id, overrides)}
-            onDismiss={() => run(dismiss, planilhando.id, "Tip marcada como caiu")}
+            onDismiss={() => run(dismiss, planilhando.id, dismissTitle(planilhando))}
             busy={false}
           />
         ))}
