@@ -101,22 +101,22 @@ export function HousesDesktop() {
       title="Casas"
       actions={
         <>
-          <label className={cn(DK_CONTROL, "w-[150px] cursor-text focus-within:border-accent hover:bg-transparent xl:w-[180px]")}>
+          <label className={cn(DK_CONTROL, "w-[124px] cursor-text focus-within:border-accent hover:bg-transparent xl:w-[180px]")}>
             <MagnifyingGlass size={14} className="shrink-0 text-ink3" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar casa" aria-label="Buscar casa" className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink3" />
           </label>
           <HouseMultiSelect icon={Buildings} label="Casas" allLabel="Todas" align="end" houses={options} selected={houseIds} onChange={setHouseIds} disabled={loading} className={cn(DK_CONTROL, "max-w-[200px]")} />
           <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
             <SelectTrigger aria-label="Ordem" className={cn(DK_CONTROL, "h-[34px] min-h-[34px] w-auto bg-transparent sm:min-h-[34px] sm:text-[13px]")}>
-              <SortAscending size={14} className="mr-1.5 text-ink2" />
+              <SortAscending size={14} className="mr-1.5 hidden text-ink2 xl:block" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent align="end">
               {SORTS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
             </SelectContent>
           </Select>
-          <button type="button" disabled={loading} onClick={() => setBulkOpen(true)} className={DK_SECONDARY}>
-            <ArrowUpRight size={14} /> Saque em lote
+          <button type="button" disabled={loading} onClick={() => setBulkOpen(true)} aria-label="Saque em lote" title="Saque em lote" className={DK_SECONDARY}>
+            <ArrowUpRight size={14} /> <span className="hidden xl:inline">Saque em lote</span>
           </button>
           <button type="button" disabled={loading} onClick={() => setMove({ house: null, kind: "DEPOSIT" })} className={DK_PRIMARY}>
             <Plus size={14} weight="bold" /> Movimentação
