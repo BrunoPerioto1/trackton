@@ -690,6 +690,46 @@
   opacity: 1;
 }
 
+/* ─────────────────────────────────────────────────────────────────────────
+   Desktop (desenho de out/2026, design-desktop/LEIA-ME.md). As variáveis dk-*
+   só são usadas pelas telas novas do desktop. O que também aparece no celular
+   (superfície 2, azul de texto, divisória) só muda a partir de 640px e dentro
+   do app logado (html[data-app], posto pelo AppShell): o celular e a landing
+   ficam como estavam.
+   ───────────────────────────────────────────────────────────────────────── */
+:root {
+  --dk-text2: #a1a1aa;
+  --dk-text3: #85858d;
+  --dk-line: #ffffff14;
+  --dk-accent-soft: #2563eb29;
+  --dk-warn-soft: #fbbf241a;
+  --dk-shadow: #00000059;
+  --dk-prev: #6b6b75;
+  --dk-area: #3b82f63d;
+}
+.light {
+  --dk-text2: #52525b;
+  --dk-text3: #686871;
+  --dk-line: #0000001a;
+  --dk-accent-soft: #2563eb1a;
+  --dk-warn-soft: #b4530914;
+  --dk-shadow: #0f172a12;
+  --dk-prev: #a1a1aa;
+  --dk-area: #2563eb2e;
+}
+@media (min-width: 640px) {
+  html[data-app] {
+    --rgb-surface-2: 31 31 36;
+    --rgb-accent-text: 96 165 250;
+    --color-divider: var(--dk-line);
+  }
+  html.light[data-app] {
+    --rgb-surface-2: 226 226 230;
+    --rgb-accent-text: 29 78 216;
+    --dashboard-positive: #047857;
+  }
+}
+
 /* Lugar do aviso do celular: 12px acima da barra de baixo (54px + o maior
    entre 8px e a área segura, igual ao padding da BottomNav); sem barra
    (seleção, Perfil, fora do app), no rodapé. */

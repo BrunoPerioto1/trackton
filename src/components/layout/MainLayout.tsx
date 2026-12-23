@@ -18,9 +18,6 @@ interface MainLayoutProps {
   // Mobile sem header e sem padding no corpo — a tela desenha de ponta a ponta
   // (Dashboard, onde o próprio conteúdo já é o "card" da tela toda).
   mobileFullBleed?: boolean;
-  // Margem lateral de 32px no desktop (em vez de 24), no header e no corpo,
-  // pra telas largas de cards (Dashboard).
-  wideGutter?: boolean;
   // Desktop: contagem ao lado do título, na linha de base ("Apostas 2.280
   // registros"), como nos headers v2 do Claude Design.
   inlineSubtitle?: boolean;
@@ -46,11 +43,10 @@ export function MainLayout({
   // Subtítulo embaixo do título, não ao lado: a contagem mora no subtítulo
   // (padrão do PageHeader no celular) e não disputa linha com o título.
   titleWrapperClassName,
-  titleClassName = "text-2xl font-semibold tracking-tight",
+  titleClassName = "text-2xl font-semibold tracking-tight sm:text-[22px] sm:leading-[34px]",
   subtitleClassName,
   mobileHeader,
   mobileFullBleed = false,
-  wideGutter = false,
   inlineSubtitle = false,
   desktopHeader,
 }: MainLayoutProps) {
@@ -86,10 +82,11 @@ export function MainLayout({
           // Altura fixa: com e sem subtitulo o header ocupa o mesmo espaco.
           // Sem divisoria embaixo em nenhuma tela — o respiro separa.
           className={cn(
-            "items-center justify-between gap-4 px-6",
-            desktopHeader ? "border-b border-border pt-3" : "py-4 sm:min-h-[84px]",
+            // Desktop: título e controles de 34px na mesma linha, 36px de
+            // margem lateral e 24 em cima e embaixo.
+            "items-center justify-between gap-4 px-6 sm:px-9",
+            desktopHeader ? "border-b border-border pt-3" : "py-4 sm:py-6",
             mobileHeader ? "hidden sm:flex" : "flex",
-            wideGutter && "md:px-8",
           )}
         >
           {desktopHeader ? (
@@ -104,7 +101,7 @@ export function MainLayout({
             </div>
           )}
           {/* Globo do verificador sempre por último, no canto direito. */}
-          <div className={cn("flex items-center gap-2 shrink-0", desktopHeader && "pb-2")}>
+          <div className={cn("flex min-w-0 flex-wrap items-center justify-end gap-1.5 xl:gap-2", desktopHeader && "pb-2")}>
             {actions}
             <AccessGlobe />
           </div>
@@ -114,8 +111,8 @@ export function MainLayout({
       <div
         className={cn(
           "min-w-0",
-          mobileFullBleed ? "pb-24 sm:p-4 sm:pb-24 md:p-6 md:pb-6" : "p-4 md:p-6 pb-24 md:pb-6",
-          wideGutter && "md:px-8"
+          mobileFullBleed ? "pb-24 sm:px-9 sm:pb-9" : "p-4 pb-24 sm:px-9 sm:pb-9 sm:pt-0",
+          desktopHeader && "sm:pt-6"
         )}
       >
         {children}

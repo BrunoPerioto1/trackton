@@ -1,15 +1,14 @@
 import { useState } from "react";
+import { format } from "date-fns";
 import type { DashboardMetrics } from "@/api/routes/get-dashboard-metrics";
 import type { DailySummaryPoint } from "@/api/routes/get-dashboard-daily";
 import type { DatePreset } from "@/hooks/dashboard/use-dashboard-filters";
 import { useDashboardKpis } from "@/hooks/dashboard/use-dashboard-kpis";
-import { stagger } from "@/lib/motion";
-import { DashboardKpiCards } from "./DashboardKpiCards";
-import { DashboardMainChart } from "./DashboardMainChart";
-import { DayDetail } from "./DayDetail";
-import { HitRateCard } from "./HitRateCard";
-import { ResultsCalendar } from "./ResultsCalendar";
-import { SportsCard } from "./SportsCard";
+import { KpiStrip } from "./desktop/KpiStrip";
+import { ProfitCard } from "./desktop/ProfitCard";
+import { CalendarCard } from "./desktop/CalendarCard";
+import { DayCard } from "./desktop/DayCard";
+import { usePreviousPeriod } from "./desktop/use-previous-period";
 
 interface DashboardDesktopViewProps {
   filters: { startDate: string; endDate: string; houseIds: number[]; sportIds: number[] };
@@ -19,65 +18,48 @@ interface DashboardDesktopViewProps {
   onPresetChange: (preset: DatePreset) => void;
 }
 
-/**
- * Três faixas, na ordem das perguntas da tela: os KPIs (quanto ganhei, ROI,
- * banca, volume); o lucro acumulado na largura toda, que é o elemento
- * principal; e embaixo o calendário (clicar num dia abre o detalhe) ao lado
- * de dois cards pequenos, taxa de acerto e lucro por esporte. O calendário tem
- * a largura da própria grade (células de 80px, as do desenho) e a altura da
- * linha: as semanas esticam pra não sobrar vão embaixo (mínimo 44px).
- */
-export function DashboardDesktopView({
-  filters,
-  preset,
-  metrics,
-  dailyData,
-  onPresetChange,
-}: DashboardDesktopViewProps) {
+/** Faixa de KPIs, gráfico na largura toda e, embaixo, calendário e o dia marcado. */
+export function DashboardDesktopView({ filters, preset, metrics, dailyData, onPresetChange }: DashboardDesktopViewProps) {
   const { preferences, bankrollPoints, input } = useDashboardKpis(filters, metrics);
   const colors = preferences.performanceColors;
-  const [day, setDay] = useState<string | null>(null);
+  const { points, comparison, legend } = usePreviousPeriod(filters, preset, dailyData);
+
+  // Sem clique, o dia é hoje; sem aposta hoje, o último dia com aposta.
+  const [picked, setPicked] = useState<string | null>(null);
+  const today = format(new Date(), "yyyy-MM-dd");
+  const days = dailyData.filter((d) => d.totalBets > 0 && d.date <= today).map((d) => d.date);
+  const day =
+    picked && dailyData.some((d) => d.date === picked)
+      ? picked
+      : days.includes(today) ? today : (days[days.length - 1] ?? today);
 
   return (
-    <div className="space-y-3">
-      <DashboardKpiCards className="animate-rise stagger" input={input} preferences={preferences} />
-
-      <DashboardMainChart
-        className="animate-rise stagger"
-        style={stagger(1)}
+    <div className="space-y-6 animate-fade-in">
+      <KpiStrip
+        input={input}
+        preferences={preferences}
+        daysWithBets={dailyData.filter((d) => d.totalBets > 0).length}
+        comparison={comparison}
+      />
+      <ProfitCard
+        points={points}
+        legend={legend}
         dailyData={dailyData}
         bankroll={bankrollPoints}
         filtered={filters.houseIds.length > 0 || filters.sportIds.length > 0}
-        preset={preset}
-        onPresetChange={onPresetChange}
+        onWiden={preset !== "60d" && preset !== "allTime" ? () => onPresetChange("60d") : undefined}
       />
-
-      {/* Tela larga (2xl): calendário + dois cards pequenos na mesma linha.
-          No xl não cabem os três: esportes desce pra linha de baixo. */}
-      <div className="grid gap-3 xl:grid-cols-[auto_minmax(0,1fr)] 2xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
-        <ResultsCalendar
-          className="animate-rise stagger"
-          style={stagger(2)}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.34fr)_minmax(0,1fr)]">
+        <CalendarCard
           dailyData={dailyData}
           startDate={filters.startDate}
           endDate={filters.endDate}
           colors={colors}
           selected={day}
-          onSelect={setDay}
+          onSelect={setPicked}
         />
-        <HitRateCard className="animate-rise stagger" style={stagger(3)} metrics={metrics} />
-        {/* self-start: com menos esportes que a altura do vizinho, o card fica
-            baixo em vez de esticar e parecer vazio. */}
-        <SportsCard className="animate-rise stagger self-start xl:col-span-2 2xl:col-span-1" style={stagger(4)} filters={filters} colors={colors} />
+        <DayCard day={day} houseIds={filters.houseIds} sportIds={filters.sportIds} colors={colors} />
       </div>
-
-      <DayDetail
-        day={day}
-        days={dailyData.map((d) => d.date)}
-        filters={filters}
-        colors={colors}
-        onChange={setDay}
-      />
     </div>
   );
 }

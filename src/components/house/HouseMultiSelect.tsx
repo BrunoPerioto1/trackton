@@ -72,8 +72,8 @@ export function HouseMultiSelect({
           )}
         >
           {IconComponent && <IconComponent size={15} className="text-zinc-400 shrink-0" />}
-          <span className="text-zinc-500 shrink-0">{label}</span>
-          <span className={cn("truncate", summary ? "text-foreground" : "text-zinc-400")}>
+          {label && <span className="text-zinc-500 shrink-0">{label}</span>}
+          <span className={cn("truncate", summary || !label ? "text-foreground" : "text-zinc-400")}>
             {summary ?? allLabel}
           </span>
           <CaretDown className="h-3.5 w-3.5 text-zinc-500 shrink-0" />

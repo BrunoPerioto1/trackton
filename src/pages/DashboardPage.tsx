@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { WarningCircle } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DashboardChecklist } from "@/components/dashboard/DashboardChecklist";
@@ -15,10 +15,31 @@ import { Button } from "@/components/ui/button";
 import { useDashboardFilters, type DatePreset } from "@/hooks/dashboard/use-dashboard-filters";
 import { useDashboardData } from "@/hooks/dashboard/use-dashboard-data";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { formatDayMonth } from "@/lib/format";
-import { differenceInCalendarDays, parseISO } from "date-fns";
+import { Calendar as CalendarIcon, Plus } from "@phosphor-icons/react";
+import { DK_CONTROL, DK_PRIMARY } from "@/components/desktop/styles";
+import { DeskError } from "@/components/desktop/kit";
+import { useInvalidateBetData } from "@/hooks/queries/use-invalidate";
+import { cn } from "@/lib/utils";
+import { differenceInCalendarDays, format, parseISO } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { usePlan } from "@/hooks/queries/use-plan";
 import { AccessGlobe } from "@/components/layout/AccessGlobe";
+
+const ApostaFormModal = lazy(() =>
+  import("@/components/apostas/ApostaFormModal").then((m) => ({ default: m.ApostaFormModal })),
+);
+
+/** "1 a 22 dez", "1 nov a 22 dez"; com o ano quando não é o atual. */
+function rangeLabel(from: string, to: string) {
+  const today = format(new Date(), "yyyy-MM-dd");
+  // Mês em andamento vai até o fim do mês; o botão mostra até hoje.
+  const end = parseISO(to > today && from <= today ? today : to);
+  const start = parseISO(from);
+  const year = end.getFullYear() === new Date().getFullYear() ? "" : " yyyy";
+  const sameMonth = format(start, "yyyy-MM") === format(end, "yyyy-MM");
+  const startText = sameMonth ? format(start, "d") : format(start, start.getFullYear() === end.getFullYear() ? "d MMM" : "d MMM yyyy", { locale: ptBR });
+  return `${startText} a ${format(end, "d MMM" + year, { locale: ptBR })}`;
+}
 
 // Sob demanda: o desktop puxa o recharts (~110 kB gzip) que o celular não usa.
 const DashboardDesktopView = lazy(() =>
@@ -45,6 +66,7 @@ function DashboardPageContent({
   mobileView,
 }: DashboardPageContentProps) {
   if (error) {
+    if (!mobileView) return <DeskError onRetry={onRetry} />;
     return <div role="alert">
       <EmptyState
         icon={<WarningCircle size={30} />}
@@ -115,41 +137,13 @@ export function DashboardPage() {
     setSportIds(next.sportIds);
   };
 
-  // "Visão geral da sua performance · 22 ago — 21 out": o intervalo exato do
-  // período escolhido, que a pílula só nomeia ("Mês passado").
-  const subtitle = [
-    "Visão geral da sua performance",
-    ready && filters.startDate && filters.endDate
-      ? `${formatDayMonth(filters.startDate)} — ${formatDayMonth(filters.endDate)}`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const invalidate = useInvalidateBetData();
+  const [newBet, setNewBet] = useState(false);
 
   // Filtros do topo só no desktop: o header do mobile é a própria tela
-  // (mobileFullBleed) e lá os filtros ficam no DashboardFiltersSheet. Pílulas
-  // baixas e discretas: rótulo apagado ("Casas:"), valor aceso.
-  const pill = "h-8 flex items-center px-3 rounded-full border border-foreground/[0.08] bg-[rgb(var(--rgb-panel))] hover:border-foreground/20 transition-colors";
+  // (mobileFullBleed) e lá os filtros ficam no DashboardFiltersSheet.
   const headerActions = (
-    <div className="flex items-center gap-1.5">
-      {!hasNoBets && (
-        <>
-          <div className={pill}>
-            <HouseMultiSelect className="text-[13px]" houses={houses} selected={filters.houseIds} onChange={setHouseIds} label="Casas:" />
-          </div>
-          <div className={pill}>
-            <HouseMultiSelect
-              className="text-[13px]"
-              houses={sports}
-              selected={filters.sportIds}
-              onChange={setSportIds}
-              label="Esportes:"
-              noun={["esporte", "esportes"]}
-              allLabel="Todos"
-            />
-          </div>
-        </>
-      )}
+    <>
       <PeriodPopover
         preset={preset}
         firstBetDate={firstBetDate}
@@ -157,18 +151,42 @@ export function DashboardPage() {
         to={filters.endDate}
         onSelect={setPreset}
         onCustomRange={setCustomRange}
-        className="h-8 rounded-full px-3 border-foreground/[0.08] bg-[rgb(var(--rgb-panel))]"
+        icon={<CalendarIcon size={14} />}
+        label={preset === "allTime" ? "Tudo" : rangeLabel(filters.startDate, filters.endDate)}
+        className={cn(DK_CONTROL, "text-foreground")}
       />
-    </div>
+      {!hasNoBets && (
+        <>
+          <HouseMultiSelect
+            className={cn(DK_CONTROL, "text-[13px]")}
+            houses={houses}
+            selected={filters.houseIds}
+            onChange={setHouseIds}
+            label=""
+            allLabel="Todas as casas"
+            align="end"
+          />
+          <HouseMultiSelect
+            className={cn(DK_CONTROL, "text-[13px]")}
+            houses={sports}
+            selected={filters.sportIds}
+            onChange={setSportIds}
+            label=""
+            noun={["esporte", "esportes"]}
+            allLabel="Todos os esportes"
+            align="end"
+          />
+        </>
+      )}
+      <button type="button" onClick={() => setNewBet(true)} className={DK_PRIMARY}>
+        <Plus size={14} /> Nova aposta
+      </button>
+    </>
   );
 
   return (
     <MainLayout
       title="Dashboard"
-      subtitle={subtitle}
-      // Largura toda da tela, com 32px de cada lado (a sidebar não fica
-      // longe do conteúdo).
-      wideGutter
       // No mobile a tela é edge-to-edge e o próprio conteúdo já se apresenta
       // ("Resultado" + chip de período), então não há header. Quem aplica isso
       // só abaixo de 640px é o CSS dentro do MainLayout, não este booleano.
@@ -209,6 +227,18 @@ export function DashboardPage() {
         }
       />
 
+      {newBet && (
+        <Suspense fallback={null}>
+          <ApostaFormModal
+            open
+            onClose={() => setNewBet(false)}
+            onApostaAdded={() => {
+              setNewBet(false);
+              void invalidate();
+            }}
+          />
+        </Suspense>
+      )}
     </MainLayout>
   );
 }

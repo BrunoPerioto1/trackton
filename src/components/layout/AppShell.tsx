@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AppSidebar, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from "./AppSidebar";
@@ -89,6 +89,15 @@ export function AppShell() {
       delete root.dataset.bottomNav;
     };
   }, [bottomNavHidden]);
+
+  // Liga as cores do desktop novo (index.css). No <html> porque diálogos e
+  // popovers nascem fora da casca.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.app = "";
+    return () => {
+      delete document.documentElement.dataset.app;
+    };
+  }, []);
 
   const contextValue = useMemo<ShellContextValue>(
     () => ({ setBottomNavHidden: setBottomNavHiddenStable }),

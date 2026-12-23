@@ -25,6 +25,14 @@ export default {
         },
         extend: {
             colors: {
+                // Desktop novo (ver dk-* no index.css).
+                surface: 'rgb(var(--rgb-surface) / <alpha-value>)',
+                surface2: 'rgb(var(--rgb-surface-2) / <alpha-value>)',
+                ink2: 'var(--dk-text2)',
+                ink3: 'var(--dk-text3)',
+                line: 'var(--dk-line)',
+                soft: 'var(--dk-accent-soft)',
+                'warn-soft': 'var(--dk-warn-soft)',
                 border: 'var(--color-divider)',
                 input: 'var(--color-divider)',
                 ring: 'var(--color-accent)',
@@ -137,7 +145,9 @@ export default {
                 md: 'var(--shadow-md)',
                 lg: 'var(--shadow-lg)',
                 // Card de primeiro nível (ver --shadow-card no index.css).
-                card: 'var(--shadow-card)'
+                card: 'var(--shadow-card)',
+                // Card do desktop novo.
+                dk: '0 2px 8px var(--dk-shadow)'
             },
             keyframes: {
                 'accordion-down': {

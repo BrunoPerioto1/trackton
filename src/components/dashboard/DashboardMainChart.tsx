@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { format, parseISO, startOfWeek } from "date-fns";
+import { groupByWeek } from "@/lib/chart-style";
 import type { DailySummaryPoint } from "@/api/routes/get-dashboard-daily";
 import type { DatePreset } from "@/hooks/dashboard/use-dashboard-filters";
 import { Segmented } from "@/components/ui/segmented";
@@ -10,19 +10,6 @@ import { BankrollChart, type BankrollPoint } from "./BankrollChart";
 import { ProfitBarChart } from "./ProfitBarChart";
 
 type Tab = "acumulado" | "banca" | "dia";
-
-// Até um mês cabe uma barra por dia; acima disso a leitura só funciona por semana.
-function groupByWeek(data: DailySummaryPoint[]) {
-  if (data.length <= 31) return data.map(({ date, profitDay }) => ({ date, profitDay }));
-  const buckets = new Map<string, number>();
-  for (const point of data) {
-    const key = format(startOfWeek(parseISO(point.date), { weekStartsOn: 1 }), "yyyy-MM-dd");
-    buckets.set(key, (buckets.get(key) ?? 0) + point.profitDay);
-  }
-  return Array.from(buckets.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, profitDay]) => ({ date, profitDay }));
-}
 
 // Vazio compacto e centrado: sem dados, o card não guarda a altura do gráfico.
 function Empty({ children }: { children: React.ReactNode }) {
