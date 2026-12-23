@@ -14,12 +14,12 @@ import { useWide } from "@/lib/desk-media";
 import { formatIdleDays, houseActivity, idleDays, staleDaysFrom } from "@/lib/house-activity";
 import { houseGroupId, houseMoney } from "@/lib/house-groups";
 import { metricsFromBalances } from "@/lib/house-metrics";
-import { formatInt, formatMoney, houseDisplayName, signColor } from "@/lib/format";
+import { formatInt, formatMoney, formatPercent, houseDisplayName, signColor } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { HouseMultiSelect } from "../HouseMultiSelect";
 import { SaqueLoteModal } from "../SaqueLoteModal";
 import { HousePanel } from "./HousePanel";
-import { HOUSE_COLUMNS, HOUSE_KPI, HOUSE_KPIS, HouseKpisSkeleton, HouseListSkeleton, HousePanelSkeleton } from "./HousesSkeleton";
+import { HOUSE_COL_MID, HOUSE_COL_WIDE, HOUSE_COLUMNS, HOUSE_KPI, HOUSE_KPIS, HOUSE_TABLE, HouseKpisSkeleton, HouseListSkeleton, HousePanelSkeleton } from "./HousesSkeleton";
 import { NewMovementDialog, type MoveKind } from "./house-dialogs";
 
 type Segment = "all" | "withBalance" | "stopped" | "shortfall";
@@ -164,7 +164,7 @@ export function HousesDesktop() {
         )}
 
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <section className={cn(DK_CARD, "min-w-0 overflow-hidden")} aria-label="Casas">
+          <section className={cn(DK_CARD, HOUSE_TABLE, "min-w-0 overflow-hidden")} aria-label="Casas">
             <DeskTabs
               label="Recorte"
               value={segment}
@@ -181,7 +181,10 @@ export function HousesDesktop() {
             <div className={cn(HOUSE_COLUMNS, "h-[34px] border-b border-line text-[12px] text-ink3")}>
               <span className="col-span-2">Casa</span>
               <span>Última aposta</span>
-              <span className="text-right">Lucro</span>
+              <span className={cn(HOUSE_COL_WIDE, "text-center")}>Apostas</span>
+              <span className={cn(HOUSE_COL_MID, "text-center")}>Em aberto</span>
+              <span className={cn(HOUSE_COL_MID, "text-center")}>ROI</span>
+              <span className="text-center">Lucro</span>
               <span className="text-right">Saldo</span>
             </div>
             {loading ? (
@@ -193,9 +196,12 @@ export function HousesDesktop() {
             ) : (
               <ul>
                 {rows.map((house) => {
-                  const { available, shortfall } = houseMoney(house);
+                  const { available, open, shortfall } = houseMoney(house);
                   const activity = houseActivity(house.lastBetAt, available, staleDays);
                   const houseProfit = Number(house.totalBetProfit);
+                  const bets = Number(house.totalBets);
+                  const settled = Number(house.settledBets) > 0;
+                  const roi = Number(house.roi ?? 0);
                   const active = panel?.houseId === house.houseId;
                   return (
                     <li key={house.houseId} className="border-t border-line first:border-t-0">
@@ -208,7 +214,12 @@ export function HousesDesktop() {
                         <span className={cn("truncate text-[13px]", activity.kind === "withdraw" ? "text-warning" : "text-ink3")} title={activity.kind === "withdraw" ? "Parada com saldo: considere sacar" : undefined}>
                           {activity.kind === "never" ? "nunca" : formatIdleDays(activity.days)}
                         </span>
-                        <span className={cn("truncate text-right text-[13px] tabular-nums", signColor(houseProfit))}>{formatMoney(houseProfit, { signed: true })}</span>
+                        <span className={cn(HOUSE_COL_WIDE, "truncate text-center text-[13px] tabular-nums", bets === 0 ? "text-ink3" : "text-ink2")}>{formatInt(bets)}</span>
+                        <span className={cn(HOUSE_COL_MID, "truncate text-center text-[13px] tabular-nums", open === 0 ? "text-ink3" : "text-ink2")}>{open > 0 ? formatMoney(open) : "–"}</span>
+                        <span className={cn(HOUSE_COL_MID, "truncate text-center text-[13px] tabular-nums", settled ? signColor(roi) : "text-ink3")}>
+                          {settled ? formatPercent(roi, { signed: true }) : "–"}
+                        </span>
+                        <span className={cn("truncate text-center text-[13px] tabular-nums", signColor(houseProfit))}>{formatMoney(houseProfit, { signed: true })}</span>
                         <span className={cn("truncate text-right text-[14px] font-semibold tabular-nums", available === 0 && "text-ink3")}>{formatMoney(available)}</span>
                       </button>
                     </li>
