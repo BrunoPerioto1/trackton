@@ -12,7 +12,7 @@ import { useLongPress } from "@/hooks/apostas/use-long-press";
 import { usePerformanceColor } from "@/hooks/use-performance-color";
 import { formatDate, formatInt, formatMoney, formatOdd, formatTime } from "@/lib/format";
 import { tapHaptic } from "@/lib/haptics";
-import { aguardandoResultado, lucroSugerido, motivoCurto } from "@/lib/settlement-view";
+import { aguardandoResultado, lucroSugerido, motivoCurto, resultSign } from "@/lib/settlement-view";
 import { cn } from "@/lib/utils";
 import { stagger } from "@/lib/motion";
 import { hasVisual, marketTitle } from "@/lib/market-visual";
@@ -23,8 +23,7 @@ type Aba = "bot" | "mao";
 export type Filtro = "todas" | "ganhou" | "perdeu" | "anulada";
 type Sel = ReturnType<typeof useSelecao>;
 
-const ROTULO: Record<number, string> = { [ResultIdEnum.WON]: "Ganhou", [ResultIdEnum.LOST]: "Perdeu" };
-const signOf = (r: ResultIdEnum) => (r === ResultIdEnum.WON ? 1 : r === ResultIdEnum.LOST ? -1 : 0);
+const ROTULO: Record<number, string> = { [ResultIdEnum.WON]: "Ganhou", [ResultIdEnum.LOST]: "Perdeu", [ResultIdEnum.HALF_WON]: "Meio ganha", [ResultIdEnum.HALF_LOST]: "Meio perdida" };
 const placar = (s: { homeScore: number | null; awayScore: number | null }) =>
   s.homeScore != null && s.awayScore != null ? `Placar ${s.homeScore} × ${s.awayScore}` : null;
 
@@ -58,7 +57,7 @@ function Abas({ aba, onChange, bot, mao }: { aba: Aba; onChange: (a: Aba) => voi
 /** Linha da proposta: o mercado, o jogo e o que o bot apurou; à direita o veredito e o efeito. */
 function PropostaLinha({ s, sel, onOpen }: { s: SettlementSuggestion; sel: Sel; onOpen: () => void }) {
   const color = usePerformanceColor();
-  const sign = signOf(s.suggestedResultId);
+  const sign = resultSign(s.suggestedResultId);
   const lucro = lucroSugerido(s);
   const checked = sel.selected.has(s.betId);
   // Segurar uma proposta entra no modo seleção, igual em Apostas e Tips.
@@ -158,7 +157,7 @@ function PropostaTela({
 }) {
   const color = usePerformanceColor();
   const [menu, setMenu] = useState(false);
-  const sign = signOf(s.suggestedResultId);
+  const sign = resultSign(s.suggestedResultId);
   const cor = sign ? color(sign) : "var(--color-text)";
   const lucro = lucroSugerido(s);
   const rotulo = ROTULO[s.suggestedResultId] ?? "Anulada";
@@ -195,9 +194,9 @@ function PropostaTela({
             <span>O bot propõe</span>
             <span>{sign > 0 ? "Lucro" : sign < 0 ? "Prejuízo" : "Devolvido"}</span>
           </div>
-          <div className="mt-1 flex items-baseline justify-between gap-3 whitespace-nowrap text-[clamp(24px,8vw,32px)] font-bold tabular-nums leading-tight" style={{ color: cor }}>
+          <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 whitespace-nowrap text-[clamp(24px,8vw,32px)] font-bold tabular-nums leading-tight" style={{ color: cor }}>
             <span>{rotulo}</span>
-            <span>{sign ? `${lucro > 0 ? "+" : ""}${formatMoney(lucro)}` : formatMoney(s.stake)}</span>
+            <span className="ml-auto">{sign ? `${lucro > 0 ? "+" : ""}${formatMoney(lucro)}` : formatMoney(s.stake)}</span>
           </div>
         </div>
 
@@ -233,7 +232,7 @@ function PropostaTela({
           Recusar
         </button>
         <SheetButton disabled={busy} onClick={onConfirm}>
-          <Check weight="bold" /> Confirmar {rotulo.toLowerCase()}
+          <Check weight="bold" /> {rotulo.startsWith("Meio") ? "Confirmar" : `Confirmar ${rotulo.toLowerCase()}`}
         </SheetButton>
       </div>
 

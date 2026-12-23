@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Checks } from "@phosphor-icons/react";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { DK_SECONDARY } from "@/components/desktop/styles";
-import { ResultIdEnum } from "@/api/routes/get-bets";
+import type { ResultIdEnum } from "@/api/routes/get-bets";
 import type { SettlementSuggestion } from "@/api/routes/get-settlement";
 import {
   useSettlementActions,
@@ -11,7 +11,7 @@ import {
   useSettlementReview,
   useSettlementSuggestions,
 } from "@/hooks/apostas/use-settlement";
-import { ordemNaMao, tally } from "@/lib/settlement-view";
+import { ordemNaMao, resultSign, tally } from "@/lib/settlement-view";
 import { formatInt } from "@/lib/format";
 import { useSelecao } from "@/components/conferir/selection";
 import { ConferirDesktop, type Aba, type Filtro } from "@/components/conferir/desktop/ConferirDesktop";
@@ -24,13 +24,10 @@ import { ConferirMobile } from "@/components/conferir/ConferirMobile";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useBetActions } from "@/hooks/apostas/use-bet-actions";
 
-const FILTROS: { value: Exclude<Filtro, "todas">; label: string; resultId: ResultIdEnum; sign: number }[] = [
-  { value: "ganhou", label: "Ganhou", resultId: ResultIdEnum.WON, sign: 1 },
-  { value: "perdeu", label: "Perdeu", resultId: ResultIdEnum.LOST, sign: -1 },
-  { value: "anulada", label: "Anulada", resultId: ResultIdEnum.CANCELED, sign: 0 },
-];
+// Meio ganha e meio perdida entram no lado delas, igual à contagem dos filtros.
+const SINAL: Record<Exclude<Filtro, "todas">, number> = { ganhou: 1, perdeu: -1, anulada: 0 };
 const doFiltro = (f: Filtro, s: SettlementSuggestion) =>
-  f === "todas" || FILTROS.find((o) => o.value === f)?.resultId === s.suggestedResultId;
+  f === "todas" || SINAL[f] === resultSign(s.suggestedResultId);
 
 // A partir daqui o detalhe mora ao lado da lista; abaixo, abre numa janela.
 const PAINEL_QUERY = "(min-width: 1024px)";
@@ -88,7 +85,7 @@ export default function ConferirPage() {
   // Filtro que ficou vazio (confirmou a última anulada) volta pra "Todas".
   const filtroAtivo: Filtro = filtro !== "todas" && !contaDe[filtro] ? "todas" : filtro;
   const filtrada = useMemo(() => lista.filter((s) => doFiltro(filtroAtivo, s)), [lista, filtroAtivo]);
-  const ganhas = lista.filter((s) => s.suggestedResultId === ResultIdEnum.WON).map((s) => s.betId);
+  const ganhas = lista.filter((s) => resultSign(s.suggestedResultId) > 0).map((s) => s.betId);
   const vazioTotal = !carregando && !carregandoMao && !lista.length && !naMao.length && !compute.isPending;
 
   // Some do `saindo` o que a API já tirou das listas.

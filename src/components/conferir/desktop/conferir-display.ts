@@ -5,6 +5,8 @@ import { diaRelativo } from "@/lib/settlement-view";
 export const VERDICT = {
   [ResultIdEnum.WON]: { label: "Ganhou", sign: 1 },
   [ResultIdEnum.LOST]: { label: "Perdeu", sign: -1 },
+  [ResultIdEnum.HALF_WON]: { label: "Meio ganha", sign: 1 },
+  [ResultIdEnum.HALF_LOST]: { label: "Meio perdida", sign: -1 },
   [ResultIdEnum.CANCELED]: { label: "Anulada", sign: 0 },
 };
 

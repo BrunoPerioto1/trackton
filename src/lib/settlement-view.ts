@@ -13,7 +13,17 @@ import type { SettlementSuggestion } from "../api/routes/get-settlement";
 export function lucroSugerido(s: SettlementSuggestion): number {
   if (s.suggestedResultId === ResultIdEnum.WON) return s.stake * (s.odd - 1);
   if (s.suggestedResultId === ResultIdEnum.LOST) return -s.stake;
+  // Meio resultado (linha asiática): metade da stake decide, a outra volta.
+  if (s.suggestedResultId === ResultIdEnum.HALF_WON) return (s.stake * (s.odd - 1)) / 2;
+  if (s.suggestedResultId === ResultIdEnum.HALF_LOST) return -s.stake / 2;
   return 0; // anulada devolve a stake: não move o lucro
+}
+
+/** Lado do resultado: 1 ganha (inteira ou meia), -1 perdida, 0 anulada. */
+export function resultSign(resultId: ResultIdEnum): 1 | -1 | 0 {
+  if (resultId === ResultIdEnum.WON || resultId === ResultIdEnum.HALF_WON) return 1;
+  if (resultId === ResultIdEnum.LOST || resultId === ResultIdEnum.HALF_LOST) return -1;
+  return 0;
 }
 
 export interface Tally {
@@ -25,8 +35,9 @@ export interface Tally {
 export function tally(list: readonly SettlementSuggestion[]): Tally {
   const conta: Tally = { ganhas: 0, perdidas: 0, anuladas: 0 };
   for (const s of list) {
-    if (s.suggestedResultId === ResultIdEnum.WON) conta.ganhas += 1;
-    else if (s.suggestedResultId === ResultIdEnum.LOST) conta.perdidas += 1;
+    const sign = resultSign(s.suggestedResultId);
+    if (sign > 0) conta.ganhas += 1;
+    else if (sign < 0) conta.perdidas += 1;
     else conta.anuladas += 1;
   }
   return conta;
