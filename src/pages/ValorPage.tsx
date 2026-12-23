@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ValueVerdict } from "@/components/valor/ValueVerdict";
+import { ValorDesktop } from "@/components/valor/desktop/ValorDesktop";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { pickImages, useBetSlipScan } from "@/hooks/apostas/use-bet-slip-scan";
 import { useMe } from "@/hooks/queries/use-me";
 import { formatTime, parsePtBrNumber } from "@/lib/format";
@@ -26,6 +28,7 @@ const sameSport = (a: string, b: string) => a.localeCompare(b, "pt-BR", { sensit
  */
 export default function ValorPage() {
   const { me } = useMe();
+  const isMobile = useIsMobile();
   const bankroll = me?.stake != null ? Number(me.stake) : null;
   const scan = useBetSlipScan();
   const check = useMutation({ mutationFn: checkValue });
@@ -85,6 +88,44 @@ export default function ValorPage() {
   };
 
   const missing = scan.status === "done" && !complete && !check.data;
+
+  if (!isMobile) {
+    const failed = check.isError && !stale;
+    return (
+      <MainLayout title="Valor">
+        <ValorDesktop
+          form={form}
+          onForm={set}
+          sports={SPORTS}
+          preview={scan.preview?.url ?? null}
+          reading={reading}
+          scanError={scan.status === "error" ? scan.error : null}
+          busy={busy}
+          checking={check.isPending}
+          complete={complete}
+          checked={!!check.data && !stale}
+          missing={missing}
+          dragging={dragging}
+          onDragging={setDragging}
+          onDropFiles={(data) => void read(pickImages(data))}
+          onPick={() => fileInput.current?.click()}
+          onSubmit={submit}
+          error={failed ? check.error.message : null}
+          result={
+            result?.fairOdd != null && validOdd ? (
+              <ValueVerdict desktop result={result} market={form.market} fair={result.fairOdd} odd={odd} bankroll={bankroll && bankroll > 0 ? bankroll : null} checkedAt={check.submittedAt} />
+            ) : result?.reason ? (
+              <section className="rounded-xl bg-surface2 px-5 py-4">
+                <h2 className="text-[15px] font-semibold">Sem cálculo</h2>
+                <p className="mt-1 text-[13px] text-ink2">{result.reason}</p>
+              </section>
+            ) : null
+          }
+        />
+        <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={pickFrom} />
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout title="Valor" subtitle={SUBTITLE} mobileHeader={<PageHeader title="Valor" subtitle={SUBTITLE} />}>

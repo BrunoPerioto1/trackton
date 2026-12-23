@@ -8,10 +8,13 @@ import { ConferirDesktopSkeleton } from "@/components/conferir/desktop/ConferirD
 
 import { HousesDesktopSkeleton } from "@/components/house/desktop/HousesSkeleton";
 
+import { ValorDesktopSkeleton } from "@/components/valor/desktop/ValorSkeleton";
+
 const PAGES: Record<string, () => JSX.Element> = {
   "/dashboard": DashboardDesktopSkeleton,
   "/bets": ApostasDesktopSkeleton,
   "/tips": TipsDesktopSkeleton,
+  "/valor": ValorDesktopSkeleton,
   "/houses": HousesDesktopSkeleton,
   "/settlement": ConferirDesktopSkeleton,
 };
