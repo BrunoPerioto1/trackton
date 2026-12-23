@@ -4,10 +4,13 @@ import { ApostasDesktopSkeleton } from "@/components/apostas/desktop/ApostasDesk
 
 import { TipsDesktopSkeleton } from "@/components/tips/desktop/TipsDesktopSkeleton";
 
+import { ConferirDesktopSkeleton } from "@/components/conferir/desktop/ConferirDesktopSkeleton";
+
 const PAGES: Record<string, () => JSX.Element> = {
   "/dashboard": DashboardDesktopSkeleton,
   "/bets": ApostasDesktopSkeleton,
   "/tips": TipsDesktopSkeleton,
+  "/settlement": ConferirDesktopSkeleton,
 };
 
 /** Desktop, enquanto o código da rota baixa: topo e corpo com a geometria da tela. */

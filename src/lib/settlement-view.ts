@@ -150,3 +150,8 @@ export function quandoCurto(value: string | null, agora = new Date()): string {
   }
   return /dias$/.test(dia) ? `há ${dia}` : dia;
 }
+
+/** Precisam de você primeiro, esperando depois: a ordem da lista e do anterior/próxima. */
+export function ordemNaMao<T extends Indecisa>(lista: T[]): T[] {
+  return [...lista.filter((b) => !aguardandoResultado(b)), ...lista.filter(aguardandoResultado)];
+}

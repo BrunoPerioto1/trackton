@@ -7,7 +7,9 @@ import { usePlan } from "@/hooks/queries/use-plan";
 import { tintStyle, usePerformanceColor } from "@/hooks/use-performance-color";
 import { lucroSugerido } from "@/lib/settlement-view";
 import { formatMoney } from "@/lib/format";
-import { ProposalPanel } from "./SuggestionDetail";
+import { DK_CARD } from "@/components/desktop/styles";
+import { cn } from "@/lib/utils";
+import { SuggestionDetailDesktop } from "./desktop/ConferirDetail";
 
 // A amostra do convite: uma proposta de verdade no formato, com dados de exemplo.
 const EXEMPLO: SettlementSuggestion = {
@@ -158,18 +160,20 @@ export function ConferenciaUpsell() {
               </Link>
             </p>
           </div>
-          <ProposalPanel
-            preview
-            className="pointer-events-none hidden select-none lg:flex"
-            suggestion={EXEMPLO}
-            posicao={3}
-            total={24}
-            onPrev={noop}
-            onNext={noop}
-            busy={false}
-            onConfirm={noop}
-            onReject={noop}
-          />
+          {/* Amostra inteira, mas inerte. */}
+          <div aria-hidden="true" className={cn(DK_CARD, "pointer-events-none hidden h-[520px] select-none lg:block")}>
+            <SuggestionDetailDesktop
+              inert
+              suggestion={EXEMPLO}
+              position={3}
+              total={24}
+              onPrev={noop}
+              onNext={noop}
+              busy={false}
+              onConfirm={noop}
+              onReject={noop}
+            />
+          </div>
         </div>
       </div>
     </>
