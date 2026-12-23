@@ -137,10 +137,6 @@ function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: Tip
         </span>
       </div>
 
-      <button type="submit" disabled={!form.valid} className={cn(DK_PRIMARY, "h-10 w-full justify-center")}>
-        <Check size={14} weight="bold" />
-        {form.split ? `Planilhar em ${form.parts.length} contas` : form.partial ? `Planilhar na ${form.parts[0]?.name ?? "conta"}` : late ? "Já apostei, planilhar" : "Planilhar"}
-      </button>
       <div className="flex gap-2">
         {tip.link && (
           // noreferrer junto do _blank: sem ele a aba da casa recebe window.opener.
@@ -153,6 +149,10 @@ function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: Tip
           <X size={14} /> {form.partial ? "Não peguei" : "Aposta caiu"}
         </button>
       </div>
+      <button type="submit" disabled={!form.valid} className={cn(DK_PRIMARY, "h-10 w-full justify-center")}>
+        <Check size={14} weight="bold" />
+        {form.split ? `Planilhar em ${form.parts.length} contas` : form.partial ? `Planilhar na ${form.parts[0]?.name ?? "conta"}` : late ? "Já apostei, planilhar" : "Planilhar"}
+      </button>
 
       <TipAccountsConfirm
         form={form}
