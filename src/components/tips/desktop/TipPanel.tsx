@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowCounterClockwise, ArrowSquareOut, Calculator, Check, Clock, X } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowSquareOut, Calculator, CaretDown, Check, Clock, X } from "@phosphor-icons/react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DK_PRIMARY, DK_SECONDARY } from "@/components/desktop/styles";
 import { useHouses } from "@/hooks/queries/use-houses";
@@ -108,7 +108,6 @@ function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: Tip
 
       <TipAccountsFields
         form={form}
-        tip={tip}
         busy={false}
         stacked
         onPlanOne={(accountId) => {
@@ -191,6 +190,38 @@ const planned = (accounts: TipItem["accounts"]) =>
     ? ` ${formatMoney(accounts.reduce((sum, a) => sum + a.stake, 0))} ${accounts.length > 1 ? `em ${accounts.length} contas` : `na ${accounts[0].name}`}`
     : "";
 
+const MESSAGE_OPEN_KEY = "tip_message_open";
+
+function readMessageOpen(): boolean {
+  try {
+    return localStorage.getItem(MESSAGE_OPEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Texto original do canal: começa recolhido e lembra a escolha entre as tips. */
+function ChannelMessage({ tip }: { tip: TipItem }) {
+  const [open, setOpen] = useState(readMessageOpen);
+  const toggle = () => {
+    setOpen(!open);
+    try {
+      localStorage.setItem(MESSAGE_OPEN_KEY, open ? "0" : "1");
+    } catch {
+      // sem storage a escolha vale só nesta tip
+    }
+  };
+  return (
+    <div className="mt-5 border-t border-line pt-2">
+      <button type="button" aria-expanded={open} onClick={toggle} className="flex h-9 w-full items-center justify-between gap-3 text-left text-[12px] tabular-nums text-ink3 transition-colors hover:text-foreground">
+        Mensagem do canal · {formatTime(tip.createdAt)}
+        <CaretDown size={13} className={cn("shrink-0 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-ink2">{tip.text}</p>}
+    </div>
+  );
+}
+
 export function TipPanel({ tip, now, ...actions }: { tip: TipItem; now: Date } & TipPanelActions) {
   const relative = tip.eventStartAt ? compactStartLabel(tip.eventStartAt, now) : null;
   const timing = tipTiming(tip.eventStartAt, now);
@@ -244,10 +275,7 @@ export function TipPanel({ tip, now, ...actions }: { tip: TipItem; now: Date } &
         </div>
       )}
 
-      <div className="mt-5 border-t border-line pt-3.5">
-        <p className="text-[12px] tabular-nums text-ink3">Mensagem do canal · {formatTime(tip.createdAt)}</p>
-        <p className="mt-2 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-ink2">{tip.text}</p>
-      </div>
+      <ChannelMessage tip={tip} />
     </div>
   );
 }

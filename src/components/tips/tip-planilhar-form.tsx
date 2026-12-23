@@ -158,29 +158,20 @@ const NUMERO = "flex h-7 w-7 shrink-0 items-center justify-center rounded-full b
 // aquela conta e deixa as outras pendentes na tip.
 export function TipAccountsFields({
   form,
-  tip,
   onPlanOne,
   busy,
   stacked = false,
 }: {
   form: TipPlanilharForm;
-  tip: TipItem;
   onPlanOne: (accountId: number) => void;
   busy: boolean;
   /** Painel estreito: o nome da conta ganha a linha de cima. */
   stacked?: boolean;
 }) {
   if (!form.multi) return null;
-  // O 🚦 do canal é só da casa principal, como no atalho de Limite.
-  const limite = form.houseOptions[form.houseOption]?.main ? tip.limit : null;
   return (
     <div className="space-y-2">
       {!form.partial && <p className="text-xs font-medium uppercase tracking-wider text-muted">Em quais contas?</p>}
-      {!form.partial && limite !== null && (
-        <p className="text-sm tabular-nums text-zinc-400">
-          Limite {formatMoney(limite)} por conta · a próxima conta só entra no que passar disso
-        </p>
-      )}
       <div className={cn("flex flex-wrap gap-2", form.partial && "hidden")}>
         {form.activeAccounts.map((a) => {
           const on = form.accountIds.includes(a.id);
@@ -244,7 +235,6 @@ export function TipAccountsFields({
           </div>
         ))}
       </div>
-      {form.split && <p className="text-sm text-zinc-500">Planilhe uma de cada vez: as outras ficam pendentes na tip.</p>}
     </div>
   );
 }

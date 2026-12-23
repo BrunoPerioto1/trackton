@@ -135,7 +135,7 @@ export function TipPlanilharSheet({
           )}
         </div>
 
-        <TipAccountsFields form={form} tip={tip} busy={busy} onPlanOne={(id) => onConfirm(form.overridesFor(id))} />
+        <TipAccountsFields form={form} busy={busy} onPlanOne={(id) => onConfirm(form.overridesFor(id))} />
 
         {/* Odd e casa diferentes ficam recolhidas: é o caso raro. */}
         <div className="border-y border-foreground/[0.08]">
