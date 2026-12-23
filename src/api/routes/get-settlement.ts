@@ -2,6 +2,43 @@ import { api } from '../apiClient';
 import { unwrap } from '../request';
 import { ResultIdEnum, finalizeMultipleBets } from './get-bets';
 
+/** Espelho de settlement/legs.ts da API: cada seleção avaliada e os números dela. */
+export interface SettlementLeg {
+  outcome: 'WON' | 'LOST' | 'VOID' | 'HALF_WON' | 'HALF_LOST' | 'UNKNOWN';
+  title: string | null;
+  text: string;
+  /** Só em múltipla de jogos diferentes. */
+  game: string | null;
+  visual:
+    | {
+        kind: 'count';
+        unit: string;
+        sport: string | null;
+        value: number;
+        line: number;
+        operator: 'OVER' | 'UNDER' | 'AT_LEAST';
+        who: string | null;
+        scope: string;
+        /** Vermelhos dentro de `value`: cada um vale 2. */
+        reds?: number;
+      }
+    | {
+        kind: 'score';
+        unit: string;
+        sport: string | null;
+        home: string;
+        away: string;
+        homeScore: number;
+        awayScore: number;
+        scope: string;
+        handicap?: { side: 'HOME' | 'AWAY'; line: number };
+      }
+    | { kind: 'periods'; home: string; away: string; rows: { label: string; homeScore: number; awayScore: number }[] }
+    | { kind: 'double'; who: string; values: { unit: string; value: number }[] }
+    | { kind: 'winner'; who: string }
+    | null;
+}
+
 export interface SettlementSuggestion {
   betId: number;
   houseName?: string | null;
@@ -14,6 +51,8 @@ export interface SettlementSuggestion {
   suggestedResultId: ResultIdEnum;
   /** Como o sistema chegou nesse resultado: "3 gols no jogo, mais de 2.5". */
   explanation: string;
+  /** Seleções avaliadas, pro desenho. Vazio em proposta de API antiga. */
+  legs?: SettlementLeg[] | null;
   homeScore: number | null;
   awayScore: number | null;
 }

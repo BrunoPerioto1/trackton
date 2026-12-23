@@ -6,6 +6,10 @@ Três partes do desenho dependem de dados que a API ainda não manda.
 
 ## 1. Status de cada seleção no "Liquidar na mão"
 
+> **Atualização (23/12/2026):** a API já grava e devolve `legs` (formato em
+> `trackton-api/src/settlement/legs.ts`), e a aba Propostas já desenha cada
+> seleção com `MarketVisual`. Falta só usar o mesmo componente no "Na mão".
+
 O desenho mostra, em cada perna de uma múltipla ou criar aposta:
 
 - ✅ "Flamengo vence · Confirmado pelo placar 2×1"

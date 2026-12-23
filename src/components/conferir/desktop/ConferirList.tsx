@@ -6,6 +6,7 @@ import { aguardandoResultado, motivoCurto, quandoCurto } from "@/lib/settlement-
 import { lucroSugerido } from "@/lib/settlement-view";
 import { formatInt, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { marketTitle } from "@/lib/market-visual";
 import { oddLabel } from "@/components/apostas/desktop/bet-display";
 import { rowSubtitle, verdictOf } from "./conferir-display";
 
@@ -69,7 +70,7 @@ export function SuggestionList({ items, ...selection }: SelectionProps & { items
             key={s.betId}
             {...selection}
             betId={s.betId}
-            title={s.market}
+            title={marketTitle(s.market)}
             subtitle={rowSubtitle(s)}
             right={
               <>

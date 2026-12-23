@@ -9,6 +9,8 @@ import { aguardandoResultado, explicacaoLegivel, lucroSugerido, motivoCurto, sel
 import { formatDate, formatMoney, formatTime, houseDisplayName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { oddLabel } from "@/components/apostas/desktop/bet-display";
+import { hasVisual, marketTitle } from "@/lib/market-visual";
+import { MarketVisual } from "../MarketVisual";
 import { explanationParts, scoreLine, VERDICT, verdictOf } from "./conferir-display";
 
 export interface NavProps {
@@ -73,6 +75,9 @@ export function SuggestionDetailDesktop({
   const found = explanationParts(s.explanation ?? "");
   const value = verdict.sign ? formatMoney(lucroSugerido(s), { signed: true }) : formatMoney(s.stake);
   const tabIndex = inert ? -1 : undefined;
+  const score = s.homeScore != null && s.awayScore != null ? scoreLine(s) : null;
+  const drawn = hasVisual(s.legs) ? s.legs : null;
+  const multiple = drawn && drawn.length > 1;
   return (
     <Frame
       {...nav}
@@ -90,7 +95,7 @@ export function SuggestionDetailDesktop({
       }
     >
       <Title
-        title={s.market}
+        title={multiple ? `Múltipla · ${drawn.length} seleções` : marketTitle(s.market)}
         subtitle={[s.game, s.eventStartAt && `${formatDate(s.eventStartAt)} ${formatTime(s.eventStartAt)}`, s.houseName && houseDisplayName(s.houseName), `odd ${oddLabel(s.odd)}`, formatMoney(s.stake, { cents: "auto" })]
           .filter(Boolean)
           .join(" · ")}
@@ -110,6 +115,18 @@ export function SuggestionDetailDesktop({
       </div>
 
       <h3 className="mt-8 text-[14px] font-semibold">Por quê</h3>
+      {drawn ? (
+        <div className="mt-2">
+          <MarketVisual legs={drawn} market={s.market} score={score} />
+          {/* O texto da casa continua à mão pra conferir a leitura das seleções. */}
+          {multiple && (
+            <p className="border-t border-line py-3.5 text-[13px] text-ink3">
+              {score && <span className="block tabular-nums">{score}</span>}
+              <span className="block break-words">Aposta: {s.market}</span>
+            </p>
+          )}
+        </div>
+      ) : (
       <dl className="mt-1">
         <Line label="A aposta pedia">
           {rotulo && <span className="block text-ink3">{rotulo}</span>}
@@ -118,8 +135,9 @@ export function SuggestionDetailDesktop({
         {found.length > 0 && (
           <Line label="O jogo teve">{found.map((item, i) => <span key={i} className="block">{item}</span>)}</Line>
         )}
-        {s.homeScore != null && s.awayScore != null && <Line label="Placar final">{scoreLine(s)}</Line>}
+        {score && <Line label="Placar final">{score}</Line>}
       </dl>
+      )}
     </Frame>
   );
 }

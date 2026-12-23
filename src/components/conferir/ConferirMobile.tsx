@@ -15,6 +15,8 @@ import { tapHaptic } from "@/lib/haptics";
 import { aguardandoResultado, lucroSugerido, motivoCurto } from "@/lib/settlement-view";
 import { cn } from "@/lib/utils";
 import { stagger } from "@/lib/motion";
+import { hasVisual, marketTitle } from "@/lib/market-visual";
+import { MarketVisual } from "./MarketVisual";
 import type { useSelecao } from "./selection";
 
 type Aba = "bot" | "mao";
@@ -78,7 +80,7 @@ function PropostaLinha({ s, sel, onOpen }: { s: SettlementSuggestion; sel: Sel; 
     >
       <SelectSlot show={sel.selecting} checked={checked} />
       <div className="min-w-0 flex-1">
-        <p className="text-[17px] font-medium leading-snug">{s.market}</p>
+        <p className="text-[17px] font-medium leading-snug">{marketTitle(s.market)}</p>
         <p className="mt-0.5 text-[15px] leading-snug text-zinc-500">{contexto}</p>
       </div>
       <div className="shrink-0 text-right tabular-nums">
@@ -161,6 +163,7 @@ function PropostaTela({
   const lucro = lucroSugerido(s);
   const rotulo = ROTULO[s.suggestedResultId] ?? "Anulada";
   const porques = (s.explanation ?? "").split(";").map((t) => t.trim()).filter(Boolean);
+  const legs = hasVisual(s.legs) ? s.legs : null;
   const Icone = sign > 0 ? CheckCircle : sign < 0 ? XCircle : MinusCircle;
   const quando = s.eventStartAt ? `${formatDate(s.eventStartAt).slice(0, 5)} ${formatTime(s.eventStartAt)}` : null;
 
@@ -178,7 +181,7 @@ function PropostaTela({
       />
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-6 pt-2">
         <div>
-          <h2 className="text-2xl font-semibold leading-tight tracking-tight">{s.market}</h2>
+          <h2 className="text-2xl font-semibold leading-tight tracking-tight">{marketTitle(s.market)}</h2>
           <p className="mt-1 text-base tabular-nums text-zinc-400">
             @{formatOdd(s.odd, { decimals: 2 })} · {formatMoney(s.stake, { cents: "auto" })}
           </p>
@@ -199,7 +202,12 @@ function PropostaTela({
         </div>
 
         <div className="rounded-2xl bg-foreground/[0.045] px-5 py-4">
-          {porques.length > 0 && (
+          {legs ? (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-zinc-500">Por quê</p>
+              <div className="mt-2"><MarketVisual legs={legs} market={s.market} score={null} /></div>
+            </>
+          ) : porques.length > 0 && (
             <>
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-zinc-500">Por quê</p>
               <ul className="mt-3 space-y-2.5">
@@ -212,7 +220,7 @@ function PropostaTela({
               </ul>
             </>
           )}
-          <div className={cn("flex items-center justify-between gap-3 text-[15px]", porques.length > 0 && "mt-4 border-t border-foreground/[0.08] pt-3.5")}>
+          <div className={cn("flex items-center justify-between gap-3 text-[15px]", (legs || porques.length > 0) && "mt-4 border-t border-foreground/[0.08] pt-3.5")}>
             <span className="text-zinc-500">Placar final</span>
             <span className="font-semibold tabular-nums">
               {s.homeScore != null && s.awayScore != null ? s.game.replace(/\s+x\s+/i, ` ${s.homeScore} × ${s.awayScore} `) : "sem placar"}
