@@ -1,6 +1,5 @@
-import { Link } from "react-router-dom";
-import { ArrowLeft } from "@phosphor-icons/react";
 import { MainLayout } from "@/components/layout/MainLayout";
+import { UndeliveredDesktop } from "@/components/admin/desktop/UndeliveredDesktop";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -25,21 +24,12 @@ export default function AdminTipsPage() {
   const pull = usePullToRefresh(() => refetch(), isMobile);
 
   const tips = data?.undeliveredTips ?? [];
-  const expected = data?.undeliveredExpected ?? 0;
 
-  const back = (
-    <Button variant="secondary" size="sm" asChild>
-      <Link to="/admin/pipeline">
-        <ArrowLeft size={14} /> Pipeline
-      </Link>
-    </Button>
-  );
+  if (!isMobile) return <UndeliveredDesktop />;
 
   return (
     <MainLayout
       title="Tips sem entrega"
-      subtitle={data ? `${tips.length} nas últimas 24h · ${expected} deveriam ter chegado em alguém` : undefined}
-      actions={back}
       mobileHeader={
         <PageHeader
           back="/admin/pipeline"

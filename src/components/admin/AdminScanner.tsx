@@ -6,8 +6,6 @@ import {
   Database,
   Info,
   LinkSimple,
-  MagnifyingGlass,
-  Plus,
   SlidersHorizontal,
   Trash,
   Warning,
@@ -23,41 +21,35 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { AdminPanel, COLUMN_HEAD } from "@/components/admin/AdminPanel";
+import {
+  FACTS_SPORT,
+  FLAGS,
+  STATUS_FILTERS,
+  collectTitle,
+  coverageWarning,
+  gamesText,
+  useNewTournament,
+  useSetFlag,
+  type StatusId,
+} from "@/hooks/admin/scanner-shared";
 import { FilterChip } from "@/components/ui/filter-chips";
 import { SearchField } from "@/components/ui/search-field";
 import {
   useAdminScanner,
   useAdminScannerSample,
-  useCreateAdminScanner,
   useDeleteAdminScanner,
-  useUpdateAdminScanner,
-  type ScannerTarget,
 } from "@/hooks/queries/use-admin";
-import { useSports } from "@/hooks/queries/use-sports";
 import { SportIcon } from "@/components/apostas/SportIcon";
 import { BottomSheet } from "@/components/apostas/BottomSheet";
 import { SportSheet } from "@/components/apostas/SportSheet";
 import { SheetSelectField } from "@/components/apostas/SheetSelectField";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { actionToast } from "@/lib/action-toast";
 import { getErrorMessage } from "@/lib/api-error";
 import { ageParts, formatSaoPaulo } from "@/lib/admin-health";
 import {
   collectLabel,
   collectSummary,
-  hasProblem,
-  nameFromUrl,
-  parseTournamentId,
-  sportFromUrl,
 } from "@/lib/scanner";
 import {
   groupLabel,
@@ -65,37 +57,11 @@ import {
   playerLabel,
   statLabel,
 } from "@/lib/scanner-labels";
-import type { ScannerFlag, ScannerTournament } from "@/api/routes/get-admin";
+import type { ScannerTournament } from "@/api/routes/get-admin";
 import { cn } from "@/lib/utils";
 import { formatInt } from "@/lib/format";
 
-const FLAGS: { key: ScannerFlag; label: string; short: string; hint: string }[] =
-  [
-    {
-      key: "isActive",
-      label: "Coleta",
-      short: "Coleta",
-      hint: "Busca os próximos jogos (é o que casa a aposta com o jogo)",
-    },
-    {
-      key: "statistics",
-      label: "Estatísticas",
-      short: "Estatíst.",
-      hint: "Depois do jogo: escanteios, chutes, cartões, faltas",
-    },
-    {
-      key: "incidents",
-      label: "Lances",
-      short: "Lances",
-      hint: "Depois do jogo: ordem dos gols, pênaltis, vermelhos",
-    },
-    {
-      key: "lineups",
-      label: "Jogadores",
-      short: "Jogad.",
-      hint: "Depois do jogo: gols, assistências, chutes por jogador",
-    },
-  ];
+const COLUMN_HEAD = "text-[11px] font-medium uppercase tracking-wider opacity-40";
 
 const LEGEND = [
   [
@@ -107,10 +73,6 @@ const LEGEND = [
   ["Lances", "Eventos do jogo: gols, cartões, substituições."],
   ["Jogadores", "Escalação e métricas por jogador."],
 ] as const;
-
-// O results.py só busca dado extra de jogo de futebol com placar fechado: nos
-// outros esportes essas três colunas não mudam nada, então nem aparecem.
-const FACTS_SPORT = "Futebol";
 
 const GRID =
   "sm:grid sm:items-center sm:gap-x-2 sm:grid-cols-[minmax(0,1fr)_210px_repeat(4,84px)_72px]";
@@ -125,93 +87,6 @@ const ORANGE_BG =
 // Título de grupo no sheet de filtros do celular, o mesmo do de Usuários.
 const SHEET_GROUP =
   "text-[11px] font-semibold uppercase tracking-[0.06em] text-muted";
-
-const FAILURE: Record<string, string> = {
-  blocked: "bloqueio do SofaScore ou do proxy",
-  error: "erro na coleta (ver log do Actions)",
-};
-
-const GAP_LABEL = {
-  statistics: "Estatísticas do jogo",
-  lineups: "Jogadores",
-} as const;
-
-/**
- * Selo da linha: no futebol, seção da amostra que veio inteira vazia. É o que
- * diz "a conferência automática não vai liquidar estes mercados nesta liga".
- * Fora do futebol nada é liquidado por estatística, então não há o que avisar.
- */
-function coverageWarning(t: ScannerTournament): string | null {
-  if (t.sportName !== FACTS_SPORT || !t.coverageGaps.length) return null;
-  return `Sem cobertura no SofaScore: ${t.coverageGaps.map((g) => GAP_LABEL[g]).join(" e ")}. A conferência automática não liquida esses mercados nesta liga (amostra de um jogo; veja em Cobertura de dados).`;
-}
-
-// Filtro de estado, combinado com o de esporte e com a busca.
-const STATUS_FILTERS = [
-  { id: "active", label: "Ativas", test: (t: ScannerTournament) => t.isActive },
-  {
-    id: "paused",
-    label: "Pausadas",
-    test: (t: ScannerTournament) => !t.isActive,
-  },
-  {
-    id: "empty",
-    label: "Sem jogos",
-    test: (t: ScannerTournament) =>
-      t.isActive && t.lastCheckStatus === "ok" && t.lastEvents === 0,
-  },
-  {
-    id: "problem",
-    label: "Problemas",
-    test: (t: ScannerTournament) => hasProblem(t),
-  },
-  {
-    id: "coverage",
-    label: "Sem cobertura",
-    test: (t: ScannerTournament) => coverageWarning(t) !== null,
-  },
-] as const;
-type StatusId = (typeof STATUS_FILTERS)[number]["id"];
-
-function collectTitle(t: ScannerTournament): string | undefined {
-  if (!t.isActive) return "Coleta desligada. Marque Coleta pra voltar a buscar.";
-  if (t.lastCheckStatus === "invalid_id")
-    return "O SofaScore não achou esse id. Confira o número no fim da URL do torneio.";
-  if (t.lastCheckStatus === "blocked" || t.lastCheckStatus === "error") {
-    return `Última tentativa ${formatSaoPaulo(t.lastCheckAt)}: ${FAILURE[t.lastCheckStatus]}. Última coleta válida: ${formatSaoPaulo(t.lastEventsAt)}.`;
-  }
-  if (t.lastCheckStatus === "ok" && t.lastEvents === 0) {
-    return `Nenhum jogo nos próximos 30 dias: fora de temporada ou pausa no calendário. Coletado ${formatSaoPaulo(t.lastCheckAt)}.`;
-  }
-  if (t.lastCheckAt) return `Coletado ${formatSaoPaulo(t.lastCheckAt)}`;
-  return "Competição nova. Entra na próxima coleta.";
-}
-
-const gamesText = (rows: ScannerTournament[]) =>
-  `${formatInt(collectSummary(rows).games)} jogos`;
-
-function useSetFlag() {
-  const update = useUpdateAdminScanner();
-  return (
-    target: ScannerTarget,
-    key: ScannerFlag,
-    value: boolean,
-    success?: string,
-  ) =>
-    update.mutate(
-      { target, flags: { [key]: value } },
-      {
-        onSuccess: () => success && actionToast.success({ title: success }),
-        onError: (err) =>
-          actionToast.error({
-            description: getErrorMessage(
-              err,
-              "Não foi possível salvar. A tela voltou ao estado anterior.",
-            ),
-          }),
-      },
-    );
-}
 
 function FlagBox({
   checked,
@@ -376,7 +251,7 @@ function Chip({
   );
 }
 
-function Note({
+export function Note({
   tone,
   children,
 }: {
@@ -465,7 +340,7 @@ type CoverageSection = {
  * um jogo encerrado), o que o scanner busca (flags da linha) e o que a
  * conferência automática usa. Três coisas diferentes, separadas na tela.
  */
-function CoveragePanel({ t }: { t: ScannerTournament }) {
+export function CoveragePanel({ t }: { t: ScannerTournament }) {
   const { data, isPending, isError } = useAdminScannerSample(t.id, true);
   const [mode, setMode] = useState<"used" | "all" | null>(null);
   const box = (children: React.ReactNode) => (
@@ -828,172 +703,6 @@ function TournamentRow({
   );
 }
 
-/** "o id", "o id e o nome", "o id, o nome e o esporte". */
-const joinPt = (parts: string[]) =>
-  parts.length <= 1
-    ? parts.join("")
-    : `${parts.slice(0, -1).join(", ")} e ${parts.at(-1)}`;
-
-/** Estado e regras do cadastro: os mesmos no form do desktop e na folha do celular. */
-function useNewTournament(
-  existing: ScannerTournament[],
-  onDone: (created: boolean) => void,
-) {
-  const create = useCreateAdminScanner();
-  const sports = useSports();
-  const [raw, setRaw] = useState("");
-  const [name, setName] = useState("");
-  const [sportId, setSportId] = useState("");
-  const sportName = sports.find((s) => String(s.id) === sportId)?.name;
-  const id = parseTournamentId(raw);
-  const dup = id ? existing.find((t) => t.id === id) : undefined;
-  const nameOk = name.trim().length >= 2;
-  const ready = !!id && !dup && nameOk && !!sportId;
-
-  const changeRaw = (value: string) => {
-    setRaw(value);
-    // Só sugere enquanto o nome não foi digitado à mão.
-    if (!name || name === nameFromUrl(raw)) setName(nameFromUrl(value));
-    const sport = sports.find((s) => s.name === sportFromUrl(value));
-    if (sport) setSportId(String(sport.id));
-  };
-
-  const submit = () => {
-    if (!ready || !id) return;
-    create.mutate(
-      { id, name: name.trim(), sportId: Number(sportId) },
-      {
-        onSuccess: () => {
-          actionToast.success({
-            title: `${name.trim()} cadastrada`,
-            description: "Aguardando coleta: entra na próxima rodada.",
-          });
-          onDone(true);
-        },
-        onError: (err) =>
-          actionToast.error({
-            description: getErrorMessage(err, "Não foi possível cadastrar."),
-          }),
-      },
-    );
-  };
-
-  const hint: ["info" | "warn" | "ok", string] = !raw.trim()
-    ? [
-        "info",
-        "No sofascore.com, abra o torneio e copie a URL. O id é o número no fim, antes do #.",
-      ]
-    : !id
-      ? ["warn", "Não achei o id. Cole a URL do torneio ou só o número."]
-      : dup
-        ? ["warn", `Esse id já está cadastrado: ${dup.name}`]
-        : [
-            "ok",
-            `id ${id} encontrado${nameFromUrl(raw) ? " · nome sugerido a partir da URL" : ""}`,
-          ];
-
-  // O botão da folha diz o que falta, em vez de só ficar apagado.
-  const missing = [
-    !id && "o id",
-    !nameOk && "o nome",
-    !sportId && "o esporte",
-  ].filter((p): p is string => !!p);
-  const submitLabel = create.isPending
-    ? "Cadastrando…"
-    : ready
-      ? "Cadastrar"
-      : dup
-        ? "Id já cadastrado"
-        : `Falta ${joinPt(missing)}`;
-
-  return {
-    sports,
-    raw,
-    name,
-    setName,
-    sportId,
-    setSportId,
-    sportName,
-    id,
-    dup,
-    ready,
-    hint,
-    submitLabel,
-    pending: create.isPending,
-    changeRaw,
-    submit,
-    reset: () => {
-      setRaw("");
-      setName("");
-      setSportId("");
-    },
-  };
-}
-
-/** Desktop: o cadastro abre numa faixa em cima da lista. */
-function NewTournamentForm({
-  existing,
-  onDone,
-}: {
-  existing: ScannerTournament[];
-  onDone: (created: boolean) => void;
-}) {
-  const form = useNewTournament(existing, onDone);
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.submit();
-      }}
-      className="px-6 py-3.5 border-b border-border bg-foreground/[0.03] space-y-2"
-    >
-      <div className="grid gap-2 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_190px_auto_auto]">
-        <Input
-          value={form.raw}
-          onChange={(e) => form.changeRaw(e.target.value)}
-          placeholder="URL do torneio no SofaScore ou o id"
-          aria-label="URL do torneio no SofaScore ou o id"
-          aria-invalid={form.raw.trim() !== "" && (!form.id || !!form.dup)}
-          autoFocus
-        />
-        <Input
-          value={form.name}
-          onChange={(e) => form.setName(e.target.value)}
-          placeholder="Nome"
-          aria-label="Nome"
-        />
-        <Select value={form.sportId} onValueChange={form.setSportId}>
-          <SelectTrigger aria-label="Esporte">
-            <SelectValue placeholder="Esporte" />
-          </SelectTrigger>
-          <SelectContent>
-            {form.sports.map((s) => (
-              <SelectItem key={s.id} value={String(s.id)}>
-                {s.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button type="submit" disabled={!form.ready} loading={form.pending}>
-          {form.pending ? "Cadastrando…" : "Cadastrar"}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          onClick={() => onDone(false)}
-          aria-label="Cancelar cadastro"
-          title="Cancelar"
-        >
-          <X size={15} />
-        </Button>
-      </div>
-      <Note tone={form.hint[0]}>{form.hint[1]}</Note>
-    </form>
-  );
-}
-
 const FIELD_LABEL = "text-sm font-medium text-zinc-300";
 
 /**
@@ -1185,7 +894,7 @@ function ActiveFilter({ label, onClear }: { label: string; onClear: () => void }
 }
 
 /** O que cada coluna significa: fica num (i) em vez de texto fixo ocupando o topo. */
-function LegendPopover() {
+export function LegendPopover() {
   return (
     <Popover>
       <PopoverTrigger
@@ -1234,7 +943,6 @@ export function AdminScanner({
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<ScannerTournament | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const isMobile = useIsMobile();
 
   const all = data ?? [];
   const sports = [...new Set(all.map((t) => t.sportName))].map((name) => {
@@ -1263,20 +971,9 @@ export function AdminScanner({
     .filter((g) => g.id === sportId || sportCount(g.id) > 0);
   const sportName = sports.find((g) => g.id === sportId)?.name;
   const summary = collectSummary(all);
-  const lastRun = ageParts(summary.lastCheckAt);
-  const active = all.filter((t) => t.isActive).length;
   const filtered = !!term || sportId !== null || status !== null;
   const statusLabel =
     STATUS_FILTERS.find((f) => f.id === status)?.label ?? "Todos";
-  const statusOptions = [
-    { id: "all", label: "Todos", n: inSport.length, warn: false },
-    ...STATUS_FILTERS.map((f) => {
-      const n = inSport.filter(f.test).length;
-      // Laranja só quando há o que olhar; zero fica neutro.
-      const warn = (f.id === "problem" || f.id === "coverage") && n > 0;
-      return { id: f.id, label: f.label, n, warn };
-    }),
-  ];
   // O que a lista mostra com os filtros de agora: o "Ver N" do sheet.
   const shown = inSport.filter(visible).length;
 
@@ -1353,30 +1050,6 @@ export function AdminScanner({
     />
   ) : (
     <>
-      <div className="hidden sm:block border-b border-border">
-        <div className={cn(GRID, "px-6 pt-2")}>
-          <span className="col-start-3 col-span-4 mx-2.5 pb-1 border-b border-foreground/15 text-center text-[11px] tracking-[0.08em] opacity-40">
-            o que o scanner busca
-          </span>
-        </div>
-        <div className={cn(GRID, "px-6 h-8")}>
-          <span className={COLUMN_HEAD}>Competição</span>
-          <span className={COLUMN_HEAD}>Próximos 30 dias</span>
-          {FLAGS.map((f) => (
-            <span
-              key={f.key}
-              className={cn(COLUMN_HEAD, "text-center")}
-              title={f.hint}
-            >
-              {f.label}
-            </span>
-          ))}
-          <span />
-        </div>
-      </div>
-      {adding && !isMobile && (
-        <NewTournamentForm existing={all} onDone={finishAdding} />
-      )}
       {groups.length === 0 ? (
         <EmptyState
           bare
@@ -1431,11 +1104,10 @@ export function AdminScanner({
     />
   );
 
-  // Celular: o título e o + ficam no header da página. Aqui só a linha de
-  // status, a busca com o botão de filtros e a lista de ponta a ponta.
-  if (isMobile) {
-    const lastRunLine = lastRunText(summary.lastCheckAt);
-    return (
+  // Só o celular: o desktop é o ScannerDesktop. O título e o + ficam no header
+  // da página; aqui a linha de status, a busca com filtros e a lista.
+  const lastRunLine = lastRunText(summary.lastCheckAt);
+  return (
       <>
         <div className="-mx-4 -mt-1 px-4 pb-3 space-y-2.5 border-b border-border">
           {data && (
@@ -1564,156 +1236,5 @@ export function AdminScanner({
 
         {deleteDialog}
       </>
-    );
-  }
-
-  return (
-    <>
-      <AdminPanel
-        eyebrow="Scanner SofaScore"
-        title={
-          data ? (
-            <>
-              {/* "71 de 71" é redundante: o "de" só aparece com pausada. */}
-              {active === all.length
-                ? `${all.length} competições ativas`
-                : `${active} de ${all.length} ativas`}
-              <LegendPopover />
-            </>
-          ) : (
-            "Competições no scanner"
-          )
-        }
-        description={
-          data && (
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
-              <span
-                title={
-                  summary.lastCheckAt
-                    ? `Última coleta: ${formatSaoPaulo(summary.lastCheckAt)}`
-                    : undefined
-                }
-              >
-                {summary.lastCheckAt
-                  ? `Última coleta há ${lastRun.value} ${lastRun.unit}`
-                  : "Nunca coletado"}{" "}
-                · {formatInt(summary.games)} jogos ·{" "}
-                {summary.empty} sem jogos
-              </span>
-              <span>·</span>
-              {summary.problems > 0 ? (
-                <button
-                  type="button"
-                  onClick={showProblems}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 h-6 px-2 -ml-1 rounded-md transition hover:brightness-125",
-                    ORANGE,
-                    ORANGE_BG,
-                  )}
-                >
-                  <Warning size={14} />
-                  {summary.problems}{" "}
-                  {summary.problems === 1 ? "problema" : "problemas"}
-                </button>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-success">
-                  <span className="w-1.5 h-1.5 rounded-full bg-success" />
-                  Tudo OK
-                </span>
-              )}
-            </span>
-          )
-        }
-        actions={
-          <>
-            <div className="relative w-[260px]">
-              <MagnifyingGlass
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 opacity-45"
-              />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar nome ou id"
-                aria-label="Buscar nome ou id"
-                className="pl-9 h-9 rounded-lg"
-              />
-            </div>
-            <Button
-              onClick={() => setAdding((v) => !v)}
-              className="shrink-0 h-9 px-3.5 rounded-lg gap-1.5 text-[13.5px] [&_svg]:size-3.5"
-              aria-label="Cadastrar competição"
-            >
-              <Plus size={14} />
-              Competição
-            </Button>
-          </>
-        }
-        filters={
-          data && (
-            <div className="flex w-full flex-wrap items-center gap-1.5">
-              <FilterChip
-                active={sportId === null}
-                count={sportCount(null)}
-                onClick={() => setSportId(null)}
-              >
-                Todos
-              </FilterChip>
-              {sportOptions.map((g) => (
-                <FilterChip
-                  key={g.name}
-                  active={sportId === g.id}
-                  count={sportCount(g.id)}
-                  onClick={() => setSportId(g.id)}
-                >
-                  {g.name}
-                </FilterChip>
-              ))}
-              {/* Estado num dropdown só: segunda fileira de chips pesava o topo. */}
-              <Select
-                value={status ?? "all"}
-                onValueChange={(v) =>
-                  setStatus(v === "all" ? null : (v as StatusId))
-                }
-              >
-                <SelectTrigger
-                  aria-label="Filtrar por status"
-                  className="h-8 w-auto ml-auto gap-2 text-sm whitespace-nowrap"
-                >
-                  <span className="opacity-55">Status</span>
-                  {/* Texto próprio em vez de SelectValue: o item tem a contagem, o botão não. */}
-                  <span>{statusLabel}</span>
-                </SelectTrigger>
-                <SelectContent align="end">
-                  {statusOptions.map((o) => (
-                    <SelectItem
-                      key={o.id}
-                      value={o.id}
-                      className="py-1 data-[state=checked]:bg-foreground/[0.06] [&>span:last-child]:flex-1"
-                    >
-                      <span className="flex items-center justify-between gap-6">
-                        <span>{o.label}</span>
-                        <span
-                          className={cn(
-                            "tabular-nums text-xs",
-                            o.warn ? ORANGE : "opacity-50",
-                          )}
-                        >
-                          {o.n}
-                        </span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )
-        }
-      >
-        {body}
-      </AdminPanel>
-
-      {deleteDialog}
-    </>
   );
 }

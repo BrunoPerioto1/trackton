@@ -8,6 +8,7 @@ import { ConferirDesktopSkeleton } from "@/components/conferir/desktop/ConferirD
 
 import { HousesDesktopSkeleton } from "@/components/house/desktop/HousesSkeleton";
 
+import { AdminPageSkeleton } from "@/components/admin/desktop/AdminSkeleton";
 import { ValorDesktopSkeleton } from "@/components/valor/desktop/ValorSkeleton";
 
 import { SettingsPageSkeleton } from "@/components/perfil/desktop/SettingsSkeleton";
@@ -21,6 +22,11 @@ const PAGES: Record<string, () => JSX.Element> = {
   "/profile/dashboard": () => <SettingsPageSkeleton tab="dashboard" />,
   "/plano": () => <SettingsPageSkeleton tab="plan" />,
   "/valor": ValorDesktopSkeleton,
+  "/admin/pipeline": () => <AdminPageSkeleton tab="pipeline" />,
+  "/admin/houses": () => <AdminPageSkeleton tab="houses" />,
+  "/admin/users": () => <AdminPageSkeleton tab="users" />,
+  "/admin/scanner": () => <AdminPageSkeleton tab="scanner" />,
+  "/admin/tips": () => <AdminPageSkeleton tab="tips" />,
   "/houses": HousesDesktopSkeleton,
   "/settlement": ConferirDesktopSkeleton,
 };

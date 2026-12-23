@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Plus } from "@phosphor-icons/react";
 import { MainLayout } from "@/components/layout/MainLayout";
-import { AdminHouses } from "@/components/admin/AdminHouses";
+import { HousesCatalogDesktop } from "@/components/admin/desktop/HousesCatalogDesktop";
 import { AdminHousesMobile } from "@/components/admin/AdminHousesMobile";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -14,6 +14,8 @@ export default function AdminHousesPage() {
   const isMobile = useIsMobile();
   const { data: houses } = useAdminHouses();
   const [editing, setEditing] = useState<AdminHouse | "new" | null>(null);
+
+  if (!isMobile) return <HousesCatalogDesktop />;
 
   return (
     <MainLayout
@@ -40,7 +42,7 @@ export default function AdminHousesPage() {
         />
       }
     >
-      {isMobile ? <AdminHousesMobile editing={editing} setEditing={setEditing} /> : <AdminHouses />}
+      <AdminHousesMobile editing={editing} setEditing={setEditing} />
     </MainLayout>
   );
 }

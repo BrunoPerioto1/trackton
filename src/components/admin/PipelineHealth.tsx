@@ -144,43 +144,6 @@ export function countAlerts(groups: Group[]): number {
   return groups.reduce((total, g) => total + g.cards.filter((c) => isAlert(c.level)).length, 0);
 }
 
-function HealthCard({ card }: { card: Card }) {
-  return (
-    <div className="rounded-lg border border-border bg-card shadow-card p-4">
-      <div className="flex items-center gap-2">
-        <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", DOT[card.level])} />
-        <span className="text-[11px] font-medium uppercase tracking-wider text-muted truncate">{card.label}</span>
-      </div>
-
-      <div className="mt-1.5 flex items-baseline gap-1.5">
-        <span className={cn("text-[28px] leading-none font-medium tabular-nums", VALUE[card.level])}>
-          {card.value}
-        </span>
-        {card.unit && <span className="text-sm opacity-45">{card.unit}</span>}
-      </div>
-
-      <p className="mt-2 text-xs opacity-45">{card.hint}</p>
-
-      {card.detailsTo && (
-        <Link to={card.detailsTo} className="mt-2 inline-flex items-center gap-1 text-xs text-accent-text hover:underline">
-          ver quais
-          <ArrowRight size={12} />
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function GroupCards({ cards }: { cards: Card[] }) {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {cards.map((card) => (
-        <HealthCard key={card.label} card={card} />
-      ))}
-    </div>
-  );
-}
-
 function groupLevel(group: Group): HealthLevel {
   if (group.cards.some((c) => c.level === "bad")) return "bad";
   return countAlerts([group]) > 0 ? "warn" : "ok";
@@ -233,7 +196,7 @@ function MobileTimeline({ groups }: { groups: Group[] }) {
   const [openTitle, setOpenTitle] = useState<string | null>(worst?.title ?? null);
 
   return (
-    <div className="sm:hidden">
+    <div>
       {groups.map((group, i) => {
         const alerts = group.cards.filter((c) => isAlert(c.level));
         const metrics = group.cards.filter((c) => !isAlert(c.level));
@@ -330,7 +293,7 @@ interface PipelineHealthProps {
 export function PipelineHealth({ data, isPending, isError, onRetry }: PipelineHealthProps) {
   if (isPending) {
     return (
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3">
         {Array.from({ length: 9 }).map((_, i) => (
           // Mesma altura do card montado: sem isso a tela pula quando os dados
           // chegam.
@@ -357,24 +320,5 @@ export function PipelineHealth({ data, isPending, isError, onRetry }: PipelineHe
 
   const groups = buildGroups(data);
 
-  return (
-    <>
-      <MobileTimeline groups={groups} />
-
-      <div className="hidden sm:block">
-        {groups.map((group) => (
-          <div
-            key={group.title}
-            className="grid grid-cols-[150px_1fr] gap-4 border-t border-border py-4 first:border-t-0 first:pt-0"
-          >
-            <div className="pt-1">
-              <h3 className="text-sm font-medium">{group.title}</h3>
-              <p className="text-xs opacity-40 mt-0.5">{group.description}</p>
-            </div>
-            <GroupCards cards={group.cards} />
-          </div>
-        ))}
-      </div>
-    </>
-  );
+  return <MobileTimeline groups={groups} />;
 }
