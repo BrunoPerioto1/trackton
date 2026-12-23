@@ -11,7 +11,14 @@ import { cn } from "@/lib/utils";
 import { dayTitle, gameTitle, marketLine, oddLabel, resultCell } from "./bet-display";
 
 // Hora/círculo, mercado, casa, odd, valor, resultado. A mesma grade no esqueleto.
-export const BET_COLUMNS = "grid grid-cols-[40px_minmax(0,1fr)_88px_44px_72px_96px] items-center gap-x-3 px-6";
+// Com o card largo as colunas dividem a sobra, em vez de se apertarem à direita.
+export const BET_TABLE = "[container-type:inline-size]";
+export const BET_COLUMNS = cn(
+  "grid grid-cols-[40px_minmax(0,1fr)_88px_44px_72px_96px] items-center gap-x-3 px-6",
+  "[@container_(min-width:820px)]:grid-cols-[40px_minmax(0,2.6fr)_minmax(0,1fr)_minmax(0,0.5fr)_minmax(0,0.8fr)_minmax(0,0.9fr)] [@container_(min-width:820px)]:gap-x-4",
+);
+export const BET_ROW = "h-11";
+export const BET_GAME = "border-t border-line pb-2 pt-3 first:border-t-0";
 
 interface ListProps {
   selection: BulkSelection;
@@ -38,7 +45,7 @@ function BetRow({ bet, selection, orderedIds, openId, onOpen }: ListProps & { be
 
   return (
     <div
-      className={cn(BET_COLUMNS, "group h-[34px] cursor-pointer text-[13px] tabular-nums", active ? "bg-soft" : "hover:bg-surface2/60")}
+      className={cn(BET_COLUMNS, BET_ROW, "group cursor-pointer text-[14px] tabular-nums", active ? "bg-soft" : "hover:bg-surface2/60")}
       // Shift+clique selecionaria o texto entre os dois cliques.
       onMouseDown={(e) => { if (e.shiftKey) e.preventDefault(); }}
       onClick={(e) => activate(e.shiftKey)}
@@ -68,7 +75,7 @@ function BetRow({ bet, selection, orderedIds, openId, onOpen }: ListProps & { be
 function GameBlock({ bets, ...list }: ListProps & { bets: BetItem[] }) {
   const title = gameTitle(bets[0]);
   return (
-    <div role="group" aria-label={title} className="border-t border-line pt-1 first:border-t-0">
+    <div role="group" aria-label={title} className={BET_GAME}>
       <div className={cn(BET_COLUMNS, "h-7 text-[13px]")}>
         <span className="text-[12px] tabular-nums text-ink3">{formatTime(betDate(bets[0]))}</span>
         <p className="col-span-5 truncate text-ink2">{title}</p>
@@ -84,8 +91,8 @@ export function BetDay({ day, ...list }: ListProps & { day: DayGroup }) {
   const state = groupCheckState(ids, selection.selected);
   const title = dayTitle(day.key);
   return (
-    <div className="border-t border-line first:border-t-0">
-      <div className="group flex h-[46px] items-center gap-3 border-b border-line px-6">
+    <div className={cn(BET_TABLE, "border-t border-line first:border-t-0")}>
+      <div className="group flex h-[52px] items-center gap-3 border-b border-line px-6">
         <span className={cn("-mr-0.5 transition-opacity focus-within:opacity-100", selection.selectionMode ? "flex" : "hidden group-hover:flex group-focus-within:flex")}>
           <SelectCheckButton
             checked={state === true}

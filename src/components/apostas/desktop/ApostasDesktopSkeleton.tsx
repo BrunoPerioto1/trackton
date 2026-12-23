@@ -1,27 +1,27 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { DK_CARD } from "@/components/desktop/styles";
 import { cn } from "@/lib/utils";
-import { BET_COLUMNS } from "./BetList";
+import { BET_COLUMNS, BET_GAME, BET_ROW, BET_TABLE } from "./BetList";
 
 const GAMES = [2, 1, 3, 1, 3];
 
 /** Cabeçalho do dia, blocos de jogo e linhas, na mesma grade da lista. */
 export function BetListSkeleton() {
   return (
-    <div aria-label="Carregando apostas" role="status">
-      <div className="flex h-[46px] items-center gap-3 border-b border-line px-6">
+    <div aria-label="Carregando apostas" role="status" className={BET_TABLE}>
+      <div className="flex h-[52px] items-center gap-3 border-b border-line px-6">
         <Skeleton className="h-3.5 w-24" />
         <Skeleton className="h-3 w-16" delay={60} />
         <Skeleton className="ml-auto h-3.5 w-20" delay={120} />
       </div>
       {GAMES.map((rows, i) => (
-        <div key={i} className="border-t border-line pt-1 first:border-t-0">
+        <div key={i} className={BET_GAME}>
           <div className={cn(BET_COLUMNS, "h-7")}>
             <Skeleton className="h-2.5 w-8" delay={i * 90} />
             <Skeleton className="h-2.5 w-28" delay={i * 90} />
           </div>
           {Array.from({ length: rows }, (_, row) => (
-            <div key={row} className={cn(BET_COLUMNS, "h-[34px]")}>
+            <div key={row} className={cn(BET_COLUMNS, BET_ROW)}>
               <span />
               <Skeleton className="h-3" style={{ width: `${48 + ((i * 3 + row * 5) % 7) * 6}%` }} delay={i * 90 + row * 40} />
               <Skeleton className="h-2.5 w-14" delay={i * 90} />

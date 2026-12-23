@@ -35,7 +35,8 @@ export function whenLabel(bet: BetItem): string {
 /** Coluna do resultado na lista. */
 export function resultCell(bet: BetItem): { text: string; className: string } {
   const status = mapResultToStatus(bet);
-  if (status === "pendente") return { text: "aberta", className: "text-ink3" };
+  // Azul é o pendente no app todo; apagada fica só a devolvida, que já acabou.
+  if (status === "pendente") return { text: "aberta", className: "font-medium text-accent-text" };
   if (status === "cancelada") return { text: "devolvida", className: "text-ink3" };
   const profit = Number(bet.profit ?? 0);
   const cents = Math.round(profit * 100);
