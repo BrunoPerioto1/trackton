@@ -6,10 +6,13 @@ import { TipsDesktopSkeleton } from "@/components/tips/desktop/TipsDesktopSkelet
 
 import { ConferirDesktopSkeleton } from "@/components/conferir/desktop/ConferirDesktopSkeleton";
 
+import { HousesDesktopSkeleton } from "@/components/house/desktop/HousesSkeleton";
+
 const PAGES: Record<string, () => JSX.Element> = {
   "/dashboard": DashboardDesktopSkeleton,
   "/bets": ApostasDesktopSkeleton,
   "/tips": TipsDesktopSkeleton,
+  "/houses": HousesDesktopSkeleton,
   "/settlement": ConferirDesktopSkeleton,
 };
 

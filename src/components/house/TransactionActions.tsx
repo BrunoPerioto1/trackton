@@ -11,9 +11,12 @@ import { useInvalidateBetData } from "@/hooks/queries/use-invalidate";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { actionToast } from "@/lib/action-toast";
 import { getErrorMessage } from "@/lib/api-error";
-import { centsToDisplay, formatMoney } from "@/lib/format";
+import { centsToDisplay, formatDate, formatMoney, formatTime, houseDisplayName } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { HouseDialog } from "./HouseDialog";
+import { Check, Trash } from "@phosphor-icons/react";
+import { DeskModal, DeskModalBody, DeskModalFooter } from "@/components/desktop/modal";
+import { DK_PRIMARY, DK_SECONDARY } from "@/components/desktop/styles";
+import { KindSwitch, MoneyInput, type MoveKind } from "./desktop/house-dialogs";
 
 type Kind = "1" | "2" | "3";
 
@@ -27,6 +30,7 @@ const KINDS: { value: Kind; label: string; icon: typeof ArrowDownLeft }[] = [
 ];
 
 const KIND_BY_NAME: Record<string, Kind> = { DEPOSIT: "1", WITHDRAWAL: "2", ADJUSTMENT: "3" };
+const KIND_NAME: Record<Kind, MoveKind> = { "1": "DEPOSIT", "2": "WITHDRAWAL", "3": "ADJUSTMENT" };
 
 /**
  * "..." de uma movimentação no histórico: corrigir tipo/valor ou excluir o
@@ -37,7 +41,19 @@ const KIND_BY_NAME: Record<string, Kind> = { DEPOSIT: "1", WITHDRAWAL: "2", ADJU
  * A correção segue a Nova movimentação de cada tela: HouseDialog no desktop,
  * bottom sheet no mobile, com o mesmo seletor de tipo e o mesmo campo em R$.
  */
-export function TransactionActions({ tx, onChanged }: { tx: TransactionDto; onChanged: () => void }) {
+export function TransactionActions({
+  tx,
+  onChanged,
+  trigger,
+  balance,
+}: {
+  tx: TransactionDto;
+  onChanged: () => void;
+  /** Desktop: a própria linha abre a correção, no lugar do "...". */
+  trigger?: (edit: () => void) => React.ReactNode;
+  /** Saldo real atual, pra dizer na exclusão pra quanto ele volta. */
+  balance?: number;
+}) {
   const invalidate = useInvalidateBetData();
   const isMobile = useIsMobile();
   const [editing, setEditing] = useState(false);
@@ -91,6 +107,7 @@ export function TransactionActions({ tx, onChanged }: { tx: TransactionDto; onCh
     try {
       await deleteTransaction(tx.id);
       setConfirmDelete(false);
+      setEditing(false);
       await done("Movimentação excluída");
     } catch (err) {
       actionToast.error({ description: getErrorMessage(err, "Não foi possível excluir.") });
@@ -146,7 +163,6 @@ export function TransactionActions({ tx, onChanged }: { tx: TransactionDto; onCh
         )}
         <span className="text-lg opacity-45">R$</span>
         <Input
-          autoFocus={!isMobile}
           inputMode="numeric"
           placeholder="0,00"
           value={cents > 0 ? centsToDisplay(cents) : ""}
@@ -166,17 +182,24 @@ export function TransactionActions({ tx, onChanged }: { tx: TransactionDto; onCh
 
   const salvarLabel = busy ? "Salvando…" : "Salvar correção";
 
+  const houseName = houseDisplayName(tx.houseName);
+  const signed = formatMoney(Number(tx.value), { signed: true });
+
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <RowMenuButton aria-label="Ações da movimentação" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={openEdit}>Corrigir</DropdownMenuItem>
-          <DropdownMenuItem className="text-danger" onClick={() => setConfirmDelete(true)}>Excluir</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {trigger ? (
+        trigger(openEdit)
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <RowMenuButton aria-label="Ações da movimentação" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={openEdit}>Corrigir</DropdownMenuItem>
+            <DropdownMenuItem className="text-danger" onClick={() => setConfirmDelete(true)}>Excluir</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
       {isMobile ? (
         <BottomSheet
@@ -202,45 +225,61 @@ export function TransactionActions({ tx, onChanged }: { tx: TransactionDto; onCh
             {valor}
           </div>
         </BottomSheet>
-      ) : (
-        <HouseDialog
-          open={editing}
+      ) : editing && (
+        <DeskModal
+          open
           onClose={() => !busy && setEditing(false)}
           title="Corrigir movimentação"
-          houseName={tx.houseName}
+          subtitle={`${houseName} · ${formatDate(tx.createdAt)}, ${formatTime(tx.createdAt)}`}
         >
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void save();
             }}
-            className="space-y-4"
           >
-            {tipo}
-            {valor}
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <Button
-                type="button"
-                variant="ghost"
-                className="text-zinc-400 hover:text-foreground"
+            <DeskModalBody>
+              <KindSwitch value={KIND_NAME[kind]} onChange={(k) => setKind(KIND_BY_NAME[k])} disabled={busy} />
+              <MoneyInput
+                label="Valor"
+                cents={cents}
+                typed={cents > 0}
                 disabled={busy}
-                onClick={() => setEditing(false)}
-              >
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={!valid} loading={busy}>
-                {salvarLabel}
-              </Button>
-            </div>
+                onChange={(c) => setCents(c)}
+                hint={`antes ${signed}`}
+                prefix={
+                  isAdjust && (
+                    // Ajuste pode tirar saldo: o sinal é um clique (o campo só aceita número).
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setNegative((n) => !n)}
+                      aria-label={negative ? "Ajuste tira saldo (clicar para somar)" : "Ajuste soma saldo (clicar para tirar)"}
+                      className={cn("rounded-md border border-line px-2 text-[13px] font-semibold", negative ? "text-danger" : "text-success")}
+                    >
+                      {negative ? "−" : "+"}
+                    </button>
+                  )
+                }
+              />
+            </DeskModalBody>
+            <DeskModalFooter>
+              <button type="button" disabled={busy} onClick={() => setConfirmDelete(true)} className={DK_SECONDARY}>
+                <Trash size={14} /> Excluir lançamento
+              </button>
+              <button type="submit" disabled={!valid || busy} className={DK_PRIMARY}>
+                <Check size={14} weight="bold" /> {busy ? "Salvando…" : "Salvar"}
+              </button>
+            </DeskModalFooter>
           </form>
-        </HouseDialog>
+        </DeskModal>
       )}
 
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title="Excluir esta movimentação?"
-        description={`${formatMoney(Number(tx.value), { signed: true })} sai do histórico e o saldo real da casa é recalculado sem ela. Não dá pra desfazer.`}
+        description={`${signed} sai do histórico e o saldo da ${houseName} ${balance === undefined ? "é recalculado sem ela" : `volta para ${formatMoney(balance - Number(tx.value))}`}. Não dá pra desfazer.`}
         confirmLabel={busy ? "Excluindo…" : "Excluir"}
         destructive
         pending={busy}

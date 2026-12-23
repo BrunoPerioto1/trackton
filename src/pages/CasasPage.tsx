@@ -1,6 +1,6 @@
 import { houseMoney } from "@/lib/house-groups";
 import { MainLayout } from "@/components/layout/MainLayout";
-import { CasasApostaView } from "@/components/house/HouseView";
+import { HousesDesktop } from "@/components/house/desktop/HousesDesktop";
 import { CasasMobileView } from "@/components/house/mobile/CasasMobileView";
 import { useHouseBalances } from "@/hooks/queries/use-houses";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -14,9 +14,8 @@ export function CasasPage() {
   const withBalance = houses.filter((h) => houseMoney(h).available > 0).length;
   const subtitle = `${formatInt(houses.length)} casas · ${formatInt(withBalance)} com saldo`;
 
-  // O desktop monta o próprio cabeçalho: CSV e Saque em lote ficam nele e
-  // dependem do filtro da tela.
-  if (!isMobile) return <CasasApostaView />;
+  // O desktop monta o próprio cabeçalho: os filtros e ações dependem da tela.
+  if (!isMobile) return <HousesDesktop />;
 
   return (
     <MainLayout
