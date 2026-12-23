@@ -200,7 +200,7 @@ export function HousesDesktop() {
                   return (
                     <li key={house.houseId} className="border-t border-line first:border-t-0">
                       <button type="button" aria-current={active || undefined} onClick={() => setOpenId(house.houseId)} className={cn(HOUSE_COLUMNS, "h-[58px] w-full text-left", active ? "bg-soft" : "hover:bg-surface2/60")}>
-                        <HouseAvatar name={house.houseName} className="size-[30px] rounded-lg text-[11px]" />
+                        <HouseAvatar name={house.houseName} className="size-[30px] rounded-md text-[11px]" />
                         <span className="min-w-0">
                           <span className="block truncate text-[14px] font-medium">{houseDisplayName(house.houseName)}</span>
                           {shortfall < 0 && <span className="block truncate text-[12px] text-warning">a conferir {formatMoney(shortfall)}</span>}

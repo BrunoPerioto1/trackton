@@ -145,7 +145,7 @@ export function DashboardTab() {
                   {meta.label}
                   {index === 0 && <span className="ml-3 text-[12px] text-ink3">principal</span>}
                 </span>
-                <button type="button" disabled={busy || visible.length <= MIN_VISIBLE_KPIS} aria-label={`Remover ${meta.label}`} title={visible.length <= MIN_VISIBLE_KPIS ? `Mínimo de ${MIN_VISIBLE_KPIS} indicadores` : undefined} onClick={() => commit(visible.filter((r) => r.id !== kpi.id), [...hidden, kpi])} className="grid size-8 place-items-center rounded-lg text-ink3 hover:bg-surface2 hover:text-foreground disabled:opacity-30">
+                <button type="button" disabled={busy || visible.length <= MIN_VISIBLE_KPIS} aria-label={`Remover ${meta.label}`} title={visible.length <= MIN_VISIBLE_KPIS ? `Mínimo de ${MIN_VISIBLE_KPIS} indicadores` : undefined} onClick={() => commit(visible.filter((r) => r.id !== kpi.id), [...hidden, kpi])} className="grid size-8 place-items-center rounded-md text-ink3 hover:bg-surface2 hover:text-foreground disabled:opacity-30">
                   <X size={14} />
                 </button>
               </li>
@@ -162,7 +162,7 @@ export function DashboardTab() {
             </p>
             <div className="flex flex-wrap gap-2">
               {hidden.map((kpi) => (
-                <button key={kpi.id} type="button" disabled={saving || full} onClick={() => commit([...visible, { ...kpi, visible: true }], hidden.filter((r) => r.id !== kpi.id))} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[13px] text-ink2 hover:bg-surface2/60 hover:text-foreground disabled:opacity-45">
+                <button key={kpi.id} type="button" disabled={saving || full} onClick={() => commit([...visible, { ...kpi, visible: true }], hidden.filter((r) => r.id !== kpi.id))} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13px] text-ink2 hover:bg-surface2/60 hover:text-foreground disabled:opacity-45">
                   <Plus size={12} /> {DASHBOARD_KPI_REGISTRY[kpi.id].label}
                 </button>
               ))}
@@ -174,7 +174,7 @@ export function DashboardTab() {
       <Card id="colors-title" title="Cor dos resultados">
         <div role="radiogroup" aria-labelledby="colors-title" className="flex flex-wrap gap-2.5">
           {COLOR_MODES.map((m) => (
-            <button key={m.value} type="button" role="radio" aria-checked={colorMode === m.value} disabled={saving} onClick={() => updateColors(m.value === "neutral" ? { enabled: false } : { enabled: true, customEnabled: m.value === "custom" })} className={cn("flex h-[38px] items-center gap-2 rounded-lg border px-3 text-[13px]", colorMode === m.value ? "border-accent bg-soft" : "border-line hover:bg-surface2/60")}>
+            <button key={m.value} type="button" role="radio" aria-checked={colorMode === m.value} disabled={saving} onClick={() => updateColors(m.value === "neutral" ? { enabled: false } : { enabled: true, customEnabled: m.value === "custom" })} className={cn("flex h-[38px] items-center gap-2 rounded-md border px-3 text-[13px]", colorMode === m.value ? "border-accent bg-soft" : "border-line hover:bg-surface2/60")}>
               {m.dots.map((color, i) => <span key={i} className="size-2.5 rounded-full" style={{ background: color }} />)}
               <span className="ml-0.5">{m.label}</span>
             </button>

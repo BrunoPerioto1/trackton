@@ -21,9 +21,9 @@ export function DashboardDesktopSkeleton() {
       <div className={cn(DK_CARD, "p-6 pb-4")}>
         <div className="mb-4 flex h-[30px] items-center justify-between">
           <Skeleton className="h-4 w-36" delay={120} />
-          <Skeleton className="h-[30px] w-52 rounded-lg" delay={150} />
+          <Skeleton className="h-[30px] w-52 rounded-md" delay={150} />
         </div>
-        <Skeleton className="h-[330px] rounded-lg" delay={200} />
+        <Skeleton className="h-[330px] rounded-md" delay={200} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.34fr)_minmax(0,1fr)]">
@@ -36,7 +36,7 @@ export function DashboardDesktopSkeleton() {
               <Skeleton key={`w${i}`} className="mb-1 h-3 w-6" delay={260} />
             ))}
             {Array.from({ length: 35 }, (_, i) => (
-              <Skeleton key={i} className="h-[50px] rounded-lg" delay={280 + (i % 7) * 20} />
+              <Skeleton key={i} className="h-[50px] rounded-md" delay={280 + (i % 7) * 20} />
             ))}
           </div>
         </div>

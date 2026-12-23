@@ -87,7 +87,7 @@ function Panel({ row: { user, state }, actions }: { row: UserRow; actions: Admin
       </dl>
 
       {state.locked && (
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-danger/10 px-3 py-2.5 text-[12px] text-danger">
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-md bg-danger/10 px-3 py-2.5 text-[12px] text-danger">
           <span className="flex items-center gap-2"><LockSimple size={13} /> Login bloqueado até {formatSaoPaulo(user.lockedUntil)} ({user.failedLoginAttempts} tentativas)</span>
           <button type="button" disabled={pending} onClick={() => actions.unlock(user)} className="shrink-0 font-semibold hover:underline">Desbloquear</button>
         </div>
@@ -105,10 +105,10 @@ function Panel({ row: { user, state }, actions }: { row: UserRow; actions: Admin
           {date === null ? (
             <button type="button" onClick={() => setDate(user.accessUntil ? toSaoPauloInput(user.accessUntil) : "")} className={cn(link, "mt-2")}>Outra data</button>
           ) : (
-            <div className="mt-2 flex flex-col gap-2 rounded-lg border border-line p-3">
+            <div className="mt-2 flex flex-col gap-2 rounded-md border border-line p-3">
               <label className="flex flex-col gap-1.5 text-[12px] text-ink2">
                 Vence em (horário de Brasília)
-                <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} className="h-9 rounded-lg border border-line bg-background px-2 text-[13px] outline-none focus:border-accent" />
+                <input type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} className="h-9 rounded-md border border-line bg-background px-2 text-[13px] outline-none focus:border-accent" />
               </label>
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setDate(null)} className={DK_SECONDARY}>Cancelar</button>
@@ -229,7 +229,7 @@ export function UsersDesktop({ view }: { view: AdminUsersView }) {
                 <Skeleton className="h-4 w-32" />
                 <Skeleton className="h-3 w-44" />
                 {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-8 w-full" delay={i * 60} />)}
-                <Skeleton className="h-[34px] w-full rounded-lg" delay={300} />
+                <Skeleton className="h-[34px] w-full rounded-md" delay={300} />
               </div>
             )}
           </aside>

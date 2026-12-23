@@ -173,7 +173,7 @@ export function ProfitCard({
             {formatMoney(first.balance, { cents: false })} → {formatMoney(final.balance, { cents: false })}
           </span>
         )}
-        <div role="group" aria-label="Gráfico" className="ml-auto flex gap-0.5 rounded-lg border border-line p-0.5">
+        <div role="group" aria-label="Gráfico" className="ml-auto flex gap-0.5 rounded-md border border-line p-0.5">
           {options.map((o) => (
             <button
               key={o.value}

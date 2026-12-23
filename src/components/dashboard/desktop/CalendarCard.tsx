@@ -103,7 +103,7 @@ export function CalendarCard({
               aria-label={label}
               title={label}
               className={cn(
-                "flex h-[50px] min-w-0 flex-col justify-between rounded-lg px-2.5 py-1.5 text-left",
+                "flex h-[50px] min-w-0 flex-col justify-between rounded-md px-2.5 py-1.5 text-left",
                 point && "cursor-pointer transition-[filter] hover:brightness-125",
                 point && !token && "bg-surface2",
                 selected === day && point && "ring-2 ring-inset ring-accent-text",

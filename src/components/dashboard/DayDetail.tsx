@@ -5,34 +5,14 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ArrowRight, CaretLeft, CaretRight, X } from "@phosphor-icons/react";
-import { getBets, ResultIdEnum, type BetItem } from "@/api/routes/get-bets";
+import { getBets } from "@/api/routes/get-bets";
 import { BottomSheet } from "@/components/apostas/BottomSheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { outcomeOf, type Outcome } from "@/lib/bet-outcome";
 import { performanceColor, type DashboardPreferences } from "@/lib/dashboard-preferences";
 import { formatMoney, formatOdd, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-type Outcome = "green" | "red" | "void" | "pending";
-
-// Cashout vale pelo sinal do que voltou; meia ganha/perdida contam como green/red.
-function outcomeOf(bet: BetItem): Outcome {
-  const profit = Number(bet.profit ?? 0);
-  switch (bet.resultId) {
-    case ResultIdEnum.PENDING:
-      return "pending";
-    case ResultIdEnum.WON:
-    case ResultIdEnum.HALF_WON:
-      return "green";
-    case ResultIdEnum.LOST:
-    case ResultIdEnum.HALF_LOST:
-      return "red";
-    case ResultIdEnum.CANCELED:
-      return "void";
-    default:
-      return profit > 0 ? "green" : profit < 0 ? "red" : "void";
-  }
-}
 
 // Ordem das abas e dos segmentos da barra: o que decidiu primeiro.
 const OUTCOMES: { key: Outcome; label: string }[] = [

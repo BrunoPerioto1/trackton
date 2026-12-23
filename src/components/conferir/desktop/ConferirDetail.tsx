@@ -18,7 +18,7 @@ export interface NavProps {
   onNext?: () => void;
 }
 
-const NAV = "grid size-8 place-items-center rounded-lg text-ink2 hover:bg-surface2 hover:text-foreground disabled:opacity-35";
+const NAV = "grid size-8 place-items-center rounded-md text-ink2 hover:bg-surface2 hover:text-foreground disabled:opacity-35";
 
 /** Corpo rola; contador em cima, ações presas embaixo à direita. */
 function Frame({ kind, position, total, onPrev, onNext, children, actions, inert }: NavProps & { kind: string; children: ReactNode; actions: ReactNode; inert?: boolean }) {
@@ -182,7 +182,7 @@ export function ManualDetailDesktop({
               role="radio"
               aria-checked={active}
               onClick={() => onChoice(resultId)}
-              className={cn("rounded-lg border px-3.5 py-3 text-left", !active && "border-line hover:bg-surface2")}
+              className={cn("rounded-md border px-3.5 py-3 text-left", !active && "border-line hover:bg-surface2")}
               style={active ? { borderColor: tone, background: `color-mix(in srgb, ${tone} 10%, transparent)`, color: tone } : undefined}
             >
               <span className="block text-[14px] font-semibold">{option.label}</span>

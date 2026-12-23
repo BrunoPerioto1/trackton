@@ -7,7 +7,7 @@ export function AdminRowsSkeleton({ rows = 8, height = "h-[52px]" }: { rows?: nu
     <div role="status" aria-label="Carregando">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className={cn("flex items-center gap-3 border-t border-line px-6 first:border-t-0", height)}>
-          <Skeleton className="size-7 shrink-0 rounded-lg" delay={i * 50} />
+          <Skeleton className="size-7 shrink-0 rounded-md" delay={i * 50} />
           <Skeleton className="h-3" style={{ width: `${18 + (i % 4) * 5}%` }} delay={i * 50} />
           <Skeleton className="ml-auto h-3 w-20" delay={i * 50} />
           <Skeleton className="h-3 w-12" delay={i * 50} />

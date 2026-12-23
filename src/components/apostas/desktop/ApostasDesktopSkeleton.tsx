@@ -41,7 +41,7 @@ export function BetPanelSkeleton() {
     <div className="p-6" aria-hidden="true">
       <Skeleton className="h-3 w-40" />
       <Skeleton className="mt-5 h-5 w-52" delay={60} />
-      <Skeleton className="mt-4 h-[52px] w-full rounded-lg" delay={120} />
+      <Skeleton className="mt-4 h-[52px] w-full rounded-md" delay={120} />
       <div className="mt-4 divide-y divide-line">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex h-10 items-center justify-between">
@@ -51,8 +51,8 @@ export function BetPanelSkeleton() {
         ))}
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <Skeleton className="h-[34px] rounded-lg" />
-        <Skeleton className="h-[34px] rounded-lg" />
+        <Skeleton className="h-[34px] rounded-md" />
+        <Skeleton className="h-[34px] rounded-md" />
       </div>
     </div>
   );

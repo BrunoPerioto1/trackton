@@ -5,7 +5,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ResultIdEnum } from "@/api/routes/get-bets";
 import { cn } from "@/lib/utils";
 
-const BUTTON = "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium disabled:pointer-events-none disabled:opacity-45";
+const BUTTON = "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium disabled:pointer-events-none disabled:opacity-45";
 
 function Action({ icon: IconComponent, label, onClick, disabled, className }: { icon: Icon; label: string; onClick: () => void; disabled: boolean; className: string }) {
   return (

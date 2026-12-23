@@ -64,7 +64,7 @@ export function TipOddDialog({
         <DeskModalBody>
           <label className="flex flex-col gap-1.5 text-[12px] text-ink2">
             Odd que está na casa agora
-            <span className="flex h-10 items-center gap-2 rounded-lg border border-line bg-background px-3 focus-within:border-accent">
+            <span className="flex h-10 items-center gap-2 rounded-md border border-line bg-background px-3 focus-within:border-accent">
               <input
                 autoFocus
                 inputMode="decimal"
@@ -79,7 +79,7 @@ export function TipOddDialog({
           </label>
 
           {verdict && (
-            <div aria-live="polite" className={cn("rounded-lg px-3.5 py-3", verdict.box)}>
+            <div aria-live="polite" className={cn("rounded-md px-3.5 py-3", verdict.box)}>
               <p className={cn("flex items-center gap-1.5 text-[13px] font-semibold", verdict.text)}>
                 <verdict.icon size={15} weight="bold" /> {verdict.title}
               </p>

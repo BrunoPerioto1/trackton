@@ -57,7 +57,7 @@ export function BetPanel({ bet, onEdit, onDuplicate, onDelete, onFinalize }: Bet
         <p className="min-w-0 truncate text-[12px] tabular-nums text-ink3">{gameTitle(bet)} · {whenLabel(bet)}</p>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" aria-label="Mais ações da aposta" className="-my-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink3 hover:bg-surface2 hover:text-foreground">
+            <button type="button" aria-label="Mais ações da aposta" className="-my-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink3 hover:bg-surface2 hover:text-foreground">
               <DotsThree size={18} weight="bold" />
             </button>
           </DropdownMenuTrigger>
@@ -74,7 +74,7 @@ export function BetPanel({ bet, onEdit, onDuplicate, onDelete, onFinalize }: Bet
         <h2 className="mt-4 text-[18px] font-semibold leading-snug">{bet.market}</h2>
       )}
 
-      <div className={cn("mt-4 flex h-[52px] items-center justify-between gap-3 rounded-lg px-4", box.box)}>
+      <div className={cn("mt-4 flex h-[52px] items-center justify-between gap-3 rounded-md px-4", box.box)}>
         <span className={cn("text-[13px] font-semibold", box.text)}>{box.word}</span>
         {!pending && (
           <span className={cn("text-[20px] font-semibold tabular-nums", box.text)}>

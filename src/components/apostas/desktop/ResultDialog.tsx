@@ -75,7 +75,7 @@ export function ResultDialog({
               disabled={o.id === ResultIdEnum.PENDING && current === ResultIdEnum.PENDING}
               onClick={() => setChosen(o.id)}
               className={cn(
-                "flex h-[38px] w-full items-center gap-2.5 rounded-lg px-3 text-left text-[13px] disabled:opacity-40",
+                "flex h-[38px] w-full items-center gap-2.5 rounded-md px-3 text-left text-[13px] disabled:opacity-40",
                 chosen === o.id ? "bg-soft" : "hover:bg-surface2",
               )}
             >

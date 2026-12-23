@@ -6,13 +6,13 @@ function CardSkeleton({ rows = 0, fields = 0, delay = 0, tall }: { rows?: number
   return (
     <div className={cn(DK_CARD, "p-6")}>
       <Skeleton className="h-3.5 w-32" delay={delay} />
-      {tall && <Skeleton className={cn("mt-4 w-full rounded-lg", tall)} delay={delay + 40} />}
+      {tall && <Skeleton className={cn("mt-4 w-full rounded-md", tall)} delay={delay + 40} />}
       {fields > 0 && (
         <div className="mt-4 grid gap-3" style={{ gridTemplateColumns: `repeat(${fields}, minmax(0,1fr))` }}>
           {Array.from({ length: fields }, (_, i) => (
             <div key={i}>
               <Skeleton className="h-3 w-20" delay={delay + i * 50} />
-              <Skeleton className="mt-2 h-10 rounded-lg" delay={delay + i * 50} />
+              <Skeleton className="mt-2 h-10 rounded-md" delay={delay + i * 50} />
             </div>
           ))}
         </div>
@@ -25,7 +25,7 @@ function CardSkeleton({ rows = 0, fields = 0, delay = 0, tall }: { rows?: number
                 <Skeleton className="h-3 w-28" delay={delay + i * 50} />
                 <Skeleton className="h-2.5 w-48" delay={delay + i * 50} />
               </span>
-              <Skeleton className="h-[34px] w-28 rounded-lg" delay={delay + i * 50} />
+              <Skeleton className="h-[34px] w-28 rounded-md" delay={delay + i * 50} />
             </div>
           ))}
         </div>

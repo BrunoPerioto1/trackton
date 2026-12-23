@@ -122,7 +122,7 @@ export function AppSidebar({ collapsed = false, setCollapsed = () => {} }: AppSi
           title={collapsed ? item.label : undefined}
           aria-label={collapsed ? item.label : undefined}
           className={cn(
-            "flex h-[34px] items-center gap-2.5 rounded-lg text-sm transition-colors",
+            "flex h-[34px] items-center gap-2.5 rounded-md text-sm transition-colors",
             collapsed ? "justify-center" : "px-2.5",
             isActive ? "bg-surface2 font-medium text-foreground" : "text-ink2 hover:bg-surface2/60 hover:text-foreground",
           )}
@@ -200,7 +200,7 @@ export function AppSidebar({ collapsed = false, setCollapsed = () => {} }: AppSi
           <DropdownMenuTrigger
             aria-label="Opções da conta"
             className={cn(
-              "mt-2 flex w-full items-center gap-2.5 rounded-lg py-1.5 text-left transition-colors hover:bg-surface2/60",
+              "mt-2 flex w-full items-center gap-2.5 rounded-md py-1.5 text-left transition-colors hover:bg-surface2/60",
               collapsed ? "justify-center" : "px-2.5",
             )}
           >

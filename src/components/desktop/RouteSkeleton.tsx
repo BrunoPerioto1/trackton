@@ -38,7 +38,7 @@ export function RouteSkeleton({ path }: { path: string }) {
     <div className="px-9 pb-9" role="status" aria-label="Carregando">
       <div className="flex items-center justify-between py-6">
         <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-[34px] w-72 rounded-lg" delay={60} />
+        <Skeleton className="h-[34px] w-72 rounded-md" delay={60} />
       </div>
       {Body ? <Body /> : <Skeleton className="h-64 w-full rounded-xl" delay={120} />}
     </div>

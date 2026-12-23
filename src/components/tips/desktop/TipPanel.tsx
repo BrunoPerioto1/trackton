@@ -22,7 +22,7 @@ export interface TipPanelActions {
   canPlanilhar: () => boolean;
 }
 
-const CONTROL = "flex h-10 items-center gap-2 rounded-lg border border-line bg-background px-3 text-[13px] focus-within:border-accent";
+const CONTROL = "flex h-10 items-center gap-2 rounded-md border border-line bg-background px-3 text-[13px] focus-within:border-accent";
 
 /** Formulário direto no painel: o clique em "Planilhar" é a confirmação. */
 function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: TipItem } & Omit<TipPanelActions, "onUndismiss">) {
@@ -92,7 +92,7 @@ function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: Tip
       <label className="flex flex-col gap-1.5 text-[12px] text-ink2">
         Casa
         <Select value={houseId?.toString() ?? ""} onValueChange={(v) => form.setHouseIds([Number(v)])}>
-          <SelectTrigger className="h-10 min-h-10 rounded-lg border-line bg-background text-[13px] sm:min-h-10 sm:text-[13px]">
+          <SelectTrigger className="h-10 min-h-10 rounded-md border-line bg-background text-[13px] sm:min-h-10 sm:text-[13px]">
             <SelectValue placeholder={tip.house ? houseDisplayName(tip.house) : "Escolha"} />
           </SelectTrigger>
           <SelectContent>
@@ -193,7 +193,7 @@ export function TipPanel({ tip, now, ...actions }: { tip: TipItem; now: Date } &
       </div>
 
       {late && (
-        <div className="mt-3 flex gap-2.5 rounded-lg bg-warn-soft px-3.5 py-3">
+        <div className="mt-3 flex gap-2.5 rounded-md bg-warn-soft px-3.5 py-3">
           <Clock size={15} className="mt-0.5 shrink-0 text-warning" />
           <div>
             <p className="text-[13px] font-semibold text-warning">{timing.headline}</p>
@@ -205,9 +205,9 @@ export function TipPanel({ tip, now, ...actions }: { tip: TipItem; now: Date } &
       <h2 className="mt-4 text-[18px] font-semibold leading-snug">{tip.market ?? "Mercado não identificado"}</h2>
 
       {tip.overload ? (
-        <TipOverloadNote overload={tip.overload} className="mt-3 rounded-lg px-3 py-2.5 [&_div]:text-[13px]" />
+        <TipOverloadNote overload={tip.overload} className="mt-3 rounded-md px-3 py-2.5 [&_div]:text-[13px]" />
       ) : (
-        tip.isAviso && <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2.5 text-[12px] text-warning">Sobrecarga: confira a odd na casa antes de apostar.</p>
+        tip.isAviso && <p className="mt-3 rounded-md bg-warn-soft px-3 py-2.5 text-[12px] text-warning">Sobrecarga: confira a odd na casa antes de apostar.</p>
       )}
 
       {pending ? (

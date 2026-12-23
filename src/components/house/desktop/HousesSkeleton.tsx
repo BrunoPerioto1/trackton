@@ -25,7 +25,7 @@ export function HouseListSkeleton() {
     <div aria-hidden="true">
       {Array.from({ length: 7 }, (_, i) => (
         <div key={i} className={cn(HOUSE_COLUMNS, "h-[58px] border-t border-line first:border-t-0")}>
-          <Skeleton className="size-[30px] rounded-lg" delay={i * 50} />
+          <Skeleton className="size-[30px] rounded-md" delay={i * 50} />
           <Skeleton className="h-3" style={{ width: `${30 + (i % 4) * 8}%` }} delay={i * 50} />
           <Skeleton className="h-2.5 w-12" delay={i * 50} />
           <Skeleton className="h-3 w-20 justify-self-end" delay={i * 50} />
@@ -43,8 +43,8 @@ export function HousePanelSkeleton() {
       <Skeleton className="mt-5 h-7 w-40" delay={60} />
       <Skeleton className="mt-3 h-3 w-52" delay={90} />
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <Skeleton className="h-[34px] rounded-lg" delay={120} />
-        <Skeleton className="h-[34px] rounded-lg" delay={120} />
+        <Skeleton className="h-[34px] rounded-md" delay={120} />
+        <Skeleton className="h-[34px] rounded-md" delay={120} />
       </div>
       <Skeleton className="mt-6 h-3 w-28" delay={150} />
       {[0, 1, 2, 3, 4].map((i) => (

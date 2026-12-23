@@ -2,7 +2,7 @@ import type React from "react";
 import { DK_CARD } from "@/components/desktop/styles";
 import { cn } from "@/lib/utils";
 
-export const FIELD = "h-10 w-full rounded-lg border border-line bg-background px-3 text-[13px] text-foreground outline-none placeholder:text-ink3 focus:border-accent disabled:opacity-60";
+export const FIELD = "h-10 w-full rounded-md border border-line bg-background px-3 text-[13px] text-foreground outline-none placeholder:text-ink3 focus:border-accent disabled:opacity-60";
 
 /** Card de uma seção de Configurações: título, explicação e conteúdo. */
 export function Card({ id, title, description, badge, children }: {
@@ -64,7 +64,7 @@ export function SaveBar({ saving, canSave, onSave, onDiscard }: { saving: boolea
     <div role="region" aria-label="Alterações não salvas" className={cn(DK_CARD, "sticky bottom-4 z-20 flex animate-rise items-center gap-3 px-4 py-3")}>
       <span className="flex-1 text-[13px] text-ink2">Alterações não salvas</span>
       <button type="button" onClick={onDiscard} disabled={saving} className="h-[34px] px-3 text-[13px] text-ink2 hover:text-foreground">Descartar</button>
-      <button type="button" onClick={onSave} disabled={!canSave} className="h-[34px] rounded-lg bg-accent px-3.5 text-[13px] font-medium text-white disabled:opacity-50">
+      <button type="button" onClick={onSave} disabled={!canSave} className="h-[34px] rounded-md bg-accent px-3.5 text-[13px] font-medium text-white disabled:opacity-50">
         {saving ? "Salvando…" : "Salvar alterações"}
       </button>
     </div>

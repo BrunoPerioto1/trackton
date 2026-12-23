@@ -112,7 +112,7 @@ export function HousePanel({ house, onMove }: { house: HouseBalanceDto; onMove: 
         <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold">{name}</h2>
         {house.websiteUrl && (
           // noreferrer junto do _blank: sem ele a aba da casa recebe window.opener.
-          <a href={house.websiteUrl} target="_blank" rel="noopener noreferrer" aria-label={`Abrir site da ${name}`} title={`Abrir ${siteLabel(house.websiteUrl)}`} className="grid size-8 place-items-center rounded-lg text-ink2 hover:bg-surface2">
+          <a href={house.websiteUrl} target="_blank" rel="noopener noreferrer" aria-label={`Abrir site da ${name}`} title={`Abrir ${siteLabel(house.websiteUrl)}`} className="grid size-8 place-items-center rounded-md text-ink2 hover:bg-surface2">
             <ArrowSquareOut size={15} />
           </a>
         )}
@@ -134,7 +134,7 @@ export function HousePanel({ house, onMove }: { house: HouseBalanceDto; onMove: 
       </p>
 
       {shortfall < 0 && (
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-warn-soft px-3.5 py-2.5">
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-md bg-warn-soft px-3.5 py-2.5">
           <p className="text-[12px] text-warning">A conferir: {formatMoney(shortfall)} sem lançamento</p>
           <button type="button" onClick={() => onMove("ADJUSTMENT")} className="shrink-0 text-[12px] font-semibold text-warning hover:underline">Conciliar</button>
         </div>

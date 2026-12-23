@@ -3,7 +3,7 @@ import { DK_PRIMARY } from "@/components/desktop/styles";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const GHOST = "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium hover:bg-foreground/[0.07]";
+const GHOST = "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[13px] font-medium hover:bg-foreground/[0.07]";
 
 export function TipsBulkBar({
   count,

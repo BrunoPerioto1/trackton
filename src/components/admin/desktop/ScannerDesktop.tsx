@@ -31,7 +31,7 @@ import { AdminCard, AdminLayout, Badge, Chips } from "./AdminLayout";
 import { AdminRowsSkeleton } from "./AdminSkeleton";
 
 const GRID = "grid grid-cols-[minmax(0,1fr)_132px_repeat(4,64px)_64px] items-center gap-x-1 px-4 xl:grid-cols-[minmax(0,1fr)_200px_repeat(4,92px)_68px] xl:gap-x-2 xl:px-6";
-const ICON = "grid size-8 place-items-center rounded-lg text-ink3 hover:bg-surface2 hover:text-foreground";
+const ICON = "grid size-8 place-items-center rounded-md text-ink3 hover:bg-surface2 hover:text-foreground";
 
 function Toggle({ checked, title, dim, onChange }: { checked: boolean | "mixed"; title: string; dim?: boolean; onChange: () => void }) {
   return (

@@ -27,7 +27,7 @@ const FILTERS = [
   { id: "inactive", label: "Inativas", test: (h: AdminHouse) => !h.isActive },
 ] as const;
 
-const ICON = "grid size-8 place-items-center rounded-lg text-ink3 hover:bg-surface2 hover:text-foreground disabled:opacity-30";
+const ICON = "grid size-8 place-items-center rounded-md text-ink3 hover:bg-surface2 hover:text-foreground disabled:opacity-30";
 
 function Row({ house, onEdit }: { house: AdminHouse; onEdit: () => void }) {
   const { pending, adding, setAdding, newAlias, setNewAlias, addAlias, toggleActive } = useHouseRowEditor(house);

@@ -28,7 +28,7 @@ export const MOVE_KINDS: { value: MoveKind; label: string; icon: typeof ArrowDow
 /** Depósito · Saque · Ajuste, o mesmo seletor na nova e na correção. */
 export function KindSwitch({ value, onChange, disabled }: { value: MoveKind; onChange: (k: MoveKind) => void; disabled?: boolean }) {
   return (
-    <div role="radiogroup" aria-label="Tipo" className="grid grid-cols-3 gap-1 rounded-lg border border-line p-1">
+    <div role="radiogroup" aria-label="Tipo" className="grid grid-cols-3 gap-1 rounded-md border border-line p-1">
       {MOVE_KINDS.map((k) => (
         <button
           key={k.value}
@@ -61,7 +61,7 @@ export function MoneyInput({ label, cents, typed, onChange, hint, disabled, pref
   return (
     <label className="flex flex-col gap-1.5 text-[12px] text-ink2">
       {label}
-      <span className="flex h-10 items-center gap-2 rounded-lg border border-line bg-background px-3 focus-within:border-accent">
+      <span className="flex h-10 items-center gap-2 rounded-md border border-line bg-background px-3 focus-within:border-accent">
         {prefix}
         <span className="text-[13px] text-foreground">R$</span>
         <input
@@ -136,7 +136,7 @@ export function NewMovementDialog({
             <label className="flex flex-col gap-1.5 text-[12px] text-ink2">
               Casa
               <Select value={houseId?.toString() ?? ""} onValueChange={(v) => setHouseId(Number(v))}>
-                <SelectTrigger className="h-10 min-h-10 rounded-lg border-line bg-background text-[13px] sm:min-h-10 sm:text-[13px]">
+                <SelectTrigger className="h-10 min-h-10 rounded-md border-line bg-background text-[13px] sm:min-h-10 sm:text-[13px]">
                   <SelectValue placeholder="Escolha" />
                 </SelectTrigger>
                 <SelectContent>
@@ -245,7 +245,7 @@ export function AccountsDialog({ houseId, houseName, onClose }: { houseId: numbe
                     )}
                     <p className={cn("text-[12px]", a.isActive ? "text-ink3" : "text-warning")}>{a.isActive ? "ativa" : "pausada"}</p>
                   </div>
-                  <button type="button" aria-label={`Renomear ${a.name}`} onClick={() => setEditing({ id: a.id, name: a.name })} className="grid size-8 place-items-center rounded-lg text-ink2 hover:bg-surface2">
+                  <button type="button" aria-label={`Renomear ${a.name}`} onClick={() => setEditing({ id: a.id, name: a.name })} className="grid size-8 place-items-center rounded-md text-ink2 hover:bg-surface2">
                     <PencilSimple size={15} />
                   </button>
                   <button
@@ -259,7 +259,7 @@ export function AccountsDialog({ houseId, houseName, onClose }: { houseId: numbe
                   >
                     <span className="size-4 rounded-full bg-white shadow" />
                   </button>
-                  <button type="button" aria-label={`Remover ${a.name}`} disabled={busy} onClick={() => setRemoving(a)} className="grid size-8 place-items-center rounded-lg text-ink3 hover:bg-surface2 hover:text-danger">
+                  <button type="button" aria-label={`Remover ${a.name}`} disabled={busy} onClick={() => setRemoving(a)} className="grid size-8 place-items-center rounded-md text-ink3 hover:bg-surface2 hover:text-danger">
                     <Trash size={15} />
                   </button>
                 </li>

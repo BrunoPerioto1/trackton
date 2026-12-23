@@ -86,14 +86,14 @@ function RefusedHouses({ me, onSaved }: { me: MeResponse; onSaved: (me: MeRespon
         const name = houseDisplayName(h.name);
         return (
           <Row key={h.id} title={name} sub={mode === "warn" ? "A tip chega com aviso" : "A tip nem chega"}>
-            <div role="radiogroup" aria-label={`Tip da ${name}`} className="flex gap-1 rounded-lg border border-line p-0.5">
+            <div role="radiogroup" aria-label={`Tip da ${name}`} className="flex gap-1 rounded-md border border-line p-0.5">
               {MODES.map((m) => (
                 <button key={m.value} type="button" role="radio" aria-checked={mode === m.value} disabled={saving} onClick={() => setHouse(h.id, m.value)} className={cn("h-7 rounded-md px-3 text-[13px]", mode === m.value ? "bg-surface2 font-medium" : "text-ink3 hover:text-foreground")}>
                   {m.label}
                 </button>
               ))}
             </div>
-            <button type="button" disabled={saving} onClick={() => setHouse(h.id, null)} aria-label={`Tirar ${name} das recusadas`} className="grid size-8 place-items-center rounded-lg text-ink3 hover:bg-surface2 hover:text-danger">
+            <button type="button" disabled={saving} onClick={() => setHouse(h.id, null)} aria-label={`Tirar ${name} das recusadas`} className="grid size-8 place-items-center rounded-md text-ink3 hover:bg-surface2 hover:text-danger">
               <X size={14} />
             </button>
           </Row>
@@ -101,7 +101,7 @@ function RefusedHouses({ me, onSaved }: { me: MeResponse; onSaved: (me: MeRespon
       })}
 
       {adding ? (
-        <div className="mt-3 rounded-lg border border-line">
+        <div className="mt-3 rounded-md border border-line">
           <label className="flex h-10 items-center gap-2 px-3">
             <MagnifyingGlass size={14} className="text-ink3" />
             <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setAdding(false)} placeholder="Buscar casa para recusar" aria-label="Buscar casa para recusar" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-ink3" />

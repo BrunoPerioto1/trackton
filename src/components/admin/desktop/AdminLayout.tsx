@@ -55,7 +55,7 @@ export function Chips<T extends string | number | null>({ options, value, onChan
             role="tab"
             aria-selected={value === o.value}
             onClick={() => onChange(o.value)}
-            className={cn("flex h-[30px] items-center gap-1.5 rounded-lg px-2.5 text-[13px]", value === o.value ? "bg-surface2 font-medium" : "text-ink2 hover:bg-surface2/60")}
+            className={cn("flex h-[30px] items-center gap-1.5 rounded-md px-2.5 text-[13px]", value === o.value ? "bg-surface2 font-medium" : "text-ink2 hover:bg-surface2/60")}
           >
             {o.label}
             {o.count !== undefined && <span className="text-[12px] tabular-nums text-ink3">{o.count}</span>}

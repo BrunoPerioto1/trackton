@@ -41,15 +41,15 @@ export function TipPanelSkeleton() {
       <Skeleton className="h-3 w-40" />
       <Skeleton className="mt-5 h-5 w-56" delay={60} />
       <div className="mt-5 grid grid-cols-2 gap-3">
-        <Skeleton className="h-10 rounded-lg" delay={90} />
-        <Skeleton className="h-10 rounded-lg" delay={90} />
+        <Skeleton className="h-10 rounded-md" delay={90} />
+        <Skeleton className="h-10 rounded-md" delay={90} />
       </div>
-      <Skeleton className="mt-5 h-10 w-full rounded-lg" delay={120} />
+      <Skeleton className="mt-5 h-10 w-full rounded-md" delay={120} />
       <Skeleton className="mt-5 h-3 w-48" delay={150} />
-      <Skeleton className="mt-4 h-10 w-full rounded-lg" delay={180} />
+      <Skeleton className="mt-4 h-10 w-full rounded-md" delay={180} />
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <Skeleton className="h-[34px] rounded-lg" />
-        <Skeleton className="h-[34px] rounded-lg" />
+        <Skeleton className="h-[34px] rounded-md" />
+        <Skeleton className="h-[34px] rounded-md" />
       </div>
     </div>
   );

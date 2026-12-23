@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ArrowRight } from "@phosphor-icons/react";
 import { getBets, ResultIdEnum, type BetItem } from "@/api/routes/get-bets";
+import { outcomeOf, type Outcome } from "@/lib/bet-outcome";
 import { performanceColor, type DashboardPreferences } from "@/lib/dashboard-preferences";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { DK_CARD } from "@/components/desktop/styles";
@@ -12,6 +14,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 export const DAY_ROWS = 5;
+
+const OUTCOME_TABS: { key: Outcome; label: string }[] = [
+  { key: "green", label: "Ganhas" },
+  { key: "red", label: "Perdidas" },
+  { key: "pending", label: "Abertas" },
+  { key: "void", label: "Devolvidas" },
+];
 
 function dayTitle(day: string) {
   const date = parseISO(day);
@@ -25,17 +34,22 @@ function dayTitle(day: string) {
 
 export function DayRowsSkeleton() {
   return (
-    <div className="divide-y divide-line">
-      {Array.from({ length: DAY_ROWS }, (_, i) => (
-        <div key={i} className="flex h-[53px] items-center justify-between gap-3">
-          <div className="space-y-2">
-            <Skeleton className="h-3.5 w-40" delay={i * 60} />
-            <Skeleton className="h-3 w-28" delay={i * 60 + 30} />
+    <>
+      <div className="mb-1 flex h-7 gap-1">
+        {[64, 72, 76].map((width, i) => <Skeleton key={width} className="h-7 rounded-md" style={{ width }} delay={i * 40} />)}
+      </div>
+      <div className="divide-y divide-line">
+        {Array.from({ length: DAY_ROWS }, (_, i) => (
+          <div key={i} className="flex h-[53px] items-center justify-between gap-3">
+            <div className="space-y-2">
+              <Skeleton className="h-3.5 w-40" delay={i * 60} />
+              <Skeleton className="h-3 w-28" delay={i * 60 + 30} />
+            </div>
+            <Skeleton className="h-3.5 w-16" delay={i * 60} />
           </div>
-          <Skeleton className="h-3.5 w-16" delay={i * 60} />
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -65,14 +79,25 @@ export function DayCard({
   });
   const bets = data?.data ?? [];
   const count = data?.total ?? bets.length;
+  const counts: Record<Outcome, number> = { green: 0, red: 0, pending: 0, void: 0 };
   let total = 0;
   let staked = 0;
   let settled = 0;
   for (const bet of bets) {
+    counts[outcomeOf(bet)] += 1;
     total += Number(bet.profit ?? 0);
     staked += Number(bet.stake);
     if (bet.resultId !== ResultIdEnum.PENDING) settled += Number(bet.stake);
   }
+
+  // O filtro vale só pro dia em que foi escolhido, e enquanto houver aposta nele.
+  const [picked, setPicked] = useState<{ day: string; key: Outcome } | null>(null);
+  const tab = picked?.day === day && counts[picked.key] > 0 ? picked.key : null;
+  const shown = tab ? bets.filter((bet) => outcomeOf(bet) === tab) : bets;
+  const tabs = [
+    { key: null, label: "Todas", n: count },
+    ...OUTCOME_TABS.filter((o) => counts[o.key] > 0).map((o) => ({ ...o, n: counts[o.key] })),
+  ];
 
   const params = new URLSearchParams({ de: day, ate: day });
   if (houseIds.length) params.set("houseId", houseIds.join(","));
@@ -99,19 +124,38 @@ export function DayCard({
       ) : bets.length === 0 ? (
         <p className="flex flex-1 items-center justify-center text-[13px] text-ink2">Nenhuma aposta neste dia.</p>
       ) : (
-        <ul className="divide-y divide-line">
-          {bets.slice(0, DAY_ROWS).map((bet) => (
-            <li key={bet.id} className="flex h-[53px] items-center gap-3">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium leading-5">{bet.market}</span>
-                <span className="block truncate text-xs leading-4 text-ink3">{[bet.game, bet.houseName].filter(Boolean).join(" · ")}</span>
-              </span>
-              <span className="shrink-0 text-sm tabular-nums">
-                <Result bet={bet} colors={colors} />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="-ml-2 mb-1 flex h-7 gap-1 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="Filtrar por resultado">
+            {tabs.map(({ key, label, n }) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={tab === key}
+                onClick={() => setPicked(key && { day, key })}
+                className={cn(
+                  "flex shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors",
+                  tab === key ? "bg-surface2 text-foreground" : "text-ink2 hover:text-foreground",
+                )}
+              >
+                {label} <span className="tabular-nums text-ink3">{n}</span>
+              </button>
+            ))}
+          </div>
+          {/* Altura da lista cheia: filtrar não encolhe o card. */}
+          <ul className="divide-y divide-line" style={{ minHeight: Math.min(bets.length, DAY_ROWS) * 53 }}>
+            {shown.slice(0, DAY_ROWS).map((bet) => (
+              <li key={bet.id} className="flex h-[53px] items-center gap-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium leading-5">{bet.market}</span>
+                  <span className="block truncate text-xs leading-4 text-ink3">{[bet.game, bet.houseName].filter(Boolean).join(" · ")}</span>
+                </span>
+                <span className="shrink-0 text-sm tabular-nums">
+                  <Result bet={bet} colors={colors} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {!isPending && !isError && bets.length > 0 && (

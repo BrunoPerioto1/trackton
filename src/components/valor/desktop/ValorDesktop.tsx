@@ -13,7 +13,7 @@ export interface ValorForm {
   odd: string;
 }
 
-const FIELD = "h-10 w-full rounded-lg border border-line bg-background px-3 text-[13px] text-foreground outline-none placeholder:text-ink3 focus:border-accent disabled:opacity-60";
+const FIELD = "h-10 w-full rounded-md border border-line bg-background px-3 text-[13px] text-foreground outline-none placeholder:text-ink3 focus:border-accent disabled:opacity-60";
 
 function Label({ text, children }: { text: string; children: React.ReactNode }) {
   return (
@@ -87,7 +87,7 @@ export function ValorDesktop({
           )}
         >
           {preview ? (
-            <img src={preview} alt="Print enviado" className="max-h-56 w-full rounded-lg bg-background object-contain" />
+            <img src={preview} alt="Print enviado" className="max-h-56 w-full rounded-md bg-background object-contain" />
           ) : (
             !reading && <ImageIcon size={22} className="text-ink2" aria-hidden="true" />
           )}
@@ -120,7 +120,7 @@ export function ValorDesktop({
           <div className="grid grid-cols-2 gap-3">
             <Label text="Esporte">
               <Select value={form.sport} disabled={busy} onValueChange={(sport) => onForm({ sport })}>
-                <SelectTrigger className="h-10 min-h-10 rounded-lg border-line bg-background text-[13px] sm:min-h-10 sm:text-[13px]">
+                <SelectTrigger className="h-10 min-h-10 rounded-md border-line bg-background text-[13px] sm:min-h-10 sm:text-[13px]">
                   <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>

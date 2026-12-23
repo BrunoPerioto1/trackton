@@ -31,10 +31,10 @@ export function ValorDesktopSkeleton() {
         {[0, 1, 2].map((i) => (
           <div key={i} className="mt-4">
             <Skeleton className="h-3 w-16" delay={i * 60} />
-            <Skeleton className="mt-2 h-10 w-full rounded-lg" delay={i * 60} />
+            <Skeleton className="mt-2 h-10 w-full rounded-md" delay={i * 60} />
           </div>
         ))}
-        <Skeleton className="mt-4 h-10 w-full rounded-lg" delay={200} />
+        <Skeleton className="mt-4 h-10 w-full rounded-md" delay={200} />
       </div>
       <div className={cn(DK_CARD, "hidden lg:block")} />
     </div>
