@@ -239,8 +239,10 @@ export function DashboardMobileView({
 
   const start = parseISO(filters.startDate);
   const end = parseISO(filters.endDate);
-  const shownEnd = isAfter(end, new Date()) ? new Date() : end;
-  const elapsedDays = Math.max(1, differenceInCalendarDays(shownEnd, start) + 1);
+  const elapsedEnd = isAfter(end, new Date()) ? new Date() : end;
+  const elapsedDays = Math.max(1, differenceInCalendarDays(elapsedEnd, start) + 1);
+  // Período escolhido no calendário aparece inteiro, mesmo com dias futuros.
+  const shownEnd = preset === "custom" ? end : elapsedEnd;
   const periodName =
     preset === "currentMonth" || preset === "lastMonth"
       ? format(start, "MMMM", { locale: ptBR }).replace(/^./, (c) => c.toUpperCase())

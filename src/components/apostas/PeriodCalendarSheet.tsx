@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { DateRange } from "react-day-picker";
-import { CaretLeft, CaretRight, Info } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { BottomSheet } from "./BottomSheet";
 import { Calendar } from "@/components/ui/calendar";
 import { SheetButton } from "@/components/ui/sheet-parts";
@@ -140,21 +140,15 @@ export function PeriodCalendarSheet({ open, onOpenChange, from, to, onApply, nes
             setRange(next);
             if (next?.from && !next?.to) setActiveField("to");
           }}
-          // Não existe aposta no futuro: dias depois de hoje ficam apagados
-          // e a seta pro mês seguinte desliga.
-          disabled={{ after: new Date() }}
-          toMonth={new Date()}
+          // Sem trava em hoje: a aposta entra na data do jogo, que pode ser futura.
           initialFocus
           className="period-range-cal p-0"
-          classNames={{ ...rangeCalendarClassNames, day_disabled: "opacity-30 pointer-events-none" }}
+          classNames={rangeCalendarClassNames}
           components={{
             IconLeft: () => <CaretLeft size={16} />,
             IconRight: () => <CaretRight size={16} />,
           }}
         />
-        <p className="mt-3 flex items-center gap-1.5 text-[13px] text-zinc-500">
-          <Info size={14} /> Dias depois de hoje ficam apagados
-        </p>
       </div>
     </BottomSheet>
   );
