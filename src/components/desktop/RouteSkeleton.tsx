@@ -10,10 +10,16 @@ import { HousesDesktopSkeleton } from "@/components/house/desktop/HousesSkeleton
 
 import { ValorDesktopSkeleton } from "@/components/valor/desktop/ValorSkeleton";
 
+import { SettingsPageSkeleton } from "@/components/perfil/desktop/SettingsSkeleton";
+
 const PAGES: Record<string, () => JSX.Element> = {
   "/dashboard": DashboardDesktopSkeleton,
   "/bets": ApostasDesktopSkeleton,
   "/tips": TipsDesktopSkeleton,
+  "/profile": () => <SettingsPageSkeleton tab="account" />,
+  "/profile/preferences": () => <SettingsPageSkeleton tab="bank" />,
+  "/profile/dashboard": () => <SettingsPageSkeleton tab="dashboard" />,
+  "/plano": () => <SettingsPageSkeleton tab="plan" />,
   "/valor": ValorDesktopSkeleton,
   "/houses": HousesDesktopSkeleton,
   "/settlement": ConferirDesktopSkeleton,

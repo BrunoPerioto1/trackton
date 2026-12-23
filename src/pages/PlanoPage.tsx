@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { addMonths, differenceInCalendarDays, subMonths } from "date-fns";
-import { CheckCircle, CircleNotch, FileCsv, PaperPlaneTilt, Scan, type Icon } from "@phosphor-icons/react";
+import { CheckCircle, CircleNotch, FileCsv, PaperPlaneTilt, Scan, Sparkle, type Icon } from "@phosphor-icons/react";
 import { MainLayout } from "@/components/layout/MainLayout";
+import { SettingsLayout } from "@/components/perfil/SettingsLayout";
+import { SettingsBodySkeleton } from "@/components/perfil/desktop/SettingsSkeleton";
+import { CancelButton, PlanCompare, PlanStatus, SubscribeButton } from "@/components/perfil/desktop/PlanTab";
+import { DeskState } from "@/components/desktop/kit";
+import { FIELD } from "@/components/perfil/desktop/parts";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { PageHeader } from "@/components/ui/page-header";
 import { FormSkeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -175,6 +181,7 @@ function LossList({ title, aiLimit }: { title: string; aiLimit: number }) {
 }
 
 export default function PlanoPage() {
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { me, reloadMe } = useMe();
@@ -266,6 +273,114 @@ export default function PlanoPage() {
 
   const view = me && plan ? planView(plan, me, Date.now()) : null;
   const action = view?.action ?? null;
+
+  const confirmCancelDialog = (
+    <ConfirmDialog
+      open={confirmCancel}
+      onOpenChange={setConfirmCancel}
+      title="Cancelar a assinatura?"
+      description={
+        plan?.proUntil
+          ? `A cobrança automática para. O Pro continua até ${spDate(new Date(plan.proUntil))} e depois a conta vira Grátis, sem perder nada do que você registrou.`
+          : "A cobrança automática para e a conta vira Grátis no fim do período pago."
+      }
+      confirmLabel={cancelling ? "Cancelando…" : "Cancelar assinatura"}
+      destructive
+      pending={cancelling}
+      onConfirm={() => void cancel()}
+    />
+  );
+
+  if (!isMobile) {
+    return (
+      <SettingsLayout>
+        {!me ? (
+          <SettingsBodySkeleton tab="plan" />
+        ) : !plan || !view ? (
+          <DeskState icon={<Sparkle size={22} />} title="Plano indisponível" description="Os planos ainda não estão disponíveis. Tente de novo mais tarde." />
+        ) : (
+          <>
+            <PlanStatus
+              tag={view.tag}
+              tone={view.tone}
+              title={view.title}
+              sub={view.sub}
+              bar={view.bar}
+              action={
+                action?.kind === "cancel" ? (
+                  <CancelButton onClick={() => setConfirmCancel(true)} />
+                ) : action?.kind === "subscribe" ? (
+                  <SubscribeButton label={action.label} busy={subscribing} disabled={subscribing || editingEmail || !payerEmail.trim()} />
+                ) : null
+              }
+            >
+              {waitingSince && (
+                <p className="mt-4 flex items-start gap-2 rounded-lg bg-soft px-3.5 py-3 text-[13px]">
+                  <CircleNotch size={15} className="mt-0.5 shrink-0 animate-spin text-accent-text" />
+                  Confirmando o pagamento com o Mercado Pago. No cartão leva poucos segundos; no Pix ou boleto, o Pro libera assim que o pagamento cair.
+                </p>
+              )}
+              {action?.kind === "cancel" && (
+                <p className="mt-4 text-[12px] text-ink3">A cobrança automática para na hora; o Pro já pago continua até o fim do período.</p>
+              )}
+              {action?.kind === "subscribe" && (
+                <form
+                  id="plan-subscribe"
+                  className="mt-4 border-t border-line pt-3 text-[12px] text-ink3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void subscribe();
+                  }}
+                >
+                  {editingEmail ? (
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="payer-email" className="text-ink2">E-mail para cobrança</label>
+                      <div className="flex gap-2">
+                        <input
+                          id="payer-email"
+                          type="email"
+                          autoComplete="email"
+                          autoFocus
+                          value={emailDraft}
+                          aria-invalid={!!emailError}
+                          className={cn(FIELD, "max-w-[320px]", emailError && "border-danger")}
+                          onChange={(e) => {
+                            setEmailDraft(e.target.value);
+                            setEmailError(null);
+                          }}
+                          // Enter salva o e-mail (sem isso abriria o pagamento); Esc desiste.
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              saveEmail();
+                            } else if (e.key === "Escape") cancelEditEmail();
+                          }}
+                        />
+                        <button type="button" onClick={saveEmail} className="h-10 rounded-lg bg-surface2 px-3.5 text-[13px] font-medium text-foreground">Salvar</button>
+                        <button type="button" onClick={cancelEditEmail} className="h-10 px-2 text-[13px] text-ink2">Cancelar</button>
+                      </div>
+                      <p className={emailError ? "text-danger" : undefined}>{emailError ?? "Tem conta no Mercado Pago? Use o e-mail dela. Não tem? Dá para pagar sem conta no próprio checkout."}</p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                      <span>{action.note}</span>
+                      <span>
+                        Cobrança em <span className="text-foreground">{payerEmail}</span> ·{" "}
+                        <button type="button" onClick={startEditEmail} className="text-accent-text hover:underline">alterar</button>
+                      </span>
+                    </div>
+                  )}
+                  <p className="mt-2">Cartão: renova sozinho todo mês. Pix ou boleto: o Mercado Pago avisa e você paga por lá. Cancele quando quiser.</p>
+                </form>
+              )}
+            </PlanStatus>
+            {view.lossTitle && <PlanCompare aiLimit={plan.aiDaily?.limit ?? FREE_AI_PER_DAY} />}
+          </>
+        )}
+        {confirmCancelDialog}
+      </SettingsLayout>
+    );
+  }
 
   return (
     <MainLayout title="Plano" hideBottomNav mobileHeader={<PageHeader back={() => navigate(-1)} title="Plano" />}>
@@ -373,20 +488,7 @@ export default function PlanoPage() {
         </div>
       )}
 
-      <ConfirmDialog
-        open={confirmCancel}
-        onOpenChange={setConfirmCancel}
-        title="Cancelar a assinatura?"
-        description={
-          plan?.proUntil
-            ? `A cobrança automática para. O Pro continua até ${spDate(new Date(plan.proUntil))} e depois a conta vira Grátis, sem perder nada do que você registrou.`
-            : "A cobrança automática para e a conta vira Grátis no fim do período pago."
-        }
-        confirmLabel={cancelling ? "Cancelando…" : "Cancelar assinatura"}
-        destructive
-        pending={cancelling}
-        onConfirm={() => void cancel()}
-      />
+      {confirmCancelDialog}
     </MainLayout>
   );
 }

@@ -14,13 +14,13 @@ import { formatPercent, formatUnits } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SettingsLayout } from "@/components/perfil/SettingsLayout";
-import { DashboardSettingsDesktop } from "@/components/perfil/DashboardSettingsDesktop";
+import { DashboardTab } from "@/components/perfil/desktop/DashboardTab";
 import { PageHeader } from "@/components/ui/page-header";
 
 export default function DashboardPreferencesPage() {
   const isMobile = useIsMobile();
   if (isMobile) return <DashboardPreferencesMobile />;
-  return <SettingsLayout><DashboardSettingsDesktop /></SettingsLayout>;
+  return <SettingsLayout><DashboardTab /></SettingsLayout>;
 }
 
 function DashboardPreferencesMobile() {

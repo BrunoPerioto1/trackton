@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 import { HouseAvatar } from "@/components/ui/house-avatar";
 import { SearchField } from "@/components/ui/search-field";
 import { Segmented } from "@/components/ui/segmented";
-import { SETTINGS_CARD } from "./SettingsSection";
+
+const SETTINGS_CARD = "rounded-xl border border-border bg-card";
 
 const MODES = [
   { value: "warn", label: "Avisar" },

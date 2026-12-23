@@ -117,7 +117,7 @@ const App = () => (
           {/* Telas de celular. No desktop tudo mora em /profile, então o link
               (checklist do dashboard, bot) cai direto na seção certa. */}
           <Route path="/profile/telegram" element={<RequireAuth><MobileOnly desktop="/profile#integrations-title"><TelegramPage /></MobileOnly></RequireAuth>} />
-          <Route path="/profile/preferences" element={<RequireAuth><MobileOnly desktop="/profile#bankroll-title"><PreferencesPage /></MobileOnly></RequireAuth>} />
+          <Route path="/profile/preferences" element={<RequireAuth><PreferencesPage /></RequireAuth>} />
           <Route path="/profile/dashboard" element={<RequireAuth><DashboardPreferencesPage /></RequireAuth>} />
           <Route path="/bets" element={<RequireAuth><BetsRoute /></RequireAuth>} />
           <Route path="/settlement" element={<RequireAuth><RequirePro feature="settlement" title="Conferência"><ConferirPage /></RequirePro></RequireAuth>} />

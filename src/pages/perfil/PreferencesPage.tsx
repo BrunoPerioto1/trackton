@@ -8,8 +8,23 @@ import { PreferencesFields } from "@/components/perfil/PreferencesFields";
 import { PageHeader } from "@/components/ui/page-header";
 import { HouseAccessCard } from "@/components/perfil/HouseAccessCard";
 import { RefusedHousesCard } from "@/components/perfil/RefusedHousesCard";
+import { SettingsLayout } from "@/components/perfil/SettingsLayout";
+import { BankTab } from "@/components/perfil/desktop/BankTab";
+import { SettingsBodySkeleton } from "@/components/perfil/desktop/SettingsSkeleton";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export default function PreferencesPage() {
+  const isMobile = useIsMobile();
+  if (!isMobile) return <PreferencesDesktop />;
+  return <PreferencesMobile />;
+}
+
+function PreferencesDesktop() {
+  const { me } = useMe();
+  return <SettingsLayout>{me ? <BankTab me={me} /> : <SettingsBodySkeleton tab="bank" />}</SettingsLayout>;
+}
+
+function PreferencesMobile() {
   const { me, setMe } = useMe();
   const form = usePreferencesForm(me, setMe);
   // Hidrata o form quando o usuario chega — do cache (instantaneo) ou da rede.

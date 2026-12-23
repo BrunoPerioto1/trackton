@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowSquareOut, Copy, LinkBreak, LinkSimple, PaperPlaneTilt } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
+import { ArrowSquareOut, Copy, LinkBreak, LinkSimple } from "@phosphor-icons/react";
+import { DK_PRIMARY, DK_SECONDARY } from "@/components/desktop/styles";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { actionToast } from "@/lib/action-toast";
 import { getErrorMessage } from "@/lib/api-error";
@@ -11,28 +11,15 @@ import { postTelegramLinkCode } from "@/api/routes/post-telegram-link";
 import { postUnlinkTelegram } from "@/api/routes/post-unlink-telegram";
 import { useMe } from "@/hooks/queries/use-me";
 import type { MeResponse } from "@/api/routes/get-me";
-import { SETTINGS_CARD } from "./SettingsSection";
+import { Card } from "./parts";
 
 type Tone = "neutral" | "success" | "warning";
 
-const PILL_TONE: Record<Tone, { pill: string; dot: string }> = {
-  neutral: { pill: "border-foreground/10 bg-foreground/[0.04] text-zinc-400", dot: "bg-zinc-500" },
-  success: { pill: "border-success/25 bg-success/10 text-success", dot: "bg-success" },
-  warning: { pill: "border-warning/25 bg-warning/10 text-warning", dot: "bg-warning" },
-};
+const TONE: Record<Tone, string> = { neutral: "text-ink3", success: "text-success", warning: "text-warning" };
 
-function StatusPill({ tone, children }: { tone: Tone; children: string }) {
-  return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-normal", PILL_TONE[tone].pill)}>
-      <span className={cn("h-1.5 w-1.5 rounded-full", PILL_TONE[tone].dot)} />
-      {children}
-    </span>
-  );
-}
-
-// Card do desktop, numa linha só: não vinculado → código gerado → vinculado.
+// Card do desktop: não vinculado → código gerado → vinculado.
 // A tela /profile/telegram (celular) tem o fluxo com contagem e dígitos.
-export function TelegramCard({ me }: { me: MeResponse }) {
+export function TelegramSection({ me }: { me: MeResponse }) {
   const { reloadMe } = useMe();
   const [linking, setLinking] = useState(false);
   const [code, setCode] = useState<{ value: string; expiresAt: number } | null>(null);
@@ -115,9 +102,9 @@ export function TelegramCard({ me }: { me: MeResponse }) {
     const since = me.telegramLinkedAt ? ` · desde ${new Date(me.telegramLinkedAt).toLocaleDateString("pt-BR")}` : "";
     detail = `${handle}${since}`;
     action = (
-      <Button variant="secondary" size="sm" onClick={() => setConfirmUnlink(true)}>
-        <LinkBreak /> Desvincular
-      </Button>
+      <button type="button" className={DK_SECONDARY} onClick={() => setConfirmUnlink(true)}>
+        <LinkBreak size={14} /> Desvincular
+      </button>
     );
   } else if (waiting) {
     status = { tone: "warning", label: "Aguardando código" };
@@ -139,36 +126,32 @@ export function TelegramCard({ me }: { me: MeResponse }) {
       </span>
     );
     action = (
-      <Button size="sm" asChild>
-        <a href={BOT_URL} target="_blank" rel="noreferrer">
-          <ArrowSquareOut /> Abrir bot
-        </a>
-      </Button>
+      <a href={BOT_URL} target="_blank" rel="noreferrer" className={DK_PRIMARY}>
+        <ArrowSquareOut size={14} /> Abrir bot
+      </a>
     );
   } else {
     status = { tone: "neutral", label: code ? "Código expirado" : "Não vinculado" };
     detail = code ? "O código venceu. Gere outro pra vincular." : "Nenhuma conta conectada";
     action = (
-      <Button size="sm" onClick={handleGenerate} loading={linking}>
-        {!linking && <LinkSimple />}
-        {linking ? "Gerando…" : code ? "Gerar outro código" : "Vincular Telegram"}
-      </Button>
+      <button type="button" className={DK_PRIMARY} onClick={handleGenerate} disabled={linking}>
+        <LinkSimple size={14} /> {linking ? "Gerando…" : code ? "Gerar outro código" : "Vincular Telegram"}
+      </button>
     );
   }
 
   return (
-    <div className={cn(SETTINGS_CARD, "flex items-center gap-3 px-5 py-4")}>
-      <span className="h-10 w-10 shrink-0 rounded-lg bg-accent/10 flex items-center justify-center text-accent-text" aria-hidden="true">
-        <PaperPlaneTilt size={18} />
-      </span>
-      <div className="flex-1 min-w-0">
-        <p className="flex items-center gap-2 text-sm font-medium">
-          Telegram
-          <StatusPill tone={status.tone}>{status.label}</StatusPill>
-        </p>
-        <div className="text-[13px] text-zinc-400 mt-1 truncate">{detail}</div>
+    <Card id="integrations-title" title="Telegram" description="Registre apostas por mensagem e veja o que falta com /pendentes.">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-medium">{isLinked ? "Conta vinculada" : "Sua conta"}</p>
+          <div className="mt-0.5 truncate text-[12px] text-ink3">{detail}</div>
+        </div>
+        <span className={cn("flex shrink-0 items-center gap-1.5 text-[13px]", TONE[status.tone])}>
+          <span className="size-1.5 rounded-full bg-current" /> {status.label}
+        </span>
+        {action}
       </div>
-      {action}
 
       <ConfirmDialog
         open={confirmUnlink}
@@ -180,6 +163,6 @@ export function TelegramCard({ me }: { me: MeResponse }) {
         pending={unlinking}
         onConfirm={() => void handleUnlink()}
       />
-    </div>
+    </Card>
   );
 }

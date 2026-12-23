@@ -4,7 +4,8 @@ import { patchMe } from "@/api/routes/patch-me";
 import { actionToast } from "@/lib/action-toast";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
-import { SETTINGS_CARD } from "./SettingsSection";
+
+const SETTINGS_CARD = "rounded-xl border border-border bg-card";
 
 type AccessField = "hasVpn" | "hasCrypto";
 
