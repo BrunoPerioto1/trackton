@@ -15,6 +15,7 @@ import { groupPendingTips } from "@/lib/tip-schedule";
 import { TipsBulkActionBar } from "@/components/tips/TipsBulkActionBar";
 import { TipBatchReview } from "@/components/tips/TipBatchReview";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { pendingAccounts, planOneAccount } from "@/lib/tip-accounts";
@@ -56,6 +57,9 @@ const emptyByTab: Record<TipStatus, { title: string; description: string }> = {
 
 const dismissTitle = (tip: TipItem) =>
   pendingAccounts(tip).length ? "Aposta fechada com as contas já planilhadas" : "Tip marcada como caiu";
+
+// Tip sem aposta só fica na fila por 48h (mesma janela da API).
+const QUEUE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 export default function TipsPage() {
   const [tab, setTab] = useState<TipStatus>("pending");
@@ -157,9 +161,18 @@ export default function TipsPage() {
     clearSelection();
   };
 
-  const { dismiss, undismiss, runBatch: runBatchWith, run, doPlanilhar, dismissWithUndo } = useTipPageActions({
+  const { dismiss, undismiss, unplan, runBatch: runBatchWith, run, doPlanilhar, dismissWithUndo } = useTipPageActions({
     onStart: () => setPlanilhando(null),
   });
+  // Despanilhar apaga a aposta: confirma antes. A tip fica guardada ao fechar
+  // pra o texto não mudar no meio da animação.
+  const [unplanTarget, setUnplanTarget] = useState<TipItem | null>(null);
+  const [unplanOpen, setUnplanOpen] = useState(false);
+  const askUnplan = (tip: TipItem) => {
+    setUnplanTarget(tip);
+    setUnplanOpen(true);
+  };
+  const unplanExpired = !!unplanTarget && now.getTime() - new Date(unplanTarget.createdAt).getTime() > QUEUE_WINDOW_MS;
   // Uma das contas que faltam, direto do card. Mesma trava do Pro do Planilhar.
   const planAccount = (tip: TipItem, accountId: number) => {
     if (!proGate("tipsPlanilhar", "Planilhar tips")) return;
@@ -362,6 +375,7 @@ export default function TipsPage() {
           onPlanilhar={(tip, overrides) => doPlanilhar(tip.id, overrides)}
           onDismiss={(tip) => run(dismiss, tip.id, dismissTitle(tip))}
           onUndismiss={(tip) => run(undismiss, tip.id, "Tip devolvida para a fila")}
+          onUnplan={askUnplan}
         />
       ) : isPending ? (
         <div className="space-y-3 px-4" role="status" aria-label="Carregando tips">
@@ -399,6 +413,7 @@ export default function TipsPage() {
               onPlanilhar={(initial) => openPlanilhar(tip, initial)}
               onDismiss={() => dismissWithUndo(tip)}
               onUndismiss={() => run(undismiss, tip.id, "Tip devolvida para a fila")}
+              onUnplan={() => askUnplan(tip)}
               onPlanAccount={(accountId) => planAccount(tip, accountId)}
               onOpenBet={tip.betId ? () => navigate(`/bets?aposta=${tip.betId}`) : undefined}
             />
@@ -433,6 +448,23 @@ export default function TipsPage() {
         isMobile={isMobile}
         onOpenChange={(open) => !open && setBatchReview(null)}
         onConfirm={(items) => runBatch("planilhar", items)}
+      />
+
+      <ConfirmDialog
+        open={unplanOpen}
+        onOpenChange={setUnplanOpen}
+        title="Despanilhar a tip?"
+        description={
+          unplanExpired
+            ? "A aposta é apagada de Apostas. Como a tip tem mais de 48h, ela não volta para Pendentes."
+            : "A aposta é apagada de Apostas e a tip volta para Pendentes."
+        }
+        confirmLabel="Despanilhar"
+        destructive
+        onConfirm={() => {
+          setUnplanOpen(false);
+          if (unplanTarget) run(unplan, unplanTarget.id, unplanExpired ? "Aposta apagada" : "Tip de volta em Pendentes");
+        }}
       />
 
       <TipFilterSheet

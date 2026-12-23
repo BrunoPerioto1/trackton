@@ -133,6 +133,11 @@ export function planilharTip(id: number, overrides: PlanilharTipDto = {}) {
   return unwrap<PlanilharTipResult>(api.tips.post(`/${id}/planilhar`, overrides));
 }
 
+/** Apaga a aposta da tip e devolve ela para as pendentes. A API recusa se já tem resultado. */
+export function unplanTip(id: number) {
+  return unwrap(api.tips.delete(`/${id}/planilhar`));
+}
+
 export function dismissTip(id: number) {
   return unwrap(api.tips.post(`/${id}/dismiss`));
 }

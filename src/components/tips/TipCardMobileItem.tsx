@@ -82,6 +82,7 @@ export function TipCardMobileItem({
   onDismiss,
   onUndismiss,
   onOpenBet,
+  onUnplan,
   onPlanAccount,
   now,
   index = 0,
@@ -96,6 +97,7 @@ export function TipCardMobileItem({
   onDismiss: () => void;
   onUndismiss: () => void;
   onOpenBet?: () => void;
+  onUnplan: () => void;
   onPlanAccount: (accountId: number) => void;
   now?: Date;
   /** Posição na lista: degrau da entrada em cascata. */
@@ -184,6 +186,7 @@ export function TipCardMobileItem({
             onMore={() => setSheet("menu")}
             onUndismiss={onUndismiss}
             onOpenBet={onOpenBet}
+            onUnplan={onUnplan}
             onPlanAccount={onPlanAccount}
             selecting={selectionMode}
             leading={selectionMode && <CheckBox checked={checked} />}

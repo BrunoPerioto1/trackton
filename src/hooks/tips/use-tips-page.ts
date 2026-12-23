@@ -82,7 +82,7 @@ export function useTipSelection(tips: TipItem[], resetKey: string) {
  * gravação corre por baixo e a fila continua clicável.
  */
 export function useTipPageActions({ onStart }: { onStart: () => void }) {
-  const { dismiss, undismiss, planilhar, batch, undoPlanilhar } = useTipActions();
+  const { dismiss, undismiss, unplan, planilhar, batch, undoPlanilhar } = useTipActions();
 
   // O lote roda em background e o toast chega quando terminar; quem clicou já
   // pode continuar varrendo a fila.
@@ -194,5 +194,5 @@ export function useTipPageActions({ onStart }: { onStart: () => void }) {
     });
   };
 
-  return { dismiss, undismiss, planilhar, batch, runBatch, run, doPlanilhar, dismissWithUndo };
+  return { dismiss, undismiss, unplan, planilhar, batch, runBatch, run, doPlanilhar, dismissWithUndo };
 }

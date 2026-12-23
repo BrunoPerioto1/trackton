@@ -79,6 +79,7 @@ export function TipCard({
   onMore,
   onUndismiss,
   onOpenBet,
+  onUnplan,
   onPlanAccount,
   leading,
   selecting = false,
@@ -90,6 +91,8 @@ export function TipCard({
   onUndismiss: () => void;
   /** "Ver aposta" da planilhada. */
   onOpenBet?: () => void;
+  /** "Despanilhar" da planilhada: pede confirmação antes. */
+  onUnplan: () => void;
   /** Planilha uma das contas que faltam. */
   onPlanAccount: (accountId: number) => void;
   /** À esquerda do conteúdo: a caixa de marcar no modo de seleção. */
@@ -190,9 +193,9 @@ export function TipCard({
         )}
 
         {tip.status === "planilhada" && !selecting && (
-          <div className="flex items-center gap-2 border-t border-foreground/[0.08] pt-4">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-foreground/[0.08] pt-4">
             <CheckCircle size={20} className="shrink-0 text-success" />
-            <span className="min-w-0 flex-1 truncate text-base font-semibold text-success">
+            <span className="-ml-3 min-w-0 flex-1 basis-3/4 truncate text-base font-semibold text-success">
               Planilhada
               {tip.accounts?.length
                 ? ` · ${formatMoney(tip.accounts.reduce((sum, a) => sum + a.stake, 0))}${tip.accounts.length > 1 ? ` em ${tip.accounts.length} contas` : ` na ${tip.accounts[0].name}`}`
@@ -205,6 +208,9 @@ export function TipCard({
                 Ver aposta
               </button>
             )}
+            <button type="button" onClick={onUnplan} className="shrink-0 text-base font-medium text-zinc-400">
+              Despanilhar
+            </button>
           </div>
         )}
 

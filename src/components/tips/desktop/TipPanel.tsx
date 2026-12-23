@@ -18,6 +18,8 @@ export interface TipPanelActions {
   onPlanilhar: (tip: TipItem, overrides: PlanilharTipDto) => void;
   onDismiss: (tip: TipItem) => void;
   onUndismiss: (tip: TipItem) => void;
+  /** Apaga a aposta da tip e devolve ela pra fila (a tela confirma antes). */
+  onUnplan: (tip: TipItem) => void;
   /** Planilhar é do Pro: devolve false (e avisa) no Grátis. */
   canPlanilhar: () => boolean;
 }
@@ -25,7 +27,7 @@ export interface TipPanelActions {
 const CONTROL = "flex h-10 items-center gap-2 rounded-md border border-line bg-background px-3 text-[13px] focus-within:border-accent";
 
 /** Formulário direto no painel: o clique em "Planilhar" é a confirmação. */
-function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: TipItem } & Omit<TipPanelActions, "onUndismiss">) {
+function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: TipItem } & Omit<TipPanelActions, "onUndismiss" | "onUnplan">) {
   const houses = useHouses();
   const form = useTipPlanilhar(tip);
   const [confirming, setConfirming] = useState(false);
@@ -236,6 +238,9 @@ export function TipPanel({ tip, now, ...actions }: { tip: TipItem; now: Date } &
           {tip.betId && (
             <Link to={`/bets?aposta=${tip.betId}`} className={cn(DK_SECONDARY, "h-10 w-full")}>Ver aposta</Link>
           )}
+          <button type="button" onClick={() => actions.onUnplan(tip)} className={cn(DK_SECONDARY, "h-10 w-full")}>
+            <ArrowCounterClockwise size={14} /> Despanilhar
+          </button>
         </div>
       )}
 

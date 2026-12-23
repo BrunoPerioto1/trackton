@@ -15,6 +15,7 @@ import {
   getTips,
   planilharTip,
   undismissTip,
+  unplanTip,
   type PlanilharTipDto,
   type TipsListResponse,
   type TipStatus,
@@ -32,7 +33,7 @@ const TIP_WRITE_KEY = ["tips", "write"] as const;
 // clique. 200 e' o teto que o TipFilterDto aceita.
 const PER_PAGE = 200;
 
-type TipAction = "planilhar" | "dismiss" | "undismiss";
+type TipAction = "planilhar" | "dismiss" | "undismiss" | "unplan";
 
 // As variáveis de cada mutation carregam a tip de um jeito diferente; aqui vira
 // sempre uma lista de ids.
@@ -134,8 +135,9 @@ function applyTipActionOptimistic(qc: QueryClient, ids: number[], action: TipAct
     if (!data) continue;
     const rest = data.data.filter((tip) => !idSet.has(tip.id));
     const summary = { ...data.summary };
-    if (action === "undismiss") {
-      summary.caidas = down(summary.caidas, count);
+    if (action === "undismiss" || action === "unplan") {
+      if (action === "unplan") summary.planilhadas = down(summary.planilhadas, count);
+      else summary.caidas = down(summary.caidas, count);
       summary.pending += count;
       summary.pendingStake += stake;
     } else {
@@ -230,6 +232,13 @@ export function useTipActions() {
       onError: (_error, _id, context) => context?.rollback(),
       onSettled: invalidate,
     }),
+    unplan: useMutation({
+      mutationKey: TIP_WRITE_KEY,
+      mutationFn: unplanTip,
+      onMutate: (id: number) => optimistic([id], "unplan"),
+      onError: (_error, _id, context) => context?.rollback(),
+      onSettled: invalidateAll,
+    }),
     planilhar: useMutation({
       mutationKey: TIP_WRITE_KEY,
       mutationFn: ({ id, ...overrides }: PlanilharTipDto & { id: number }) =>
@@ -246,7 +255,7 @@ export function useTipActions() {
     }),
     batch: useMutation({
       mutationKey: TIP_WRITE_KEY,
-      mutationFn: async ({ tips, action }: { tips: TipItem[]; action: TipAction }) => {
+      mutationFn: async ({ tips, action }: { tips: TipItem[]; action: Exclude<TipAction, "unplan"> }) => {
         // Apostas que ESTE lote criou: é o que o "Desfazer" apaga. A que já
         // existia (tip planilhada antes) fica de fora.
         const createdBetIds: number[] = [];
