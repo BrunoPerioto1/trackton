@@ -3,6 +3,14 @@ import { unwrap } from '../request';
 
 export type TipStatus = 'pending' | 'planilhada' | 'caiu';
 
+export interface TipAccount {
+  accountId: number;
+  name: string;
+  stake: number;
+  /** Ainda falta planilhar nesta conta. */
+  pending: boolean;
+}
+
 /** Outra casa onde a mesma tip vale (a linha "Abrir na Stake · 🏷 1,92 …"). */
 export interface TipAltHouse {
   house: string;
@@ -34,6 +42,8 @@ export interface TipItem {
   limit: number | null;
   /** Contas ativas na casa da tip; com 2+ o limite vale em cada uma. */
   accountCount?: number;
+  /** Contas da aposta dividida. Com alguma pendente a tip segue na fila e a stake recomendada é só o que falta. */
+  accounts?: TipAccount[] | null;
   recommendedStake: number | null;
   potentialProfit: number | null;
   link: string | null;
@@ -108,10 +118,19 @@ export interface PlanilharTipDto {
   houseId?: number;
   /** Múltiplas contas: quanto foi em cada conta. A stake vira a soma. */
   accounts?: { accountId: number; stake: number }[];
+  /** Contas que ficam para depois: a tip continua pendente com elas. */
+  pendingAccounts?: { accountId: number; stake: number }[];
+}
+
+export interface PlanilharTipResult {
+  bet: { id: number; accountStakes?: { name: string; pending?: boolean }[] | null };
+  alreadyExisted: boolean;
+  /** Somou contas que estavam pendentes numa aposta que já existia. */
+  completed?: boolean;
 }
 
 export function planilharTip(id: number, overrides: PlanilharTipDto = {}) {
-  return unwrap(api.tips.post(`/${id}/planilhar`, overrides));
+  return unwrap<PlanilharTipResult>(api.tips.post(`/${id}/planilhar`, overrides));
 }
 
 export function dismissTip(id: number) {
@@ -126,6 +145,8 @@ export interface TipCounts {
   pending: number;
   planilhadas: number;
   caidas: number;
+  /** Contas que faltam nas tips planilhadas só em parte. */
+  pendingAccounts?: number;
 }
 
 export async function getTipCounts() {

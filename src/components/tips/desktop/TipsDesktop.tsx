@@ -4,6 +4,7 @@ import { DeskError, DeskState } from "@/components/desktop/kit";
 import { DeskModal } from "@/components/desktop/modal";
 import { DeskTabs } from "@/components/desktop/tabs";
 import { DK_CARD } from "@/components/desktop/styles";
+import { tipPanelKey } from "@/lib/tip-accounts";
 import { useWide } from "@/lib/desk-media";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -124,7 +125,7 @@ export function TipsDesktop({
           {checkedTips.length > 0 ? (
             <TipSelectionPanel tips={checkedTips} />
           ) : panelTip && !isPending ? (
-            <TipPanel key={`${panelTip.id}-${panelTip.status}`} tip={panelTip} now={now} {...actions} />
+            <TipPanel key={tipPanelKey(panelTip)} tip={panelTip} now={now} {...actions} />
           ) : (
             <TipPanelSkeleton />
           )}
@@ -133,7 +134,7 @@ export function TipsDesktop({
 
       {!wide && opened && checkedTips.length === 0 && (
         <DeskModal open onClose={() => setOpenId(null)} title="Tip" className="max-w-[360px]">
-          <TipPanel key={`${opened.id}-${opened.status}`} tip={opened} now={now} {...actions} />
+          <TipPanel key={tipPanelKey(opened)} tip={opened} now={now} {...actions} />
         </DeskModal>
       )}
     </div>

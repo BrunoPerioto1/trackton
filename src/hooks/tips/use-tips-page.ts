@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { actionToast, X } from "@/lib/action-toast";
+import { pendingAccounts } from "@/lib/tip-accounts";
 import { useTipActions } from "@/hooks/queries/use-tips";
 import type { PlanilharTipDto, TipItem } from "@/api/routes/get-tips";
 
@@ -101,7 +102,7 @@ export function useTipPageActions({ onStart }: { onStart: () => void }) {
               action === "dismiss"
                 ? () =>
                     batch.mutate({
-                      tips: items.filter((t) => done.has(t.id)).map((t) => ({ ...t, status: "caiu" as const })),
+                      tips: items.filter((t) => done.has(t.id) && !pendingAccounts(t).length).map((t) => ({ ...t, status: "caiu" as const })),
                       action: "undismiss",
                     }, {
                       onSuccess: () => actionToast.success({ title: "Tips de volta na fila" }),
@@ -148,10 +149,17 @@ export function useTipPageActions({ onStart }: { onStart: () => void }) {
     planilhar.mutate(
       { id, ...overrides },
       {
-        onSuccess: (res: { alreadyExisted: boolean }) =>
+        onSuccess: (res) => {
+          const missing = (res.bet.accountStakes ?? []).filter((a) => a.pending).map((a) => a.name);
+          const repeated = res.alreadyExisted && !res.completed;
           actionToast.success({
-            title: res.alreadyExisted ? "Essa tip já estava planilhada" : "Aposta planilhada",
-          }),
+            title: repeated
+              ? "Essa tip já estava planilhada"
+              : missing.length
+                ? `Conta planilhada · falta ${missing.join(", ")}`
+                : "Aposta planilhada",
+          });
+        },
         onError: (e: Error) => actionToast.error({ description: e.message }),
       },
     );
@@ -160,7 +168,10 @@ export function useTipPageActions({ onStart }: { onStart: () => void }) {
   // Caiu pelo gesto ou pelo menu: fácil de errar, então vem com Desfazer. O
   // aviso sai na hora do gesto, sem esperar a API; o Desfazer espera a marcação
   // terminar, senão as duas chamadas podiam chegar fora de ordem.
-  const dismissWithUndo = (id: number) => {
+  // Com conta já planilhada não é descarte: a aposta fica só com o que foi feito.
+  const dismissWithUndo = (tip: TipItem) => {
+    const { id } = tip;
+    if (pendingAccounts(tip).length) return run(dismiss, id, "Aposta fechada com as contas já planilhadas");
     onStart();
     const done = dismiss.mutateAsync(id);
     done.catch((e: Error) => actionToast.error({ description: e.message }));

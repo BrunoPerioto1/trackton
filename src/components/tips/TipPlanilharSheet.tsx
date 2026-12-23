@@ -81,7 +81,7 @@ export function TipPlanilharSheet({
             {busy
               ? "Planilhando…"
               : `Planilhar ${form.valid ? formatMoney(form.stakeValue) : ""}${
-                  form.split ? ` em ${form.parts.length} ${form.parts.length === 1 ? "conta" : "contas"}` : ""
+                  form.split ? ` em ${form.parts.length} contas` : form.partial ? ` na ${form.parts[0]?.name}` : ""
                 }`}
           </SheetButton>
           <button
@@ -90,7 +90,7 @@ export function TipPlanilharSheet({
             onClick={onDismiss}
             className="press flex h-12 w-full items-center justify-center text-base font-medium text-danger disabled:opacity-50"
           >
-            Não deu · caiu
+            {form.partial ? "Não peguei nas que faltam" : "Não deu · caiu"}
           </button>
         </div>
       }
@@ -135,7 +135,7 @@ export function TipPlanilharSheet({
           )}
         </div>
 
-        <TipAccountsFields form={form} tip={tip} />
+        <TipAccountsFields form={form} tip={tip} busy={busy} onPlanOne={(id) => onConfirm(form.overridesFor(id))} />
 
         {/* Odd e casa diferentes ficam recolhidas: é o caso raro. */}
         <div className="border-y border-foreground/[0.08]">
@@ -181,6 +181,8 @@ export function TipPlanilharSheet({
                 <Label className="text-sm text-zinc-400">Casa</Label>
                 <button
                   type="button"
+                  // A aposta já existe numa casa; o que falta entra nela.
+                  disabled={form.partial}
                   onClick={() => setCasaOpen(true)}
                   className="press flex h-14 w-full items-center gap-2.5 rounded-2xl bg-foreground/[0.06] px-3 text-left"
                 >

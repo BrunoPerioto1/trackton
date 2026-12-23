@@ -3,6 +3,7 @@ import { format, isToday } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Clock } from "@phosphor-icons/react";
 import { SelectCheckButton } from "@/components/ui/select-check";
+import { pendingAccounts } from "@/lib/tip-accounts";
 import { compactStartLabel } from "@/lib/tip-schedule";
 import { formatMoney, formatTime, houseDisplayName } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -74,6 +75,7 @@ export function TipList({ blocks, now, openId, onOpen, checkedIds, onToggle, onT
             </div>
             {block.tips.map((tip) => {
               const checked = checkedIds.has(tip.id);
+              const missing = pendingAccounts(tip);
               const active = checked || (!selecting && openId === tip.id);
               const activate = (shiftKey: boolean) => {
                 if (onToggle && (shiftKey || selecting)) onToggle(tip.id, shiftKey);
@@ -95,7 +97,10 @@ export function TipList({ blocks, now, openId, onOpen, checkedIds, onToggle, onT
                   <When tip={tip} now={now} />
                   <button type="button" onClick={(e) => { e.stopPropagation(); activate(e.shiftKey); }} className="min-w-0 text-left">
                     <span className="block truncate text-[14px] font-medium">{tip.market ?? tip.game ?? "Jogo não identificado"}</span>
-                    <span className="block truncate text-[12px] text-ink3">{tip.game ?? "Jogo não identificado"}</span>
+                    <span className="block truncate text-[12px] text-ink3">
+                      {missing.length > 0 && <span className="text-warning">Falta {missing.map((a) => a.name).join(", ")} · </span>}
+                      {tip.game ?? "Jogo não identificado"}
+                    </span>
                   </button>
                   <span className="truncate text-[13px] text-ink2">{tip.house ? houseDisplayName(tip.house) : "—"}</span>
                   <span className="truncate text-right text-[13px] tabular-nums text-ink2">

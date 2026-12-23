@@ -14,6 +14,7 @@ import { formatMoney, formatOdd, formatPercent, formatTime, houseDisplayName, ki
 import { cn } from "@/lib/utils";
 import { tipTiming } from "@/lib/tip-schedule";
 import type { TipItem } from "@/api/routes/get-tips";
+import { TipAccountsProgress } from "./TipAccountsProgress";
 import { TipOverloadNote } from "./TipOverloadNote";
 
 // % da banca sugerido, nao retorno: sem sinal e sem verde, que liam como EV.
@@ -78,6 +79,7 @@ export function TipCard({
   onMore,
   onUndismiss,
   onOpenBet,
+  onPlanAccount,
   leading,
   selecting = false,
   now,
@@ -88,6 +90,8 @@ export function TipCard({
   onUndismiss: () => void;
   /** "Ver aposta" da planilhada. */
   onOpenBet?: () => void;
+  /** Planilha uma das contas que faltam. */
+  onPlanAccount: (accountId: number) => void;
   /** À esquerda do conteúdo: a caixa de marcar no modo de seleção. */
   leading?: ReactNode;
   /** Modo de seleção: os botões somem e o card inteiro vira o alvo do toque. */
@@ -156,6 +160,8 @@ export function TipCard({
           </div>
         )}
 
+        {!selecting && <TipAccountsProgress tip={tip} onPlanAccount={onPlanAccount} />}
+
         {pending && !selecting && (
           <div className="flex gap-3">
             <Button asChild={!!tip.link} disabled={!tip.link} className="h-14 min-w-0 flex-1 rounded-xl text-[17px] font-semibold [&_svg]:size-5">
@@ -187,7 +193,12 @@ export function TipCard({
           <div className="flex items-center gap-2 border-t border-foreground/[0.08] pt-4">
             <CheckCircle size={20} className="shrink-0 text-success" />
             <span className="min-w-0 flex-1 truncate text-base font-semibold text-success">
-              Planilhada{tip.recommendedStake !== null ? ` · ${formatMoney(tip.recommendedStake)}` : ""}
+              Planilhada
+              {tip.accounts?.length
+                ? ` · ${formatMoney(tip.accounts.reduce((sum, a) => sum + a.stake, 0))}${tip.accounts.length > 1 ? ` em ${tip.accounts.length} contas` : ` na ${tip.accounts[0].name}`}`
+                : tip.recommendedStake !== null
+                  ? ` · ${formatMoney(tip.recommendedStake)}`
+                  : ""}
             </span>
             {onOpenBet && tip.betId && (
               <button type="button" onClick={onOpenBet} className="shrink-0 text-base font-medium text-accent-text">

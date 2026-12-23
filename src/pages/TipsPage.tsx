@@ -17,6 +17,7 @@ import { TipBatchReview } from "@/components/tips/TipBatchReview";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { pendingAccounts, planOneAccount } from "@/lib/tip-accounts";
 import { actionToast } from "@/lib/action-toast";
 import { formatInt, formatMoney } from "@/lib/format";
 import { useTips } from "@/hooks/queries/use-tips";
@@ -52,6 +53,9 @@ const emptyByTab: Record<TipStatus, { title: string; description: string }> = {
     description: "Tips que você descartar ficam guardadas aqui, e dá para devolver para a fila.",
   },
 };
+
+const dismissTitle = (tip: TipItem) =>
+  pendingAccounts(tip).length ? "Aposta fechada com as contas já planilhadas" : "Tip marcada como caiu";
 
 export default function TipsPage() {
   const [tab, setTab] = useState<TipStatus>("pending");
@@ -156,6 +160,11 @@ export default function TipsPage() {
   const { dismiss, undismiss, runBatch: runBatchWith, run, doPlanilhar, dismissWithUndo } = useTipPageActions({
     onStart: () => setPlanilhando(null),
   });
+  // Uma das contas que faltam, direto do card. Mesma trava do Pro do Planilhar.
+  const planAccount = (tip: TipItem, accountId: number) => {
+    if (!proGate("tipsPlanilhar", "Planilhar tips")) return;
+    doPlanilhar(tip.id, { ...(tip.odd !== null ? { odd: tip.odd } : {}), ...planOneAccount(pendingAccounts(tip), accountId) });
+  };
   const runBatch = (action: "planilhar" | "dismiss" | "undismiss", items = checkedTips) =>
     runBatchWith(action, items, () => {
       setBatchReview(null);
@@ -351,7 +360,7 @@ export default function TipsPage() {
           blockAction={(bloco) => (bloco.started ? marcarComecadas(bloco.tips) : null)}
           canPlanilhar={() => proGate("tipsPlanilhar", "Planilhar tips")}
           onPlanilhar={(tip, overrides) => doPlanilhar(tip.id, overrides)}
-          onDismiss={(tip) => run(dismiss, tip.id, "Tip marcada como caiu")}
+          onDismiss={(tip) => run(dismiss, tip.id, dismissTitle(tip))}
           onUndismiss={(tip) => run(undismiss, tip.id, "Tip devolvida para a fila")}
         />
       ) : isPending ? (
@@ -388,8 +397,9 @@ export default function TipsPage() {
               checked={checkedIds.has(tip.id)}
               onToggle={() => toggleChecked(tip.id)}
               onPlanilhar={(initial) => openPlanilhar(tip, initial)}
-              onDismiss={() => dismissWithUndo(tip.id)}
+              onDismiss={() => dismissWithUndo(tip)}
               onUndismiss={() => run(undismiss, tip.id, "Tip devolvida para a fila")}
+              onPlanAccount={(accountId) => planAccount(tip, accountId)}
               onOpenBet={tip.betId ? () => navigate(`/bets?aposta=${tip.betId}`) : undefined}
             />
           ))}
@@ -450,7 +460,7 @@ export default function TipsPage() {
           open
           onOpenChange={(o) => !o && setPlanilhando(null)}
           onConfirm={(overrides) => doPlanilhar(planilhando.id, overrides)}
-          onDismiss={() => dismissWithUndo(planilhando.id)}
+          onDismiss={() => dismissWithUndo(planilhando)}
           busy={false}
         />
       )}

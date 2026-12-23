@@ -6,6 +6,8 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { runTipBatch, tipPlanilharDefaults } from "@/lib/tip-batch";
+import { HOUSE_ACCOUNTS_KEY } from "./use-house-accounts";
+import type { HouseAccountDto } from "@/api/routes/house-accounts";
 import { deleteMultipleBets } from "@/api/routes/get-bets";
 import {
   dismissTip,
@@ -37,7 +39,9 @@ type TipAction = "planilhar" | "dismiss" | "undismiss";
 function idsOfVariables(variables: unknown): number[] {
   if (typeof variables === "number") return [variables];
   if (!variables || typeof variables !== "object") return [];
-  const v = variables as { id?: number; tips?: { id: number }[] };
+  const v = variables as { id?: number; tips?: { id: number }[]; pendingAccounts?: unknown[] };
+  // Só uma das contas: a tip continua na fila com as outras.
+  if (v.pendingAccounts?.length) return [];
   if (Array.isArray(v.tips)) return v.tips.map((tip) => tip.id);
   return typeof v.id === "number" ? [v.id] : [];
 }
@@ -61,7 +65,8 @@ export function useTips(status?: TipStatus, q?: string, houseIds: number[] = [])
     queryKey: [...TIPS_KEY, status ?? "all", q ?? "", houseIds.join(",")],
     queryFn: () => getTips({ status, q, houseIds, page: 1, perPage: PER_PAGE }),
     staleTime: 30 * 1000,
-    refetchOnWindowFocus: true,
+    // Sempre, mesmo dentro dos 30 s: quem volta do Telegram acabou de mexer lá.
+    refetchOnWindowFocus: "always",
   });
 
   const escondidas = new Set(inFlight.flat());
@@ -88,7 +93,7 @@ export function useTipCounts() {
     queryFn: async () => {
       const before = qc.getQueryData<Awaited<ReturnType<typeof getTipCounts>>>(TIP_COUNTS_KEY);
       const counts = await getTipCounts();
-      if (before && before.pending !== counts.pending) {
+      if (before && (before.pending !== counts.pending || before.pendingAccounts !== counts.pendingAccounts)) {
         void qc.invalidateQueries({ queryKey: TIPS_KEY });
       }
       return counts;
@@ -152,6 +157,38 @@ function applyTipActionOptimistic(qc: QueryClient, ids: number[], action: TipAct
   };
 }
 
+// Uma conta planilhada e as outras pendentes: a tip fica no lugar e só o
+// andamento muda. O nome das contas vem do cadastro, já em cache.
+function applyAccountOptimistic(qc: QueryClient, { id, accounts, pendingAccounts }: PlanilharTipDto & { id: number }) {
+  const entries = qc.getQueriesData<TipsListResponse>({ queryKey: TIPS_KEY });
+  const names = new Map((qc.getQueryData<HouseAccountDto[]>(HOUSE_ACCOUNTS_KEY) ?? []).map((a) => [a.id, a.name]));
+  const left = (pendingAccounts ?? []).reduce((sum, a) => sum + a.stake, 0);
+
+  for (const [key, data] of entries) {
+    const tip = data?.data.find((t) => t.id === id);
+    if (!data || !tip) continue;
+    const known = new Map((tip.accounts ?? []).map((a) => [a.accountId, a]));
+    for (const [list, pending] of [[accounts, false], [pendingAccounts, true]] as const)
+      for (const a of list ?? [])
+        known.set(a.accountId, { ...a, pending, name: known.get(a.accountId)?.name ?? names.get(a.accountId) ?? "Conta" });
+    const updated: TipItem = {
+      ...tip,
+      accounts: [...known.values()].sort((a, b) => a.accountId - b.accountId),
+      recommendedStake: left,
+      potentialProfit: tip.odd !== null ? left * (tip.odd - 1) : null,
+    };
+    qc.setQueryData<TipsListResponse>(key, {
+      ...data,
+      data: data.data.map((t) => (t.id === id ? updated : t)),
+      summary: { ...data.summary, pendingStake: down(data.summary.pendingStake, (tip.recommendedStake ?? 0) - left) },
+    });
+  }
+
+  return () => {
+    for (const [key, data] of entries) if (data) qc.setQueryData(key, data);
+  };
+}
+
 export function useTipActions() {
   const qc = useQueryClient();
 
@@ -197,7 +234,13 @@ export function useTipActions() {
       mutationKey: TIP_WRITE_KEY,
       mutationFn: ({ id, ...overrides }: PlanilharTipDto & { id: number }) =>
         planilharTip(id, overrides),
-      onMutate: ({ id }) => optimistic([id], "planilhar"),
+      // Em fila: a Conta 2 só sai depois que a Conta 1 criou a aposta.
+      scope: { id: "tips-planilhar" },
+      onMutate: async (vars) => {
+        if (!vars.pendingAccounts?.length) return optimistic([vars.id], "planilhar");
+        await qc.cancelQueries({ queryKey: TIPS_KEY });
+        return { rollback: applyAccountOptimistic(qc, vars) };
+      },
       onError: (_error, _vars, context) => context?.rollback(),
       onSettled: invalidateAll,
     }),
@@ -214,10 +257,7 @@ export function useTipActions() {
           }
           if (tip.status !== "pending") throw new Error("Esta tip não está pendente.");
           if (action === "dismiss") return dismissTip(tip.id);
-          const res = (await planilharTip(tip.id, tipPlanilharDefaults(tip))) as {
-            bet?: { id: number };
-            alreadyExisted?: boolean;
-          };
+          const res = await planilharTip(tip.id, tipPlanilharDefaults(tip));
           if (res?.bet?.id != null && !res.alreadyExisted) createdBetIds.push(res.bet.id);
           return res;
         }, action === "planilhar" ? 1 : 6);

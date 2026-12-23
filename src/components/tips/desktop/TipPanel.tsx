@@ -64,7 +64,7 @@ function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: Tip
           </span>
         </label>
         <label className="flex min-w-0 flex-col gap-1.5 text-[12px] text-ink2">
-          Valor
+          {form.partial ? "Falta apostar" : "Valor"}
           <span className={CONTROL}>
             <span className="text-ink3">R$</span>
             <input inputMode="decimal" value={form.stake} placeholder="0,00" onChange={(e) => form.setStake(e.target.value)} className="min-w-0 flex-1 bg-transparent tabular-nums text-foreground outline-none" />
@@ -91,7 +91,8 @@ function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: Tip
 
       <label className="flex flex-col gap-1.5 text-[12px] text-ink2">
         Casa
-        <Select value={houseId?.toString() ?? ""} onValueChange={(v) => form.setHouseIds([Number(v)])}>
+        {/* Já planilhada em parte: o que falta entra na casa da aposta. */}
+        <Select disabled={form.partial} value={houseId?.toString() ?? ""} onValueChange={(v) => form.setHouseIds([Number(v)])}>
           <SelectTrigger className="h-10 min-h-10 rounded-md border-line bg-background text-[13px] sm:min-h-10 sm:text-[13px]">
             <SelectValue placeholder={tip.house ? houseDisplayName(tip.house) : "Escolha"} />
           </SelectTrigger>
@@ -103,7 +104,15 @@ function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: Tip
         </Select>
       </label>
 
-      <TipAccountsFields form={form} tip={tip} />
+      <TipAccountsFields
+        form={form}
+        tip={tip}
+        busy={false}
+        stacked
+        onPlanOne={(accountId) => {
+          if (canPlanilhar()) onPlanilhar(tip, form.overridesFor(accountId));
+        }}
+      />
 
       {(fair !== null || tip.calcLink) && (
         <div className="flex items-center justify-between gap-3 text-[13px]">
@@ -129,7 +138,7 @@ function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: Tip
 
       <button type="submit" disabled={!form.valid} className={cn(DK_PRIMARY, "h-10 w-full justify-center")}>
         <Check size={14} weight="bold" />
-        {form.split ? `Planilhar em ${form.parts.length} contas` : late ? "Já apostei, planilhar" : "Planilhar"}
+        {form.split ? `Planilhar em ${form.parts.length} contas` : form.partial ? `Planilhar na ${form.parts[0]?.name ?? "conta"}` : late ? "Já apostei, planilhar" : "Planilhar"}
       </button>
       <div className="flex gap-2">
         {tip.link && (
@@ -140,7 +149,7 @@ function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: Tip
           </a>
         )}
         <button type="button" onClick={() => onDismiss(tip)} className={cn(DK_SECONDARY, "flex-1")}>
-          <X size={14} /> Aposta caiu
+          <X size={14} /> {form.partial ? "Não peguei" : "Aposta caiu"}
         </button>
       </div>
 
@@ -174,6 +183,11 @@ function PlanilharForm({ tip, onPlanilhar, onDismiss, canPlanilhar }: { tip: Tip
     </form>
   );
 }
+
+const planned = (accounts: TipItem["accounts"]) =>
+  accounts?.length
+    ? ` ${formatMoney(accounts.reduce((sum, a) => sum + a.stake, 0))} ${accounts.length > 1 ? `em ${accounts.length} contas` : `na ${accounts[0].name}`}`
+    : "";
 
 export function TipPanel({ tip, now, ...actions }: { tip: TipItem; now: Date } & TipPanelActions) {
   const relative = tip.eventStartAt ? compactStartLabel(tip.eventStartAt, now) : null;
@@ -218,7 +232,7 @@ export function TipPanel({ tip, now, ...actions }: { tip: TipItem; now: Date } &
         </button>
       ) : (
         <div className="mt-4 flex flex-col gap-2 text-[13px] text-ink2">
-          <p>Já planilhada: o resultado fica em Apostas.</p>
+          <p>Já planilhada{planned(tip.accounts)}: o resultado fica em Apostas.</p>
           {tip.betId && (
             <Link to={`/bets?aposta=${tip.betId}`} className={cn(DK_SECONDARY, "h-10 w-full")}>Ver aposta</Link>
           )}
