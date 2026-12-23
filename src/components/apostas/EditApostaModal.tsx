@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DeskModal } from "@/components/desktop/modal";
 import { ApostaForm } from "./ApostaForm";
 import { MobileApostaFormSheet } from "./MobileApostaFormSheet";
 import { type BetItem } from "@/api/routes/get-bets";
@@ -34,17 +34,8 @@ export function EditApostaModal({ aposta, isOpen, onClose, onApostaUpdated }: Ed
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Editar aposta</DialogTitle>
-        </DialogHeader>
-        <ApostaForm
-          onApostaAdded={handleApostaUpdated}
-          initialData={aposta}
-          isEditing={true}
-        />
-      </DialogContent>
-    </Dialog>
+    <DeskModal open={isOpen} onClose={onClose} title="Editar aposta" subtitle={aposta.game}>
+      <ApostaForm onApostaAdded={handleApostaUpdated} initialData={aposta} isEditing onCancel={onClose} />
+    </DeskModal>
   );
 }

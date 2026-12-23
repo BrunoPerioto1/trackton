@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 import { groupBets, monthLabel, type MonthGroup } from "@/lib/bet-grouping";
 import { getBets, type BetItem, type BetMonthSummary, ResultIdEnum } from "@/api/routes/get-bets";
-import { useIsMobile } from "@/hooks/use-mobile";
 import type { BulkSelection } from "@/hooks/apostas/use-bulk-selection";
 import { useMonthBets, type BetsQueryFilters } from "@/hooks/apostas/use-bets-query";
 import { ApostaDetailSheet } from "./ApostaDetailSheet";
 import { ApostasEmpty } from "./ApostasEmpty";
-import { ApostasGroupedDesktop } from "./ApostasGroupedDesktop";
 import { ApostasGroupedMobile } from "./ApostasGroupedMobile";
-import { ApostasListSkeleton } from "./ApostasListSkeleton";
 import { ApostasMobileSkeleton } from "./ApostasMobileSkeleton";
 
 interface ApostasGroupedProps {
@@ -30,12 +27,10 @@ interface ApostasGroupedProps {
   onOpenedBet?: () => void;
 }
 
-// Visão "Agrupado": mês > dia. Os totais de cada mês vêm prontos do banco; as
+// Lista do celular (o desktop é components/apostas/desktop): mês > dia. Os totais de cada mês vêm prontos do banco; as
 // linhas só do mês aberto (antes a tela baixava o filtro inteiro pra somar).
-// Estado de expansão e de detalhe ficam aqui, o único ponto comum ao desktop e
-// ao mobile.
+// Estado de expansão e de detalhe ficam aqui.
 export function ApostasGrouped({ filters, months, isLoading, onEdit, onDelete, onDuplicate, onFinalize, onSwipeResult, selection, hasFilters, onClearFilters, openBetId, onOpenedBet }: ApostasGroupedProps) {
-  const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [detailAposta, setDetailAposta] = useState<BetItem | null>(null);
 
@@ -80,8 +75,6 @@ export function ApostasGrouped({ filters, months, isLoading, onEdit, onDelete, o
     };
   });
 
-  const orderedIds = groups.flatMap((m) => m.weeks.flatMap((w) => w.days.flatMap((d) => d.bets.map((b) => b.id))));
-
   // So mostra esqueleto quando NAO ha nada na tela ainda. Em recarga (editar,
   // liquidar, mudar status) trocar a lista inteira por um esqueleto de poucas
   // linhas desabava a altura da pagina, o browser prendia o scroll no novo
@@ -89,7 +82,7 @@ export function ApostasGrouped({ filters, months, isLoading, onEdit, onDelete, o
   // refetch, a posicao do scroll fica onde estava — o spinner do header ja
   // sinaliza o carregamento.
   if (isLoading && months.length === 0) {
-    return isMobile ? <ApostasMobileSkeleton /> : <ApostasListSkeleton />;
+    return <ApostasMobileSkeleton />;
   }
 
   if (months.length === 0) {
@@ -98,28 +91,14 @@ export function ApostasGrouped({ filters, months, isLoading, onEdit, onDelete, o
 
   return (
     <>
-      {isMobile ? (
-        <ApostasGroupedMobile
-          groups={groups}
-          selection={selection}
-          isMonthOpen={isMonthOpen}
-          onToggleMonth={toggleMonth}
-          onOpenDetail={setDetailAposta}
-          onSwipeResult={onSwipeResult}
-        />
-      ) : (
-        <ApostasGroupedDesktop
-          groups={groups}
-          selection={selection}
-          orderedIds={orderedIds}
-          isMonthOpen={isMonthOpen}
-          onToggleMonth={toggleMonth}
-          onEdit={onEdit}
-          onDelete={onDelete}
-          onDuplicate={onDuplicate}
-          onFinalize={onFinalize}
-        />
-      )}
+      <ApostasGroupedMobile
+        groups={groups}
+        selection={selection}
+        isMonthOpen={isMonthOpen}
+        onToggleMonth={toggleMonth}
+        onOpenDetail={setDetailAposta}
+        onSwipeResult={onSwipeResult}
+      />
       <ApostaDetailSheet
         aposta={detailAposta}
         onClose={() => setDetailAposta(null)}

@@ -32,7 +32,8 @@ const LandingPage = lazy(() => import("./pages/LandingPage"));
 const LegalPage = lazy(() => import("./pages/LegalPage"));
 // Mini App do ✏️ Editar da tip (abre dentro do Telegram, sem login do site).
 const TgEditarPage = lazy(() => import("./pages/TgEditarPage"));
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { RouteSkeleton } from "@/components/desktop/RouteSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { clearToken, getToken } from '@/lib/auth-session';
 import { useMe } from '@/hooks/queries/use-me';
@@ -149,12 +150,15 @@ export default App;
 
 /** Troca de rota: barras no lugar do conteúdo, não um "Carregando…" solto. */
 function RouteFallback() {
+  const isMobile = useIsMobile();
+  const { pathname } = useLocation();
+  if (!isMobile) return <RouteSkeleton path={pathname} />;
   return (
-    // No celular segue o topo das telas (título grande em px-5 pt-6).
-    <div className="space-y-4 px-5 pt-6 sm:p-6" role="status" aria-label="Carregando">
-      <Skeleton className="h-9 w-32 sm:h-7 sm:w-44" />
-      <Skeleton className="h-4 w-48 sm:w-64" delay={60} />
-      <Skeleton className="h-48 w-full rounded-2xl sm:rounded-lg" delay={120} />
+    // Segue o topo das telas do celular (título grande em px-5 pt-6).
+    <div className="space-y-4 px-5 pt-6" role="status" aria-label="Carregando">
+      <Skeleton className="h-9 w-32" />
+      <Skeleton className="h-4 w-48" delay={60} />
+      <Skeleton className="h-48 w-full rounded-2xl" delay={120} />
     </div>
   );
 }

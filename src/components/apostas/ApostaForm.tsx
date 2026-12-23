@@ -1,20 +1,38 @@
 import { useEffect, useState } from "react";
-import { Check } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Check, CircleNotch } from "@phosphor-icons/react";
+import { DeskModalBody, DeskModalFooter } from "@/components/desktop/modal";
+import { DK_PRIMARY, DK_SECONDARY } from "@/components/desktop/styles";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { type BetItem } from "@/api/routes/get-bets";
 import { useApostaForm } from "@/hooks/apostas/use-aposta-form";
 import { useSports, findSport } from "@/hooks/queries/use-sports";
 import { useBetSlipScan, pickImages } from "@/hooks/apostas/use-bet-slip-scan";
 import { BetSlipUpload } from "./BetSlipUpload";
-import { AiFieldLabel } from "./AiFieldLabel";
-import { aiFieldRing } from "@/lib/ai-field";
 import { OddBoostHint } from "./OddBoostHint";
 import { MatchedTipsCard } from "./MatchedTipsCard";
 import { cn } from "@/lib/utils";
 import { formatMoney } from "@/lib/format";
+import type { AiFieldMark } from "@/hooks/apostas/use-aposta-form";
+
+const CONTROL = "h-10 min-h-10 w-full rounded-lg border border-line bg-background px-3 text-[13px] text-foreground outline-none placeholder:text-ink3 focus:border-accent sm:min-h-10 sm:text-[13px]";
+const ring = (mark?: AiFieldMark) => (mark?.check ? "border-warning focus:border-warning" : "");
+
+/** Rótulo em cima, com a procedência da leitura à direita. Some ao digitar por cima. */
+function Field({ label, htmlFor, mark, className, children }: { label: string; htmlFor: string; mark?: AiFieldMark; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
+      <div className="flex items-baseline justify-between gap-2 text-[12px]">
+        <label htmlFor={htmlFor} className="text-ink2">{label}</label>
+        {mark?.filled && (
+          <span className={cn("text-[11px] font-medium", mark.check ? "text-warning" : "text-accent-text")}>
+            {mark.check ? "confira" : "lido do print"}
+          </span>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
 
 interface ApostaFormProps {
   onApostaAdded: (aposta: BetItem) => void;
@@ -23,7 +41,7 @@ interface ApostaFormProps {
   /** Prints colados na lista de Apostas: já entram lendo, sem passar pelo vazio. */
   pendingImage?: File | File[] | null;
   onPendingImageConsumed?: () => void;
-  onCancel?: () => void;
+  onCancel: () => void;
 }
 
 export function ApostaForm({
@@ -107,133 +125,116 @@ export function ApostaForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditing, hint]);
 
-  const checking = Object.values(aiMarks).some((m) => m?.check);
-
+  // Campo em falta é avisado pelo toast do hook: sem o balão nativo (noValidate).
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-[14px]">
-      {/* Edição de aposta já registrada não lê print — só o cadastro novo. */}
-      {!isEditing && (
-        <BetSlipUpload
-          status={scan.status}
-          preview={scan.preview}
-          error={scan.error}
-          houseName={houseName}
-          caption={caption}
-          onCaptionChange={setCaption}
-          onFiles={(files) => void read(files)}
-          onAddPart={(file) => void addPart(file)}
-          missing={scan.result?.missing}
-          oddFromSelections={scan.result?.oddFromSelections}
-          batch={{ index: scan.index, total: scan.total }}
-          onRetry={() => void scan.retry(hint).then((p) => p && applyAiFields(p))}
-          onReset={() => {
-            scan.reset();
-            resetForm();
-            setCaption("");
-          }}
-        />
-      )}
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2 space-y-1.5">
-          <AiFieldLabel htmlFor="evento" mark={aiMarks.game}>Evento *</AiFieldLabel>
-          <Input id="evento" placeholder="Ex: Palmeiras vs Flamengo" className={aiFieldRing(aiMarks.game)} value={formData.game} onChange={(e) => setField("game", e.target.value)} />
-        </div>
-
-        <div className="col-span-2 space-y-1.5">
-          <AiFieldLabel htmlFor="mercado" mark={aiMarks.market}>Mercado / Aposta *</AiFieldLabel>
-          <Input id="mercado" placeholder="Ex: Resultado Final - Vitória do Palmeiras" className={aiFieldRing(aiMarks.market)} value={formData.market} onChange={(e) => setField("market", e.target.value)} />
-        </div>
-
-        <div className="space-y-1.5">
-          <AiFieldLabel mark={aiMarks.houseId}>Casa *</AiFieldLabel>
-          <Select value={formData.houseId?.toString()} onValueChange={(value) => setField("houseId", Number(value))}>
-            <SelectTrigger className={aiFieldRing(aiMarks.houseId)}><SelectValue placeholder="Selecione" /></SelectTrigger>
-            <SelectContent>
-              {houses.map((h) => (
-                <SelectItem key={h.id} value={h.id.toString()}>{h.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {isEditing && (
-          <div className="col-span-2 space-y-1.5">
-            <Label htmlFor="bet-time" className="text-xs">Data e hora *</Label>
-            <Input id="bet-time" type="datetime-local" value={formData.betTime} onChange={(e) => setField("betTime", e.target.value)} />
-          </div>
+    <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col">
+      <DeskModalBody>
+        {/* Edição de aposta já registrada não lê print: só o cadastro novo. */}
+        {!isEditing && (
+          <BetSlipUpload
+            status={scan.status}
+            preview={scan.preview}
+            error={scan.error}
+            houseName={houseName}
+            caption={caption}
+            onCaptionChange={setCaption}
+            onFiles={(files) => void read(files)}
+            onAddPart={(file) => void addPart(file)}
+            missing={scan.result?.missing}
+            oddFromSelections={scan.result?.oddFromSelections}
+            batch={{ index: scan.index, total: scan.total }}
+            onRetry={() => void scan.retry(hint).then((p) => p && applyAiFields(p))}
+            onReset={() => {
+              scan.reset();
+              resetForm();
+              setCaption("");
+            }}
+          />
         )}
 
-        <div className="space-y-1.5">
-          <AiFieldLabel htmlFor="esporte" mark={aiMarks.sport}>Esporte</AiFieldLabel>
-          <Select value={sportValue} onValueChange={(value) => setField("sport", value)}>
-            <SelectTrigger id="esporte" className={aiFieldRing(aiMarks.sport)}><SelectValue placeholder="Selecione" /></SelectTrigger>
-            <SelectContent>
-              {/* Texto fora da lista (aposta antiga) continua aparecendo pra não sumir na edição. */}
-              {sportValue && !findSport(sports, sportValue) && <SelectItem value={sportValue}>{sportValue}</SelectItem>}
-              {sports.map((s) => (
-                <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
+          <Field label="Evento" htmlFor="evento" mark={aiMarks.game} className="col-span-2">
+            <input id="evento" placeholder="Ex.: Palmeiras x Flamengo" className={cn(CONTROL, ring(aiMarks.game))} value={formData.game} onChange={(e) => setField("game", e.target.value)} />
+          </Field>
 
-        <div className="space-y-1.5">
-          <AiFieldLabel htmlFor="odd" mark={aiMarks.odd}>Odd *</AiFieldLabel>
-          <div className="relative">
-            <Input id="odd" type="number" step="0.01" placeholder="Ex: 2.50" className={cn(aiFieldRing(aiMarks.odd), originalOdd !== null && "pr-24")} value={formData.odd} onChange={(e) => setField("odd", e.target.value)} />
-            <OddBoostHint originalOdd={originalOdd} />
-          </div>
-        </div>
+          <Field label="Mercado" htmlFor="mercado" mark={aiMarks.market} className="col-span-2">
+            <input id="mercado" placeholder="Ex.: Mais de 2.5 gols" className={cn(CONTROL, ring(aiMarks.market))} value={formData.market} onChange={(e) => setField("market", e.target.value)} />
+          </Field>
 
-        <div className="space-y-1.5">
-          <AiFieldLabel htmlFor="stake" mark={aiMarks.stake}>Stake (R$) *</AiFieldLabel>
-          <Input id="stake" type="number" step="0.01" placeholder="Ex: 100.00" className={aiFieldRing(aiMarks.stake)} value={formData.stake} onChange={(e) => setField("stake", e.target.value)} />
-        </div>
-      </div>
+          <Field label="Casa" htmlFor="casa" mark={aiMarks.houseId}>
+            <Select value={formData.houseId?.toString() ?? ""} onValueChange={(value) => setField("houseId", Number(value))}>
+              <SelectTrigger id="casa" className={cn(CONTROL, ring(aiMarks.houseId))}><SelectValue placeholder="Escolha" /></SelectTrigger>
+              <SelectContent>
+                {houses.map((h) => (
+                  <SelectItem key={h.id} value={h.id.toString()}>{h.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
 
-      {scan.result && (
-        <MatchedTipsCard tips={scan.result.matchedTips} selected={tipId} onSelect={setTipId} />
-      )}
+          <Field label="Esporte" htmlFor="esporte" mark={aiMarks.sport}>
+            <Select value={sportValue} onValueChange={(value) => setField("sport", value)}>
+              <SelectTrigger id="esporte" className={cn(CONTROL, ring(aiMarks.sport))}><SelectValue placeholder="Escolha" /></SelectTrigger>
+              <SelectContent>
+                {/* Texto fora da lista (aposta antiga) continua aparecendo pra não sumir na edição. */}
+                {sportValue && !findSport(sports, sportValue) && <SelectItem value={sportValue}>{sportValue}</SelectItem>}
+                {sports.map((s) => (
+                  <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
 
-      {potentialReturn && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-success/20 bg-success/[0.07] px-4 py-3">
-          <span className="text-xs text-zinc-300">Possível ganho</span>
-          <span className="flex items-baseline gap-2">
-            <strong className="text-lg font-semibold tabular-nums text-success">
-              {formatMoney(potentialReturn.total)}
-            </strong>
-            <span className="text-[11px] tabular-nums text-zinc-400">
-              lucro {formatMoney(potentialReturn.profit)}
-            </span>
-          </span>
-        </div>
-      )}
+          <Field label="Odd" htmlFor="odd" mark={aiMarks.odd}>
+            <div className="relative">
+              <input id="odd" type="number" step="0.01" placeholder="0,00" className={cn(CONTROL, "tabular-nums", ring(aiMarks.odd), originalOdd !== null && "pr-24")} value={formData.odd} onChange={(e) => setField("odd", e.target.value)} />
+              <OddBoostHint originalOdd={originalOdd} />
+            </div>
+          </Field>
 
-      <div className="-mx-6 -mb-6 mt-1 flex items-center justify-between gap-3 border-t border-foreground/10 px-6 py-4">
-        <p className={cn("text-[11px] leading-snug text-warning", !checking && "invisible")}>
-          Confira os campos marcados em amarelo antes de registrar
-        </p>
-        <div className="flex flex-none items-center gap-2">
-          {onCancel && (
-            <Button type="button" variant="ghost" onClick={onCancel} disabled={submitting}>
-              Cancelar
-            </Button>
+          <Field label="Valor" htmlFor="stake" mark={aiMarks.stake}>
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[13px] text-ink3">R$</span>
+              <input id="stake" type="number" step="0.01" placeholder="0,00" className={cn(CONTROL, "pl-9 tabular-nums", ring(aiMarks.stake))} value={formData.stake} onChange={(e) => setField("stake", e.target.value)} />
+            </div>
+          </Field>
+
+          {isEditing && (
+            <Field label="Data e hora" htmlFor="bet-time" className="col-span-2">
+              <input id="bet-time" type="datetime-local" className={CONTROL} value={formData.betTime} onChange={(e) => setField("betTime", e.target.value)} />
+            </Field>
           )}
-          <Button type="submit" loading={submitting} className="gap-1.5">
-            {!submitting && <Check weight="bold" className="h-4 w-4" />}
-            {submitting
-              ? "Salvando…"
-              : isEditing
-                ? "Atualizar aposta"
-                : scan.remaining > 0
-                  ? `Registrar e ler o próximo (${scan.remaining})`
-                  : tipId
-                    ? "Registrar e vincular"
-                    : "Registrar aposta"}
-          </Button>
         </div>
-      </div>
+
+        {scan.result && (
+          <MatchedTipsCard tips={scan.result.matchedTips} selected={tipId} onSelect={setTipId} />
+        )}
+
+        {potentialReturn && (
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-success/10 px-3.5 py-3 tabular-nums">
+            <span className="text-[12px] text-ink2">Se ganhar, volta {formatMoney(potentialReturn.total)}</span>
+            <strong className="text-[14px] font-semibold text-success">{formatMoney(potentialReturn.profit, { signed: true })}</strong>
+          </div>
+        )}
+      </DeskModalBody>
+
+      <DeskModalFooter>
+        <button type="button" onClick={onCancel} disabled={submitting} className={DK_SECONDARY}>
+          Cancelar
+        </button>
+        <button type="submit" disabled={submitting} className={DK_PRIMARY}>
+          {submitting ? <CircleNotch size={14} className="animate-spin" /> : <Check size={14} weight="bold" />}
+          {submitting
+            ? "Salvando…"
+            : isEditing
+              ? "Salvar"
+              : scan.remaining > 0
+                ? `Registrar e ler o próximo (${scan.remaining})`
+                : tipId
+                  ? "Registrar e vincular"
+                  : "Registrar aposta"}
+        </button>
+      </DeskModalFooter>
     </form>
   );
 }

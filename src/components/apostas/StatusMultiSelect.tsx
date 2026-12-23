@@ -22,6 +22,8 @@ interface StatusMultiSelectProps {
   extra?: { section: string; label: string; checked: boolean; onToggle: () => void };
   /** Ícone antes do rótulo (barra de Apostas). */
   icon?: Icon;
+  /** Rótulo da seção de opções quando o gatilho vem sem `label`. */
+  sectionTitle?: string;
 }
 
 const sectionLabel = "px-2 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wider text-muted";
@@ -39,6 +41,7 @@ export function StatusMultiSelect({
   allLabel = "Todos",
   extra,
   icon: IconComponent,
+  sectionTitle = label,
 }: StatusMultiSelectProps) {
   const toggle = (value: string) =>
     onChange(selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value]);
@@ -73,8 +76,8 @@ export function StatusMultiSelect({
           )}
         >
           {IconComponent && <IconComponent size={15} className="text-zinc-400 shrink-0" />}
-          <span className="text-zinc-500 shrink-0">{label}</span>
-          <span className={cn("truncate", summary ? "text-foreground" : "text-zinc-400")}>
+          {label && <span className="text-zinc-500 shrink-0">{label}</span>}
+          <span className={cn("truncate", summary || !label ? "text-foreground" : "text-zinc-400")}>
             {summary ?? allLabel}
           </span>
           <CaretDown className="h-3.5 w-3.5 text-zinc-500 shrink-0" />
@@ -82,7 +85,7 @@ export function StatusMultiSelect({
       </PopoverTrigger>
 
       <PopoverContent align="start" className="w-[220px] p-1.5">
-        {extra && <p className={sectionLabel}>{label}</p>}
+        {extra && <p className={sectionLabel}>{sectionTitle}</p>}
         {options.map((opt) => row(opt.value, opt.label, selected.includes(opt.value), () => toggle(opt.value)))}
 
         {extra && (

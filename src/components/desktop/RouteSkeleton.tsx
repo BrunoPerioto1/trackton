@@ -1,0 +1,22 @@
+import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardDesktopSkeleton } from "@/components/dashboard/DashboardDesktopSkeleton";
+import { ApostasDesktopSkeleton } from "@/components/apostas/desktop/ApostasDesktopSkeleton";
+
+const PAGES: Record<string, () => JSX.Element> = {
+  "/dashboard": DashboardDesktopSkeleton,
+  "/bets": ApostasDesktopSkeleton,
+};
+
+/** Desktop, enquanto o código da rota baixa: topo e corpo com a geometria da tela. */
+export function RouteSkeleton({ path }: { path: string }) {
+  const Body = PAGES[path];
+  return (
+    <div className="px-9 pb-9" role="status" aria-label="Carregando">
+      <div className="flex items-center justify-between py-6">
+        <Skeleton className="h-6 w-32" />
+        <Skeleton className="h-[34px] w-72 rounded-lg" delay={60} />
+      </div>
+      {Body ? <Body /> : <Skeleton className="h-64 w-full rounded-xl" delay={120} />}
+    </div>
+  );
+}

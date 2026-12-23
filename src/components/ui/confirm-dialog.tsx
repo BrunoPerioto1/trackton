@@ -10,6 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Trash } from "@phosphor-icons/react";
+import { DK_SECONDARY } from "@/components/desktop/styles";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
@@ -92,26 +94,29 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={change}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        {children}
-        <AlertDialogFooter>
+      <AlertDialogContent className="max-w-[340px] gap-0 border-line bg-surface p-0 sm:rounded-[14px]">
+        <div className="flex flex-col gap-3 px-5 py-5">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-[16px]">{title}</AlertDialogTitle>
+            <AlertDialogDescription className="text-[13px] leading-relaxed text-ink2">{description}</AlertDialogDescription>
+          </AlertDialogHeader>
+          {children}
+        </div>
+        <AlertDialogFooter className="gap-2 border-t border-line px-5 py-4 sm:space-x-0">
           {alternative && (
             <Button variant="secondary" className="sm:mr-auto" disabled={pending} onClick={alternative.onClick}>
               {alternative.label}
             </Button>
           )}
-          <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending} className={cn(DK_SECONDARY, "mt-0 border-0")}>Cancelar</AlertDialogCancel>
           {/* Button e não AlertDialogAction: a Action fecha no clique, e a
               ação assíncrona precisa do diálogo aberto até terminar. */}
           <Button
             disabled={blocked}
             onClick={onConfirm}
-            className={cn(destructive && "bg-danger text-white hover:bg-danger/90")}
+            className={cn("h-[34px] min-h-0 rounded-lg px-3.5 text-[13px]", destructive && "bg-danger-solid text-white hover:bg-danger-solid/90")}
           >
+            {destructive && <Trash size={14} />}
             {confirmLabel}
           </Button>
         </AlertDialogFooter>

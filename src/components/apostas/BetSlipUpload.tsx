@@ -11,12 +11,12 @@ import {
   Plus,
   Sparkle,
   Trash,
-  UploadSimple,
 } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { pickImages, type ScanPreview, type ScanStatus } from "@/hooks/apostas/use-bet-slip-scan";
 import { usePlan } from "@/hooks/queries/use-plan";
+import { DK_SECONDARY } from "@/components/desktop/styles";
 
 interface BetSlipUploadProps {
   status: ScanStatus;
@@ -220,17 +220,6 @@ export function BetSlipUpload({
     </>
   );
 
-  const captionInput = (
-    <input
-      type="text"
-      value={caption}
-      onChange={(e) => onCaptionChange(e.target.value)}
-      placeholder="casa (ex: kto)"
-      aria-label="Casa de apostas do bilhete"
-      className="w-[108px] flex-none rounded-lg border border-foreground/10 bg-[var(--color-surface-2)] px-2.5 py-2 text-[11px] outline-none transition-colors placeholder:text-zinc-600 focus:border-accent"
-    />
-  );
-
   const thumb = preview && (
     <button
       type="button"
@@ -333,6 +322,29 @@ export function BetSlipUpload({
         </div>
       );
 
+    if (status === "done" && variant === "band")
+      return (
+        <div className="space-y-2">
+          <div className="flex items-center gap-3">
+            {thumb}
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-semibold">Print lido</p>
+              <p className="text-[12px] text-ink2">Confira antes de registrar</p>
+            </div>
+            <button type="button" onClick={replace} className={DK_SECONDARY}>Trocar</button>
+          </div>
+          {fileLine}
+          {notes}
+          <div className="flex flex-wrap items-center gap-1">
+            {addPartButton}
+            <button type="button" onClick={onReset} className={cn(chip, "text-danger hover:bg-danger/10")}>
+              <Trash className="h-3 w-3" />
+              Remover
+            </button>
+          </div>
+        </div>
+      );
+
     if (status === "done")
       return (
         <div className="flex items-start gap-3">
@@ -410,36 +422,29 @@ export function BetSlipUpload({
       );
 
     return (
-      <div className="flex items-center gap-3">
-        <span
-          className={cn(
-            "flex h-[58px] w-[58px] flex-none items-center justify-center rounded-lg border border-dashed transition-colors",
-            dragging ? "border-accent bg-accent/10" : "border-foreground/15",
-          )}
-        >
-          <UploadSimple className={cn("h-4 w-4", dragging ? "text-accent-text" : "text-zinc-600")} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium">
-            {dragging
-              ? "Solte para ler o bilhete"
-              : "Cole o print (Ctrl+V), arraste ou escolha uma imagem"}
-          </p>
-          <p className="text-[11px] text-zinc-500">
-            {dragging
-              ? "PNG, JPG ou WebP — uma aposta por imagem"
-              : "informe a casa ao lado (opcional) — a IA preenche o resto"}
-          </p>
-          {!dragging && quotaLine}
+      <div className="space-y-2">
+        <div className="flex items-center gap-3">
+          <ImageIcon size={18} className={cn("flex-none", dragging ? "text-accent-text" : "text-ink2")} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-semibold">{dragging ? "Solte para ler o bilhete" : "Cole o print com Ctrl+V"}</p>
+            <p className="text-[12px] text-ink3">
+              {dragging ? "Uma aposta por imagem" : "ou arraste: a IA preenche o resto"}
+            </p>
+          </div>
+          <button type="button" onClick={() => fileInput.current?.click()} className={DK_SECONDARY}>
+            Escolher
+          </button>
         </div>
-        {captionInput}
-        <button
-          type="button"
-          onClick={() => fileInput.current?.click()}
-          className="flex-none rounded-lg border border-foreground/10 bg-[var(--color-surface-2)] px-3 py-2 text-[11px] font-medium transition-colors hover:border-accent/50"
-        >
-          Escolher imagens
-        </button>
+        {/* Legenda da casa, como no Telegram (opcional). */}
+        <input
+          type="text"
+          value={caption}
+          onChange={(e) => onCaptionChange(e.target.value)}
+          placeholder="Casa do bilhete (opcional, ex.: kto)"
+          aria-label="Casa de apostas do bilhete"
+          className="h-8 w-full rounded-lg border border-line bg-background px-2.5 text-[12px] outline-none placeholder:text-ink3 focus:border-accent"
+        />
+        {!dragging && quotaLine}
       </div>
     );
   };
@@ -455,7 +460,9 @@ export function BetSlipUpload({
             ? "border-accent bg-accent/10"
             : variant === "mobile"
               ? "border-accent/35 bg-accent/[0.08]"
-              : "border-foreground/10 bg-[var(--color-surface)]",
+              : status === "done"
+                ? "border-transparent bg-soft"
+                : "border-foreground/25",
           status === "error" && !dragging && "border-warning/40",
         )}
       >

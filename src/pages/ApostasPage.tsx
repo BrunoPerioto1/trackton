@@ -6,7 +6,8 @@ import { ApostasGrouped } from "@/components/apostas/ApostasGrouped";
 import { ApostaFormModal } from "@/components/apostas/ApostaFormModal";
 import { pickImages } from "@/hooks/apostas/use-bet-slip-scan";
 import { EditApostaModal } from "@/components/apostas/EditApostaModal";
-import { ApostasFilter } from "@/components/apostas/ApostasFilter";
+import { ApostasDesktop } from "@/components/apostas/desktop/ApostasDesktop";
+import { ApostasHeader } from "@/components/apostas/desktop/ApostasHeader";
 import { ConferenciaCallout } from "@/components/apostas/ConferenciaCallout";
 import { MobileTopBar, SearchTopBar, UnderlineTabs } from "@/components/layout/MobileHeader";
 import { ResultIdEnum } from "@/api/routes/get-bets";
@@ -21,7 +22,6 @@ import { useApostasFilters } from "@/hooks/apostas/use-apostas-filters";
 import { useBetActions } from "@/hooks/apostas/use-bet-actions";
 import { Button } from "@/components/ui/button";
 import { MagnifyingGlass, Plus, SlidersHorizontal } from "@phosphor-icons/react";
-import { HEADER_BUTTON } from "@/components/ui/toolbar";
 import { cn } from "@/lib/utils";
 import { tapHaptic } from "@/lib/haptics";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -149,27 +149,6 @@ export default function ApostasPage() {
   // Puxar do topo substitui o botao de recarregar que saiu do header mobile.
   const pull = usePullToRefresh(actions.reload, isMobile);
 
-  const filterProps = {
-    houses,
-    initialDateFrom: filters.startDate,
-    initialDateTo: filters.endDate,
-    initialSearchTerm: filters.searchTerm,
-    initialStatus: filters.statusFilter,
-    initialHouseIds: filters.houseIds,
-    initialSportIds: filters.sportIds,
-    initialOrigins: filters.origins,
-    initialUnmatched: filters.unmatched,
-    onSearch: filters.setSearch,
-    onFilterStatus: filters.setStatus,
-    onFilterHouses: filters.setHouses,
-    onFilterSports: filters.setSports,
-    onFilterOrigins: filters.setOrigins,
-    onFilterUnmatched: filters.setUnmatched,
-    onDateRangeChange: filters.setDateRange,
-    onClearFilters: filters.clearFilters,
-    isLoading: loading,
-  };
-
   const listProps = {
     filters: filters.queryFilters,
     months,
@@ -186,18 +165,9 @@ export default function ApostasPage() {
   return (
     <MainLayout
       title="Apostas"
-      subtitle={`${formatInt(total)} registros`}
-      inlineSubtitle
       hideBottomNav={selection.selectionMode}
       mobileFullBleed
-      actions={
-        <>
-          {/* Abaixo de md quem cria é o FAB. */}
-          <Button size="sm" onClick={() => setCreateModalOpen(true)} className={cn(HEADER_BUTTON, "hidden md:inline-flex")}>
-            <Plus /> Nova aposta
-          </Button>
-        </>
-      }
+      actions={isMobile ? undefined : <ApostasHeader filters={filters} houses={houses} onNew={() => setCreateModalOpen(true)} />}
     >
       <PullToRefreshIndicator distance={pull.distance} refreshing={pull.refreshing} />
 
@@ -238,22 +208,44 @@ export default function ApostasPage() {
         )}
 
       <div className="space-y-5 min-w-0 px-4 pt-4 sm:px-0 sm:pt-0">
-        <ConferenciaCallout />
-        {/* Breakpoint alinhado com o mobileHeader/sheets (isMobile, 640px) — antes
-            usava md: (768px) e deixava 640-767px sem nenhum filtro visível. */}
-        {!isMobile && <ApostasFilter {...filterProps} />}
-
-        {/* Sem card em volta: a lista agrupada desenha as próprias divisões, e
-            a caixa cinza só criava uma moldura dentro de outra. */}
-        <div className="space-y-3 min-w-0">
-          <ApostasGrouped
-            {...listProps}
+        {/* Breakpoint alinhado com o mobileHeader/sheets (isMobile, 640px). */}
+        {isMobile ? (
+          <>
+            <ConferenciaCallout />
+            {/* Sem card em volta: a lista agrupada desenha as próprias divisões. */}
+            <div className="space-y-3 min-w-0">
+              <ApostasGrouped
+                {...listProps}
+                selection={selection}
+                onDelete={(id) => actions.deleteOne(id)}
+                openBetId={openBetId}
+                onOpenedBet={clearOpenBet}
+              />
+            </div>
+          </>
+        ) : (
+          <ApostasDesktop
+            filters={filters.queryFilters}
+            onStatusChange={filters.setStatus}
+            months={months}
+            isLoading={loading}
+            isError={monthsQuery.isError}
+            onRetry={() => void actions.reload()}
+            hasFilters={filters.hasFilters}
+            onClearFilters={filters.clearFilters}
+            onNew={() => setCreateModalOpen(true)}
             selection={selection}
-            onDelete={(id) => actions.deleteOne(id)}
+            bulkLoading={actions.bulkLoading}
+            onBulkStatus={(resultId) => actions.bulkFinalize(Array.from(selection.selected), resultId, selection.clear)}
+            onBulkDelete={() => actions.bulkDelete(Array.from(selection.selected), selection.clear)}
             openBetId={openBetId}
             onOpenedBet={clearOpenBet}
+            onEdit={listProps.onEdit}
+            onDuplicate={(b) => void actions.duplicate(b)}
+            onDelete={(id) => void actions.deleteOne(id)}
+            onFinalize={(id, resultId, cashout) => void actions.finalizeOne(id, resultId, cashout)}
           />
-        </div>
+        )}
 
         <ApostaFormModal
           open={createModalOpen}
@@ -295,13 +287,16 @@ export default function ApostasPage() {
         onApply={filters.applyMobileFilters}
       />
 
-      <BulkActionBar
-        count={selection.selected.size}
-        loading={actions.bulkLoading}
-        onSetStatus={(resultId) => actions.bulkFinalize(Array.from(selection.selected), resultId, selection.clear)}
-        onDelete={() => actions.bulkDelete(Array.from(selection.selected), selection.clear)}
-        onCancel={selection.clearSelected}
-      />
+      {/* No desktop a barra mora dentro do card da lista. */}
+      {isMobile && (
+        <BulkActionBar
+          count={selection.selected.size}
+          loading={actions.bulkLoading}
+          onSetStatus={(resultId) => actions.bulkFinalize(Array.from(selection.selected), resultId, selection.clear)}
+          onDelete={() => actions.bulkDelete(Array.from(selection.selected), selection.clear)}
+          onCancel={selection.clearSelected}
+        />
+      )}
     </MainLayout>
   );
 }
