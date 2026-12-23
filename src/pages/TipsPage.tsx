@@ -5,26 +5,20 @@ import { CheckCircle, MagnifyingGlass, PaperPlaneTilt, SlidersHorizontal } from 
 import { MainLayout } from "@/components/layout/MainLayout";
 import { TipCardMobileItem, type TipPlanilharInitial } from "@/components/tips/TipCardMobileItem";
 import { TipPlanilharSheet } from "@/components/tips/TipPlanilharSheet";
-import { TipPlanilharDialog } from "@/components/tips/TipPlanilharDialog";
-import { HouseMultiSelect } from "@/components/house/HouseMultiSelect";
-import { TipsListDesktop, type TipListGroup } from "@/components/tips/TipsListDesktop";
+import { TipsDesktop } from "@/components/tips/desktop/TipsDesktop";
+import { TipsHeader, type TipOrder } from "@/components/tips/desktop/TipsHeader";
+import { blocksByArrival, blocksByStart, type TipBlock } from "@/components/tips/desktop/tip-blocks";
 import { TipFilterSheet, applyTipFilters, countTipFilters, DEFAULT_TIP_FILTERS, type TipFilters } from "@/components/tips/TipFilterSheets";
 import { CountChip, MobileTopBar, SearchTopBar, SelectionTopBar, UnderlineTabs } from "@/components/layout/MobileHeader";
 import { Button } from "@/components/ui/button";
-import { groupPendingTips, TIP_GROUP_OPTIONS } from "@/lib/tip-schedule";
-import { TipDetailPanel } from "@/components/tips/TipDetailPanel";
+import { groupPendingTips } from "@/lib/tip-schedule";
 import { TipsBulkActionBar } from "@/components/tips/TipsBulkActionBar";
 import { TipBatchReview } from "@/components/tips/TipBatchReview";
 import { PullToRefreshIndicator } from "@/components/ui/pull-to-refresh";
-import { RefreshButton } from "@/components/ui/refresh-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SearchField } from "@/components/ui/search-field";
-import { SortSelect, type SortOption } from "@/components/ui/sort-select";
-import { SectionLabel } from "@/components/ui/section-label";
 import { actionToast } from "@/lib/action-toast";
 import { formatInt, formatMoney } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { useTips } from "@/hooks/queries/use-tips";
 import { useDebouncedValue, useTipPageActions, useTipSelection } from "@/hooks/tips/use-tips-page";
 import { useHouses } from "@/hooks/queries/use-houses";
@@ -58,14 +52,6 @@ const emptyByTab: Record<TipStatus, { title: string; description: string }> = {
     description: "Tips que você descartar ficam guardadas aqui, e dá para devolver para a fila.",
   },
 };
-
-type OrdemDaFila = "recentes" | "inicio";
-
-// Mesmos nomes da folha de filtros do celular (TipFilterSheets).
-const ORDENS_DA_FILA: SortOption<OrdemDaFila>[] = [
-  { value: "recentes", label: "Mais recentes", hint: "última tip enviada primeiro" },
-  { value: "inicio", label: "Começa antes", hint: "jogo mais perto de começar primeiro" },
-];
 
 export default function TipsPage() {
   const [tab, setTab] = useState<TipStatus>("pending");
@@ -104,9 +90,8 @@ export default function TipsPage() {
     summary,
     total,
     isPending,
-    isFetching,
+    isError,
     refetch,
-    dataUpdatedAt,
   } = useTips(tab, buscaDebounced || undefined, houseIds);
 
   // Relógio da fila: "começa em 40 min" e a troca de bloco (dá tempo → já
@@ -133,10 +118,10 @@ export default function TipsPage() {
   );
   // Contagem de cada bloco antes do filtro: é o que as opções de Início mostram.
   const contagemInicio = Object.fromEntries((todosGrupos ?? []).map((g) => [g.id, g.tips.length]));
-  // Padrão: lista única por envio, a mais nova em cima (tip cai rápido, e com
-  // blocos uma tip sem horário ficava escondida lá embaixo). "Começa antes"
-  // mantém a ordem dos blocos, que já é a do relógio do jogo.
-  const [ordem, setOrdem] = useState<OrdemDaFila>("recentes");
+  // Desktop: "Começa antes" mantém a ordem dos blocos, que já é a do relógio do
+  // jogo; "Mais recentes" é a lista única por envio. (O celular tem a sua, nos
+  // filtros da folha.)
+  const [ordem, setOrdem] = useState<TipOrder>("inicio");
   const tips = useMemo(() => {
     if (!grupos) return tipsDoServidor;
     const lista = grupos.flatMap((g) => g.tips);
@@ -145,11 +130,6 @@ export default function TipsPage() {
       : lista.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [grupos, tipsDoServidor, ordem]);
 
-  // Só no desktop: a linha clicada abre o painel da direita. Guarda o id, não
-  // a tip — depois de planilhar/descartar a lista é refeita, e um objeto
-  // guardado ficaria com o status velho.
-  const [selecionadaId, setSelecionadaId] = useState<number | null>(null);
-  const selecionada = tips.find((t) => t.id === selecionadaId) ?? tips[0] ?? null;
   const [batchReview, setBatchReview] = useState<TipItem[] | null>(null);
   const canSelect = tab !== "planilhada";
   // Mobile: "Selecionar" no header liga o modo mesmo sem nada marcado (o
@@ -188,27 +168,32 @@ export default function TipsPage() {
     <button
       type="button"
       onClick={() => runBatch("dismiss", items)}
-      className="press ml-2 rounded-md border border-foreground/10 px-2 py-1 text-xs text-zinc-300 hover:text-foreground"
+      className="press rounded-md border border-line px-2 py-1 text-[12px] text-ink2 hover:text-foreground"
     >
       Marcar {items.length === 1 ? "como caiu" : `as ${items.length} como caiu`}
     </button>
   );
 
-  // Por envio a lista não tem blocos, só quando o filtro é "Iniciados" sozinho
-  // (pra manter a ação em lote das já começadas). Por início, os blocos são a
-  // própria ordem: o cabeçalho por dia de chegada não faria sentido.
+  // Blocos do desktop. Por envio, só "Iniciados" sozinho no filtro mantém o
+  // cabeçalho com a ação em lote das já começadas.
   const soIniciados = grupos?.length === 1 && grupos[0].id === "started" && inicioAtivo;
-  const gruposDaLista: TipListGroup[] | undefined =
+  const blocos: TipBlock[] =
     grupos && ordem === "inicio"
-      ? grupos.map((g) => ({
-          key: g.id,
-          label: g.label,
-          tips: g.tips,
-          action: g.id === "started" ? marcarComecadas(g.tips) : undefined,
-        }))
+      ? blocksByStart(grupos, now)
       : soIniciados
-        ? [{ key: "started", label: grupos![0].label, tips, action: marcarComecadas(tips) }]
-        : undefined;
+        ? [{ key: "started", label: grupos![0].label, started: true, tips }]
+        : blocksByArrival(tips);
+  const temFiltro = !!buscaDebounced || houseIds.length > 0 || inicioAtivo;
+  const vazio = temFiltro
+    ? {
+        title: "Nada encontrado",
+        description: buscaDebounced
+          ? `Nenhuma tip com "${buscaDebounced}" nesta aba.`
+          : houseIds.length > 0
+            ? "Nenhuma tip das casas selecionadas nesta aba."
+            : "Nenhuma tip no horário de início selecionado.",
+      }
+    : emptyByTab[tab];
 
   // Recarregar é puxar a lista pra baixo, como no resto do app — não sobra
   // botão de reload competindo com o "..." na largura do header.
@@ -237,101 +222,31 @@ export default function TipsPage() {
         : `${formatInt(summary.caidas)} ${summary.caidas === 1 ? "caiu" : "caíram"}`;
   const activeMobileFilters = countTipFilters({ ...mobileFilters, houseIds });
 
-  const stakeSugerida =
-    summary && summary.pendingStake > 0 ? ` · ${formatMoney(summary.pendingStake, { cents: false })} em stake sugerida` : "";
-  const subtitle = summary ? `${summary.pending} ${summary.pending === 1 ? "tip" : "tips"}${stakeSugerida}` : undefined;
-
-  // O filtro de Início reaproveita a multi-seleção de Casa, que trabalha com
-  // ids numéricos: o índice da opção faz esse papel.
-  const inicioOptions = TIP_GROUP_OPTIONS.map((o, i) => ({ id: i, name: `${o.label} (${contagemInicio[o.value] ?? 0})` }));
-  const inicioIds = TIP_GROUP_OPTIONS.flatMap((o, i) => (inicio.includes(o.value) ? [i] : []));
-
   return (
     <MainLayout
       title="Tips"
       hideBottomNav={selectionMode}
-      subtitle={subtitle}
-      desktopHeader={
-        <div className="flex items-end gap-6">
-          <div role="tablist" className="flex items-end gap-6">
-            {tabs.map((t) => {
-              const ativa = tab === t.value;
-              return (
-                <button
-                  key={t.value}
-                  role="tab"
-                  aria-selected={ativa}
-                  onClick={() => setTab(t.value)}
-                  className={cn(
-                    "-mb-px flex items-center gap-2 border-b-2 pb-3 text-sm transition-colors duration-150",
-                    ativa ? "border-accent font-medium text-foreground" : "border-transparent text-zinc-400 hover:text-foreground",
-                  )}
-                >
-                  {t.label}
-                  {summary && (
-                    <span className={cn("text-[13px] tabular-nums", ativa ? "text-zinc-400" : "text-zinc-500")}>
-                      {summary[t.countKey]}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          {/* Resumo discreto e o atualizar (no desktop não há puxar pra baixo:
-              a tip chega de fora do app). */}
-          <div className="ml-auto flex items-center gap-1 pb-2 text-xs text-zinc-500">
-            {summary && summary.pendingStake > 0 && (
-              <span className="tabular-nums">{formatMoney(summary.pendingStake, { cents: false })} em stake ·</span>
-            )}
-            <RefreshButton onRefresh={() => void refetch()} isFetching={isFetching} updatedAt={dataUpdatedAt} label="Atualizar tips" className="px-1" />
-          </div>
-        </div>
+      actions={
+        isMobile ? undefined : (
+          <TipsHeader
+            search={busca}
+            onSearch={setBusca}
+            houses={houses}
+            houseIds={houseIds}
+            onHouses={setHouseIds}
+            pending={tab === "pending"}
+            start={inicio}
+            startCounts={contagemInicio}
+            onStart={setInicio}
+            order={ordem}
+            onOrder={setOrdem}
+          />
+        )
       }
       // Celular: o topo (título, abas, busca, seleção) mora no corpo.
       mobileFullBleed
     >
       <PullToRefreshIndicator distance={pull.distance} refreshing={pull.refreshing} />
-
-      {/* Desktop: busca larga e, ao lado, os filtros. As abas moram no
-          header (desktopHeader), junto do resumo e do atualizar. */}
-      {/* A partir de 640px (isMobile falso) já é o desktop: sem isso o tablet
-          ficava sem busca e sem filtro. */}
-      <div className="-mt-3 mb-1 hidden flex-wrap items-center gap-2 sm:flex">
-        <SearchField value={busca} onChange={setBusca} placeholder="Buscar evento ou mercado" className="h-9 w-[320px] rounded-md text-sm" />
-
-        <HouseMultiSelect
-          houses={houses}
-          selected={houseIds}
-          onChange={setHouseIds}
-          label="Casa"
-          align="end"
-          className="h-9 rounded-md border border-foreground/10 px-3 transition-colors hover:bg-foreground/[0.03]"
-        />
-
-        {tab === "pending" && (
-          <HouseMultiSelect
-            houses={inicioOptions}
-            selected={inicioIds}
-            onChange={(ids) => setInicio(ids.map((i) => TIP_GROUP_OPTIONS[i].value))}
-            label="Início"
-            allLabel="Todos"
-            noun={["início", "inícios"]}
-            searchable={false}
-            align="end"
-            className="h-9 rounded-md border border-foreground/10 px-3 transition-colors hover:bg-foreground/[0.03]"
-          />
-        )}
-
-        {tab === "pending" && (
-          <SortSelect
-            options={ORDENS_DA_FILA}
-            value={ordem}
-            onChange={setOrdem}
-            label="Ordem"
-            className="mx-0 border border-foreground/10 px-3 text-sm transition-colors hover:bg-foreground/[0.03]"
-          />
-        )}
-      </div>
 
       {/* Celular: topo próprio. Seleção troca o topo inteiro; a lupa vira
           a barra de busca no lugar do título e das abas. */}
@@ -399,129 +314,109 @@ export default function TipsPage() {
       )}
       <div className="h-4 sm:hidden" aria-hidden="true" />
 
-      {isPending ? (
-        isMobile ? (
-          <div className="space-y-3 px-4" role="status" aria-label="Carregando tips">
-            {[0, 1, 2].map((i) => (
-              <TipCardSkeleton key={i} actions={tab === "pending"} delay={i * 90} />
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-2" role="status" aria-label="Carregando tips">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-32 w-full rounded-lg" delay={i * 60} />
-            ))}
-          </div>
-        )
+      {!isMobile ? (
+        <TipsDesktop
+          tab={tab}
+          onTabChange={setTab}
+          summary={summary}
+          tips={tips}
+          blocks={blocos}
+          now={now}
+          isPending={isPending}
+          isError={isError}
+          onRetry={() => void refetch()}
+          empty={vazio}
+          checkedTips={checkedTips}
+          checkedIds={checkedIds}
+          onToggle={canSelect ? toggleChecked : undefined}
+          onToggleBlock={(bloco) =>
+            setCheckedIds((atual) => {
+              const next = new Set(atual);
+              const todas = bloco.every((t) => next.has(t.id));
+              for (const t of bloco) {
+                if (todas) next.delete(t.id);
+                else next.add(t.id);
+              }
+              return next;
+            })
+          }
+          onAnchor={selection.setAnchor}
+          onClear={clearSelection}
+          onBatchPlanilhar={(revisado) => {
+            if (!proGate("tipsPlanilhar", "Planilhar tips")) return;
+            if (revisado) runBatch("planilhar");
+            else setBatchReview([...checkedTips]);
+          }}
+          onBatch={(action) => runBatch(action)}
+          blockAction={(bloco) => (bloco.started ? marcarComecadas(bloco.tips) : null)}
+          canPlanilhar={() => proGate("tipsPlanilhar", "Planilhar tips")}
+          onPlanilhar={(tip, overrides) => doPlanilhar(tip.id, overrides)}
+          onDismiss={(tip) => run(dismiss, tip.id, "Tip marcada como caiu")}
+          onUndismiss={(tip) => run(undismiss, tip.id, "Tip devolvida para a fila")}
+        />
+      ) : isPending ? (
+        <div className="space-y-3 px-4" role="status" aria-label="Carregando tips">
+          {[0, 1, 2].map((i) => (
+            <TipCardSkeleton key={i} actions={tab === "pending"} delay={i * 90} />
+          ))}
+        </div>
       ) : listTips.length === 0 ? (
         searching && !buscaDebounced ? (
           <p className="px-5 pt-6 text-center text-[15px] text-zinc-500">Busca por jogo, time, mercado ou casa</p>
         ) : (
-        <EmptyState
-          icon={tab === "pending" ? <CheckCircle size={32} /> : <PaperPlaneTilt size={32} />}
-          {...(buscaDebounced || houseIds.length > 0 || inicioAtivo || (isMobile && countTipFilters({ ...mobileFilters, houseIds: [] }) > 0)
-            ? {
-                title: "Nada encontrado",
-                description: buscaDebounced
-                  ? `Nenhuma tip com "${buscaDebounced}" nesta aba.`
-                  : houseIds.length > 0
-                    ? "Nenhuma tip das casas selecionadas nesta aba."
-                    : "Nenhuma tip no horário de início selecionado.",
-              }
-            : emptyByTab[tab])}
-        />
+          <EmptyState
+            icon={tab === "pending" ? <CheckCircle size={32} /> : <PaperPlaneTilt size={32} />}
+            {...(temFiltro || countTipFilters({ ...mobileFilters, houseIds: [] }) > 0 ? { ...vazio, title: "Nada encontrado" } : emptyByTab[tab])}
+          />
         )
       ) : (
-        <>
-          {/* Desktop: fila à esquerda, detalhe fixo à direita — a largura sobra
-              e abrir um sheet por tip custaria um ida-e-volta por linha. */}
-          {/* No celular nem monta: eram até 200 linhas escondidas pesando a tela. */}
-          {!isMobile && (
-          <div className="hidden md:grid md:grid-cols-[minmax(0,1fr)_380px] md:items-start md:gap-5">
-            <div className="min-w-0">
-              <TipsListDesktop
-                tips={tips}
-                groups={gruposDaLista}
-                showStatus={tab !== "pending"}
-                // Coluna Início só quando alguma tip da lista tem horário: toda
-                // vazia ("—" em todas) era só espaço.
-                showStart={tips.some((t) => t.eventStartAt)}
-                selectedId={selecionada?.id ?? null}
-                onSelect={(tip) => {
-                  setSelecionadaId(tip.id);
-                  selection.setAnchor(tip.id);
-                }}
-                checkedIds={checkedIds}
-                onToggle={canSelect ? toggleChecked : undefined}
-                selectAll={{
-                  checked: allChecked ? true : checkedTips.length > 0 ? "indeterminate" : false,
-                  onToggle: () => {
-                    selection.setAnchor(null);
-                    setCheckedIds(allChecked ? new Set() : new Set(tips.map((tip) => tip.id)));
-                  },
-                  count: tips.length,
-                }}
-              />
-            </div>
-
-            {selecionada && (
-              <TipDetailPanel
-                key={selecionada.id}
-                tip={selecionada}
-                onPlanilhar={(initial) => openPlanilhar(selecionada, initial)}
-                onDismiss={() => run(dismiss, selecionada.id, "Tip marcada como caiu")}
-                onUndismiss={() => run(undismiss, selecionada.id, "Tip devolvida para a fila")}
-                hasSelection={checkedTips.length > 0}
-              />
-            )}
-          </div>
+        <div className="space-y-3 px-4">
+          {/* Horário, % e ordem rodam só na página que veio do servidor. */}
+          {total > tipsDoServidor.length && countTipFilters({ ...mobileFilters, horario: tab === "pending" ? mobileFilters.horario : "all", houseIds: [] }) > 0 && (
+            <p className="px-1 text-sm text-zinc-500">
+              Filtro aplicado às {formatInt(tipsDoServidor.length)} tips mais recentes de {formatInt(total)}.
+            </p>
           )}
-
-          {/* Cards até 768px. No tablet (640-767) leem a mesma lista da seleção
-              e dos filtros do desktop (listTips); no celular, os da folha. */}
-          <div className="space-y-3 px-4 sm:px-0 md:hidden">
-            {/* Horário, % e ordem rodam só na página que veio do servidor. */}
-            {isMobile && total > tipsDoServidor.length && countTipFilters({ ...mobileFilters, horario: tab === "pending" ? mobileFilters.horario : "all", houseIds: [] }) > 0 && (
-              <p className="px-1 text-sm text-zinc-500">
-                Filtro aplicado às {formatInt(tipsDoServidor.length)} tips mais recentes de {formatInt(total)}.
-              </p>
-            )}
-            {listTips.map((tip, index) => (
-              <TipCardMobileItem
-                key={tip.id}
-                index={index}
-                tip={tip}
-                now={now}
-                canSelect={canSelect}
-                selectionMode={selectionMode}
-                checked={checkedIds.has(tip.id)}
-                onToggle={() => toggleChecked(tip.id)}
-                onPlanilhar={(initial) => openPlanilhar(tip, initial)}
-                onDismiss={() => dismissWithUndo(tip.id)}
-                onUndismiss={() => run(undismiss, tip.id, "Tip devolvida para a fila")}
-                onOpenBet={tip.betId ? () => navigate(`/bets?aposta=${tip.betId}`) : undefined}
-              />
-            ))}
-            {searching && buscaDebounced && (
-              <p className="pt-3 text-center text-sm text-zinc-600">Busca por jogo, time, mercado ou casa</p>
-            )}
-          </div>
-        </>
+          {listTips.map((tip, index) => (
+            <TipCardMobileItem
+              key={tip.id}
+              index={index}
+              tip={tip}
+              now={now}
+              canSelect={canSelect}
+              selectionMode={selectionMode}
+              checked={checkedIds.has(tip.id)}
+              onToggle={() => toggleChecked(tip.id)}
+              onPlanilhar={(initial) => openPlanilhar(tip, initial)}
+              onDismiss={() => dismissWithUndo(tip.id)}
+              onUndismiss={() => run(undismiss, tip.id, "Tip devolvida para a fila")}
+              onOpenBet={tip.betId ? () => navigate(`/bets?aposta=${tip.betId}`) : undefined}
+            />
+          ))}
+          {searching && buscaDebounced && (
+            <p className="pt-3 text-center text-sm text-zinc-600">Busca por jogo, time, mercado ou casa</p>
+          )}
+        </div>
       )}
 
       {/* Mesma barra flutuante da tela de Apostas (BulkActionBar): o espaçador
           evita que ela cubra o último item da fila. */}
-      {checkedTips.length > 0 && <div className="h-32" aria-hidden="true" />}
-      <TipsBulkActionBar
-        count={checkedTips.length}
-        stakeTotal={checkedTips.reduce((sum, tip) => sum + (tip.recommendedStake ?? 0), 0)}
-        loading={false}
-        variant={tab === "pending" ? "pending" : "caiu"}
-        onPlanilhar={() => proGate("tipsPlanilhar", "Planilhar tips") && setBatchReview([...checkedTips])}
-        onDismiss={() => runBatch("dismiss")}
-        onUndismiss={() => runBatch("undismiss")}
-        onCancel={clearSelection}
-      />
+      {/* No desktop a barra mora dentro do card da fila. */}
+      {isMobile && (
+        <>
+          {checkedTips.length > 0 && <div className="h-32" aria-hidden="true" />}
+          <TipsBulkActionBar
+            count={checkedTips.length}
+            stakeTotal={checkedTips.reduce((sum, tip) => sum + (tip.recommendedStake ?? 0), 0)}
+            loading={false}
+            variant={tab === "pending" ? "pending" : "caiu"}
+            onPlanilhar={() => proGate("tipsPlanilhar", "Planilhar tips") && setBatchReview([...checkedTips])}
+            onDismiss={() => runBatch("dismiss")}
+            onUndismiss={() => runBatch("undismiss")}
+            onCancel={clearSelection}
+          />
+        </>
+      )}
 
       <TipBatchReview
         tips={batchReview}
@@ -547,8 +442,7 @@ export default function TipsPage() {
       {/* key remonta o sheet a cada tip: os campos são inicializados no
           useState a partir dela, então sem isso a segunda abriria com os
           valores da primeira. */}
-      {planilhando &&
-        (isMobile ? (
+      {planilhando && isMobile && (
         <TipPlanilharSheet
           key={planilhando.id}
           tip={planilhando}
@@ -559,18 +453,7 @@ export default function TipsPage() {
           onDismiss={() => dismissWithUndo(planilhando.id)}
           busy={false}
         />
-        ) : (
-          <TipPlanilharDialog
-            key={planilhando.id}
-            tip={planilhando}
-            initial={planilharInitial}
-            open
-            onOpenChange={(o) => !o && setPlanilhando(null)}
-            onConfirm={(overrides) => doPlanilhar(planilhando.id, overrides)}
-            onDismiss={() => run(dismiss, planilhando.id, "Tip marcada como caiu")}
-            busy={false}
-          />
-        ))}
+      )}
     </MainLayout>
   );
 }

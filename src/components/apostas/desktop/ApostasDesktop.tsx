@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { CaretDown, CaretRight, Plus, Receipt } from "@phosphor-icons/react";
@@ -6,11 +6,13 @@ import { getBetMonths, getBets, ResultIdEnum, type BetItem, type BetMonthSummary
 import { AnimatedSignedCurrency } from "@/components/ui/animated-currency";
 import { DeskError, DeskState } from "@/components/desktop/kit";
 import { DeskModal } from "@/components/desktop/modal";
+import { DeskTabs } from "@/components/desktop/tabs";
 import { DK_CARD, DK_PRIMARY, DK_SECONDARY } from "@/components/desktop/styles";
 import { useSettlementQueue } from "@/hooks/apostas/use-settlement";
 import { usePlan } from "@/hooks/queries/use-plan";
 import { betMonthsQueryKey, paramsFrom, useMonthBets, type BetsQueryFilters } from "@/hooks/apostas/use-bets-query";
 import type { BulkSelection } from "@/hooks/apostas/use-bulk-selection";
+import { useWide } from "@/lib/desk-media";
 import { groupBets, monthLabel } from "@/lib/bet-grouping";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -25,19 +27,6 @@ const TABS = [
   { label: "Ganhas", status: [String(ResultIdEnum.WON)] },
   { label: "Perdidas", status: [String(ResultIdEnum.LOST)] },
 ];
-
-// Abaixo disso não sobra largura pro painel de 360px: o detalhe vira janela.
-const WIDE = "(min-width: 1280px)";
-function useWide() {
-  return useSyncExternalStore(
-    (notify) => {
-      const query = window.matchMedia(WIDE);
-      query.addEventListener("change", notify);
-      return () => query.removeEventListener("change", notify);
-    },
-    () => window.matchMedia(WIDE).matches,
-  );
-}
 
 /** Quantidade de cada aba, com os outros filtros aplicados. */
 function useTabCounts(filters: BetsQueryFilters) {
@@ -57,7 +46,7 @@ function ConferirLink() {
   const manual = can("settlement") ? (queue?.undecided ?? 0) : 0;
   if (!n && !manual) return null;
   return (
-    <Link to={n ? "/settlement" : "/settlement?aba=mao"} className="ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-accent-text hover:underline">
+    <Link to={n ? "/settlement" : "/settlement?aba=mao"} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-accent-text hover:underline">
       {n ? `${n} para conferir` : `${manual} para liquidar na mão`} <CaretRight size={13} weight="bold" />
     </Link>
   );
@@ -140,27 +129,13 @@ export function ApostasDesktop({
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <section className={cn(DK_CARD, "min-w-0 pb-2")} aria-label="Lista de apostas">
-        <div className="flex h-[50px] items-stretch gap-6 border-b border-line px-6">
-          <div role="tablist" aria-label="Resultado" className="flex gap-6">
-            {TABS.map((tab, i) => (
-              <button
-                key={tab.label}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === i}
-                onClick={() => onStatusChange(tab.status)}
-                className={cn(
-                  "-mb-px flex items-center gap-1.5 border-b-2 text-[14px]",
-                  activeTab === i ? "border-accent-text font-semibold text-foreground" : "border-transparent text-ink2 hover:text-foreground",
-                )}
-              >
-                {tab.label}
-                {counts[i] != null && <span className="text-[12px] font-normal tabular-nums text-ink3">{formatInt(counts[i]!)}</span>}
-              </button>
-            ))}
-          </div>
-          <div className="ml-auto flex items-center"><ConferirLink /></div>
-        </div>
+        <DeskTabs
+          label="Resultado"
+          value={TABS[activeTab]?.label ?? null}
+          onChange={(value) => onStatusChange(TABS.find((t) => t.label === value)!.status)}
+          tabs={TABS.map((tab, i) => ({ value: tab.label, label: tab.label, count: counts[i] }))}
+          trailing={<ConferirLink />}
+        />
 
         {firstLoad && <BetListSkeleton />}
         {isError && months.length === 0 && <DeskError bare onRetry={onRetry} />}
