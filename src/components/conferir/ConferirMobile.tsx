@@ -195,7 +195,7 @@ function PropostaTela({
             <span>O bot propõe</span>
             <span>{sign > 0 ? "Lucro" : sign < 0 ? "Prejuízo" : "Devolvido"}</span>
           </div>
-          <div className="mt-1 flex items-baseline justify-between gap-3 text-[32px] font-bold tabular-nums leading-tight" style={{ color: cor }}>
+          <div className="mt-1 flex items-baseline justify-between gap-3 whitespace-nowrap text-[clamp(24px,8vw,32px)] font-bold tabular-nums leading-tight" style={{ color: cor }}>
             <span>{rotulo}</span>
             <span>{sign ? `${lucro > 0 ? "+" : ""}${formatMoney(lucro)}` : formatMoney(s.stake)}</span>
           </div>
@@ -221,8 +221,8 @@ function PropostaTela({
             </>
           )}
           <div className={cn("flex items-center justify-between gap-3 text-[15px]", (legs || porques.length > 0) && "mt-4 border-t border-foreground/[0.08] pt-3.5")}>
-            <span className="text-zinc-500">Placar final</span>
-            <span className="font-semibold tabular-nums">
+            <span className="shrink-0 text-zinc-500">Placar final</span>
+            <span className="text-right font-semibold tabular-nums">
               {s.homeScore != null && s.awayScore != null ? s.game.replace(/\s+x\s+/i, ` ${s.homeScore} × ${s.awayScore} `) : "sem placar"}
             </span>
           </div>

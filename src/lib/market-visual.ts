@@ -112,10 +112,9 @@ export function legSentence(leg: SettlementLeg, market = ""): string {
   }
   if (v.kind === "score") return scoreSentence(v, leg.title);
   if (v.kind === "double") {
-    const second = topTwo(v.values)[1];
-    if (!second || second.value >= 10) return `${v.who} chegou a 10 em duas medidas`;
-    const missing = 10 - second.value;
-    return `${v.who} ficou a ${missing} ${unitLabel(second.unit, missing)}`;
+    // As duas medidas mais altas podem estar abaixo de 10: diz o que faltou em cada uma.
+    const missing = topTwo(v.values).filter((m) => m.value < 10).map((m) => `${10 - m.value} ${unitLabel(m.unit, 10 - m.value)}`);
+    return missing.length ? `${v.who}: faltou ${missing.join(" e ")}` : `${v.who} chegou a 10 em duas medidas`;
   }
   if (v.kind === "winner") return leg.title?.includes("classifica") ? `${v.who} se classificou` : leg.text;
   return v.rows.map((r) => `${r.label} ${r.homeScore} x ${r.awayScore}`).join(", ");
