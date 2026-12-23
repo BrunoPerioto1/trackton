@@ -32,7 +32,7 @@ interface ApostasGroupedMobileProps {
 }
 
 /**
- * Direita da linha: cor só pra ganhou e perdeu; aberta fica neutra. O "aberta"
+ * Direita da linha: verde ganhou, vermelho perdeu, azul aberta. O "aberta"
  * mora dentro do ReturnValue pra ele não remontar ao liquidar: assim o lucro
  * corre do zero até o valor, como antes da tela enxuta.
  */
@@ -41,7 +41,7 @@ function BetOutcome({ bet }: { bet: BetItem }) {
     <ReturnValue
       aposta={bet}
       className="shrink-0 text-[17px] font-semibold"
-      pending={<span className="shrink-0 text-base text-zinc-500">aberta</span>}
+      pending={<span className="shrink-0 text-base font-medium text-accent-text">aberta</span>}
     />
   );
 }

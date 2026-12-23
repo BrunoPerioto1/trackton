@@ -411,7 +411,7 @@ function DaySheet({
                     </span>
                   </span>
                   {outcome === "pending" ? (
-                    <span className="shrink-0 text-base text-zinc-500">aberta</span>
+                    <span className="shrink-0 text-base font-medium text-accent-text">aberta</span>
                   ) : (
                     <span className="shrink-0 text-base font-semibold tabular-nums" style={{ color: outcome === "void" && profit === 0 ? "var(--color-muted)" : performanceColor(profit, colors) }}>
                       {outcome === "void" && profit === 0 ? "devolvida" : formatMoney(profit, { signed: true })}

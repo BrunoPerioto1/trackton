@@ -55,7 +55,7 @@ export function DayRowsSkeleton() {
 
 function Result({ bet, colors }: { bet: BetItem; colors: DashboardPreferences["performanceColors"] }) {
   const profit = Number(bet.profit ?? 0);
-  if (bet.resultId === ResultIdEnum.PENDING) return <span className="text-ink3">aberta</span>;
+  if (bet.resultId === ResultIdEnum.PENDING) return <span className="font-medium text-accent-text">aberta</span>;
   if (profit === 0) return <span className="text-ink3">devolvida</span>;
   return <span className="font-semibold" style={{ color: performanceColor(profit, colors) }}>{formatMoney(profit, { signed: true })}</span>;
 }
