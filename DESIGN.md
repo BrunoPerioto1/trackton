@@ -223,6 +223,32 @@ O ritmo vertical é curto: 8px entre itens de uma pilha, 12px e 14px de respiro 
 
 **A Regra do Polegar.** Todo alvo de toque tem pelo menos 44px, mesmo quando o visual é menor (chip de 36px estende a área de toque até 44px com um pseudo-elemento).
 
+## Desktop (640px ou mais)
+
+O desktop tem desenho próprio, aprovado em dezembro de 2026. **Onde esta seção divergir do resto do documento, ela vale para o desktop.** O celular continua com as regras gerais.
+
+### Medidas
+- Menu lateral de 232px com nomes; conteúdo com margem de 36px (24px em cima) e 24px entre blocos.
+- Título da tela 22px/600. Filtros e botões do topo com 34px de altura, texto 13px e raio 8px, na mesma linha do título.
+- Card: superfície, borda de 1px (`line`), raio 12px, sombra `shadow-dk`. Janela: raio 14px.
+- KPIs numa faixa única de 112px: o principal com 336px e número 30px; os outros com 22px.
+- Abas dentro do card com 50px e sublinhado de 2px em `accent-text`. Linha selecionada em `soft`; mouse em cima em `surface2`.
+- Detalhe à direita com 360px, a partir de 1280px. Abaixo disso vira janela.
+
+### Cores
+Os papéis do desktop são as variáveis `--dk-*` em `src/index.css`, expostas no Tailwind como `surface`, `surface2`, `ink2`, `ink3`, `line`, `soft`, `warn-soft` e `accent-text`. Os dois temas têm os mesmos papéis.
+
+### Navegação
+- Menu: Dashboard, Apostas, Tips, Conferência, Casas e Valor; embaixo, Administração e Configurações. Valor e Administração só para admin.
+- Plano é aba de Configurações. Pipeline, Casas, Usuários e Scanner são abas de Administração. Não existe tela de Análise.
+
+### Padrões
+- Seleção múltipla pela bolinha, que aparece com o mouse em cima e em todas as linhas depois da primeira marcada; Shift + clique marca o intervalo. Sem botão "Selecionar".
+- Toda tela, aba e painel tem skeleton com a mesma geometria do conteúdo. A rota escolhe o seu em `components/desktop/RouteSkeleton.tsx`.
+- Vazio e erro usam `DeskState` e `DeskError` (`components/desktop/kit.tsx`); janelas usam `DeskModal`.
+- Sem barras embaixo do nome das casas, sem desenho por mercado na Conferência e sem dicas de atalho na tela.
+- Componentes do desktop ficam em pastas `desktop/` ao lado de cada área.
+
 ## Elevation & Depth
 
 O sistema é plano por padrão e separa camadas por tom (fundo, superfície, superfície elevada) e por borda fina de 1px. Sombra aparece onde algo flutua (diálogo, menu, FAB) ou é a ação principal (o botão "Nova aposta", com sombra escura e levantada de 1px no hover). Por decisão do dono, os cards têm um pouco mais de relevo: uma sombra escura e curta (token `--shadow-card`, classe `shadow-card`), somada à borda fina, para descolar do fundo. Vale só para card de primeiro nível; card dentro de card continua plano.
