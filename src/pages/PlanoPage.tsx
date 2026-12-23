@@ -95,7 +95,7 @@ function planView(plan: PlanSummary, me: MeResponse, now: number): PlanView {
 
   // Pro liberado sem data (conta de admin ou liberada à mão): nada a renovar.
   if (!plan.proUntil) {
-    return { tag: "Pro sem prazo", tone: "accent", title: "Pro sem prazo", sub: "Sua conta tem o Pro liberado, sem data pra acabar.", bar: null, lossTitle: null, action: null };
+    return { tag: "Liberado", tone: "accent", title: "Pro sem prazo", sub: "Sua conta tem o Pro liberado, sem data pra acabar.", bar: null, lossTitle: null, action: null };
   }
 
   const until = new Date(plan.proUntil);

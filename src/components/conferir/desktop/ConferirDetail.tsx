@@ -6,7 +6,7 @@ import { usePerformanceColor } from "@/hooks/use-performance-color";
 import { ResultIdEnum } from "@/api/routes/result-id";
 import type { SettlementReviewItem, SettlementSuggestion } from "@/api/routes/get-settlement";
 import { aguardandoResultado, explicacaoLegivel, lucroSugerido, motivoCurto, selecoesDe } from "@/lib/settlement-view";
-import { formatDate, formatMoney, formatTime } from "@/lib/format";
+import { formatDate, formatMoney, formatTime, houseDisplayName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { oddLabel } from "@/components/apostas/desktop/bet-display";
 import { explanationParts, scoreLine, VERDICT, verdictOf } from "./conferir-display";
@@ -91,7 +91,7 @@ export function SuggestionDetailDesktop({
     >
       <Title
         title={s.market}
-        subtitle={[s.game, s.eventStartAt && `${formatDate(s.eventStartAt)} ${formatTime(s.eventStartAt)}`, `odd ${oddLabel(s.odd)}`, formatMoney(s.stake, { cents: "auto" })]
+        subtitle={[s.game, s.eventStartAt && `${formatDate(s.eventStartAt)} ${formatTime(s.eventStartAt)}`, s.houseName && houseDisplayName(s.houseName), `odd ${oddLabel(s.odd)}`, formatMoney(s.stake, { cents: "auto" })]
           .filter(Boolean)
           .join(" · ")}
       />
@@ -155,7 +155,7 @@ export function ManualDetailDesktop({
     >
       <Title
         title={b.market}
-        subtitle={[b.game, b.eventStartAt && `${formatDate(b.eventStartAt)} ${formatTime(b.eventStartAt)}`, `odd ${oddLabel(Number(b.odd))}`, formatMoney(Number(b.stake), { cents: "auto" })]
+        subtitle={[b.game, b.eventStartAt && `${formatDate(b.eventStartAt)} ${formatTime(b.eventStartAt)}`, b.houseName && houseDisplayName(b.houseName), `odd ${oddLabel(Number(b.odd))}`, formatMoney(Number(b.stake), { cents: "auto" })]
           .filter(Boolean)
           .join(" · ")}
       />

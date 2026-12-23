@@ -6,6 +6,15 @@ export const ORIGIN_OPTIONS = [
   { value: "manual", label: "Manual" },
 ] as const;
 
+/** "Entrou por" no detalhe. A tip vence a forma, como no filtro da API. */
+export function entryLabel(bet: { tipId?: number | null; source?: string | null; sourceType?: string | null }): string | null {
+  if (bet.tipId != null) return "Tip do Telegram";
+  if (bet.sourceType === "image") return "Print";
+  if (bet.sourceType === "audio") return "Áudio no bot";
+  if (bet.source === "telegram") return "Mensagem no bot";
+  return bet.source === "app" ? "Digitada no site" : null;
+}
+
 export type BetOrigin = (typeof ORIGIN_OPTIONS)[number]["value"];
 
 export const ORIGIN_LABEL: Record<string, string> = Object.fromEntries(ORIGIN_OPTIONS.map((o) => [o.value, o.label]));

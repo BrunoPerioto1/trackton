@@ -6,6 +6,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DK_SECONDARY } from "@/components/desktop/styles";
 import { type BetItem, ResultIdEnum } from "@/api/routes/get-bets";
 import { betLegs } from "@/lib/bet-legs";
+import { entryLabel } from "@/lib/bet-origin";
 import { mapResultToStatus, previewProfit, type Status } from "@/lib/bet-status";
 import { formatMoney, houseDisplayName } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -39,7 +40,7 @@ export interface BetPanelActions {
   onFinalize: (id: number, resultId: ResultIdEnum, cashoutValue?: number) => void;
 }
 
-/** Detalhe da aposta aberta. Só mostra o que a API já manda em BetItem. */
+/** Detalhe da aposta aberta. */
 export function BetPanel({ bet, onEdit, onDuplicate, onDelete, onFinalize }: BetPanelActions & { bet: BetItem }) {
   const [resultOpen, setResultOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -50,6 +51,7 @@ export function BetPanel({ bet, onEdit, onDuplicate, onDelete, onFinalize }: Bet
   const pending = status === "pendente";
   const box = RESULT_BOX[status];
   const legs = betLegs(bet);
+  const entry = entryLabel(bet);
 
   return (
     <div className="p-6">
@@ -93,6 +95,10 @@ export function BetPanel({ bet, onEdit, onDuplicate, onDelete, onFinalize }: Bet
           <Line label="Voltou">{profit != null ? formatMoney(stake + profit) : "—"}</Line>
         )}
         {bet.sport && <Line label="Esporte">{bet.sport}</Line>}
+        {/* Na múltipla o placar guardado é só o do primeiro jogo. */}
+        {!legs && bet.homeScore != null && bet.awayScore != null && <Line label="Placar">{bet.homeScore} × {bet.awayScore}</Line>}
+        {!legs && bet.corners != null && <Line label="Escanteios">{bet.corners}</Line>}
+        {entry && <Line label="Entrou por">{entry}</Line>}
         {/* Só com o jogo identificado: aí a hora do topo é a do jogo. */}
         {bet.eventStartAt && <Line label="Planilhada em">{format(new Date(bet.betTime), "dd/MM HH:mm")}</Line>}
       </dl>

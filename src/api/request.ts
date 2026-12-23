@@ -16,6 +16,8 @@ export async function unwrap<T>(call: Promise<AxiosResponse<T>>): Promise<T> {
     const error = e as AxiosError<{ message?: string | string[] }>;
     if (error.code === "ECONNABORTED")
       throw new Error("O servidor demorou demais para responder. Tente de novo.");
+    if (error.code === "ERR_NETWORK")
+      throw new Error("Sem conexão com o servidor. Tente de novo.");
     const message = error.response?.data?.message;
     throw new Error(
       (Array.isArray(message) ? message.join(", ") : message) ||

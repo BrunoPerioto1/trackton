@@ -33,6 +33,9 @@ import { AdminRowsSkeleton } from "./AdminSkeleton";
 const GRID = "grid grid-cols-[minmax(0,1fr)_132px_repeat(4,64px)_64px] items-center gap-x-1 px-4 xl:grid-cols-[minmax(0,1fr)_200px_repeat(4,92px)_68px] xl:gap-x-2 xl:px-6";
 const ICON = "grid size-8 place-items-center rounded-md text-ink3 hover:bg-surface2 hover:text-foreground";
 
+/** Chip "Outros": os esportes com uma competição só, para a linha não quebrar. */
+const OTHERS = -1;
+
 function Toggle({ checked, title, dim, onChange }: { checked: boolean | "mixed"; title: string; dim?: boolean; onChange: () => void }) {
   return (
     <button
@@ -44,7 +47,7 @@ function Toggle({ checked, title, dim, onChange }: { checked: boolean | "mixed";
       onClick={onChange}
       className={cn("mx-auto grid size-8 place-items-center", dim && "opacity-40")}
     >
-      <span className={cn("grid size-[18px] place-items-center rounded-full border", checked ? "border-accent bg-accent text-white" : "border-line")}>
+      <span className={cn("grid size-[18px] place-items-center rounded-full border", checked ? "border-accent bg-accent text-white" : "border-ink3")}>
         {checked === "mixed" ? <Minus size={11} weight="bold" /> : checked ? <Check size={11} weight="bold" /> : null}
       </span>
     </button>
@@ -212,9 +215,16 @@ export function ScannerDesktop() {
   const matchSearch = (t: ScannerTournament) => !term || t.name.toLowerCase().includes(term) || String(t.id).includes(term);
   const visible = (t: ScannerTournament) => matchSearch(t) && (!statusTest || statusTest(t));
   // O chip mostra o que vai aparecer ao clicar; o grupo age sobre o esporte inteiro.
-  const sportCount = (id: number | null) => all.filter((t) => (id === null || t.sportId === id) && visible(t)).length;
-  const inSport = all.filter((t) => matchSearch(t) && (sportId === null || t.sportId === sportId));
-  const groups = sports.filter((g) => (sportId === null || g.id === sportId) && g.rows.some(visible));
+  const single = sports.filter((g) => g.rows.length === 1);
+  const otherIds = new Set(single.length > 1 ? single.map((g) => g.id) : []);
+  const inChip = (id: number, chip: number | null) => chip === null || (chip === OTHERS ? otherIds.has(id) : id === chip);
+  const sportCount = (chip: number | null) => all.filter((t) => inChip(t.sportId, chip) && visible(t)).length;
+  const inSport = all.filter((t) => matchSearch(t) && inChip(t.sportId, sportId));
+  const groups = sports.filter((g) => inChip(g.id, sportId) && g.rows.some(visible));
+  const chips = [
+    ...sports.filter((g) => !otherIds.has(g.id)).map((g) => ({ value: g.id, label: g.name })),
+    ...(otherIds.size ? [{ value: OTHERS, label: "Outros" }] : []),
+  ];
   const summary = collectSummary(all);
   const lastRun = ageParts(summary.lastCheckAt);
   const filtered = !!term || sportId !== null || status !== null;
@@ -268,7 +278,7 @@ export function ScannerDesktop() {
           onChange={setSportId}
           options={[
             { value: null, label: "Todos", count: isPending ? undefined : sportCount(null) },
-            ...sports.filter((g) => g.id === sportId || sportCount(g.id) > 0).map((g) => ({ value: g.id as number | null, label: g.name, count: sportCount(g.id) })),
+            ...chips.filter((c) => c.value === sportId || sportCount(c.value) > 0).map((c) => ({ value: c.value as number | null, label: c.label, count: sportCount(c.value) })),
           ]}
           trailing={
             data && (

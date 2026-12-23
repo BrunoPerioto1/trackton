@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { performanceColor, DASHBOARD_KPI_REGISTRY, type DashboardPreferences, type KpiId } from "@/lib/dashboard-preferences";
 import { kpiValues, type KpiInput } from "@/lib/dashboard-kpi-values";
 import { formatInt, formatMoney, formatPercent } from "@/lib/format";
@@ -57,18 +58,21 @@ export function KpiStrip({
   preferences,
   daysWithBets,
   comparison,
+  action,
 }: {
   input: KpiInput;
   preferences: DashboardPreferences;
   daysWithBets: number;
   comparison: ProfitComparison | null;
+  /** Botão no canto da faixa (escolher os indicadores). */
+  action?: ReactNode;
 }) {
   const values = kpiValues(input);
   const visible = preferences.kpis.filter((kpi) => kpi.visible);
 
   return (
     <div
-      className={cn(DK_CARD, "grid h-28 divide-x divide-line")}
+      className={cn(DK_CARD, "relative grid h-28 divide-x divide-line")}
       style={{ gridTemplateColumns: `minmax(0,1.68fr) repeat(${visible.length - 1}, minmax(0,1fr))` }}
     >
       {visible.map((kpi, index) => {
@@ -89,7 +93,7 @@ export function KpiStrip({
         const hint = hintOf(kpi.id, input, daysWithBets, comparison);
         return (
           <div key={kpi.id} className="flex min-w-0 flex-col justify-center px-[23px]">
-            <span className="truncate text-[13px] text-ink2">{kpi.id === "profit" ? "Lucro líquido" : meta.label}</span>
+            <span className={cn("truncate text-[13px] text-ink2", action && index === visible.length - 1 && "pr-4")}>{kpi.id === "profit" ? "Lucro líquido" : meta.label}</span>
             <span
               className={cn(
                 "mt-1.5 truncate font-semibold tabular-nums tracking-[-0.01em]",
@@ -104,6 +108,8 @@ export function KpiStrip({
           </div>
         );
       })}
+      {/* border-l-0: o divide-x não pode riscar o botão. */}
+      {action && <div className="absolute right-2 top-2 !border-l-0">{action}</div>}
     </div>
   );
 }

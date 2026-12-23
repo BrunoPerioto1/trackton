@@ -49,6 +49,14 @@ export interface BetItem {
   resultId: number;
   resultName: string;
   houseName?: string;
+  tipId?: number | null;
+  source?: string | null;
+  sourceType?: string | null;
+  /** Placar do jogo da aposta, depois de coletado. */
+  homeScore?: number | null;
+  awayScore?: number | null;
+  /** Só em aposta de escanteio. */
+  corners?: number | null;
 }
 
 export interface BetFilterDto {

@@ -4,6 +4,7 @@ import type { DashboardMetrics } from "@/api/routes/get-dashboard-metrics";
 import type { DailySummaryPoint } from "@/api/routes/get-dashboard-daily";
 import type { DatePreset } from "@/hooks/dashboard/use-dashboard-filters";
 import { useDashboardKpis } from "@/hooks/dashboard/use-dashboard-kpis";
+import { KpiPicker } from "./desktop/KpiPicker";
 import { KpiStrip } from "./desktop/KpiStrip";
 import { ProfitCard } from "./desktop/ProfitCard";
 import { CalendarCard } from "./desktop/CalendarCard";
@@ -40,6 +41,7 @@ export function DashboardDesktopView({ filters, preset, metrics, dailyData, onPr
         preferences={preferences}
         daysWithBets={dailyData.filter((d) => d.totalBets > 0).length}
         comparison={comparison}
+        action={<KpiPicker />}
       />
       <ProfitCard
         points={points}

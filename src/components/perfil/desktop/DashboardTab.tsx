@@ -17,7 +17,7 @@ import { Card } from "./parts";
 
 type ColorMode = "default" | "neutral" | "custom";
 const COLOR_MODES: { value: ColorMode; label: string; dots: [string, string] }[] = [
-  { value: "default", label: "Verde / vermelho", dots: ["hsl(var(--success))", "hsl(var(--danger))"] },
+  { value: "default", label: "Verde / vermelho", dots: ["var(--dashboard-positive)", "var(--dashboard-negative)"] },
   { value: "neutral", label: "Neutro", dots: ["currentColor", "#85858D"] },
   { value: "custom", label: "Personalizado", dots: ["#2563EB", "#FBBF24"] },
 ];
@@ -124,7 +124,7 @@ export function DashboardTab() {
                 </button>
                 <Popover>
                   <PopoverTrigger asChild>
-                    <button type="button" disabled={busy} aria-label={`Alterar ícone de ${meta.label}`} title="Ícone usado no celular" className="grid size-7 place-items-center rounded-md text-ink3 hover:bg-surface2 hover:text-foreground">
+                    <button type="button" disabled={busy} aria-label={`Alterar ícone de ${meta.label}`} title="Alterar ícone" className="grid size-7 place-items-center rounded-md text-ink3 hover:bg-surface2 hover:text-foreground">
                       <IconComponent size={15} />
                     </button>
                   </PopoverTrigger>

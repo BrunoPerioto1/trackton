@@ -4,6 +4,7 @@ import { ResultIdEnum, finalizeMultipleBets } from './get-bets';
 
 export interface SettlementSuggestion {
   betId: number;
+  houseName?: string | null;
   game: string;
   market: string;
   stake: number;
@@ -98,6 +99,7 @@ export function getSettlementQueue() {
 /** Apostas com jogo encerrado que o bot não soube resolver. */
 export interface SettlementReviewItem {
   betId: number;
+  houseName?: string | null;
   game: string;
   market: string;
   stake: number | string;
