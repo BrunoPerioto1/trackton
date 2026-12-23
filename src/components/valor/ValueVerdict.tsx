@@ -36,8 +36,8 @@ export function ValueVerdict({
 }) {
   const { estimated = false, marginOfError: margin } = result;
   const { edge } = evaluateOdd({ odd, fair, tipOdd: null, limit: null, bankroll });
-  // Na estimada a stake sai da ponta alta da faixa: o erro do modelo não vira aposta.
-  const high = estimated ? fair * (1 + margin) : fair;
+  // A stake sai da justa na ponta alta do erro (igual ao bot): erro da referência não vira aposta.
+  const high = fair * (1 + margin);
   const { percent, stake } = evaluateOdd({ odd, fair: high, tipOdd: null, limit: null, bankroll });
   const kind = edge <= (estimated ? -margin : 0) ? "bad" : edge < margin ? "warn" : "ok";
   const { icon: Icon, tone, box } = META[kind];
@@ -48,6 +48,7 @@ export function ValueVerdict({
     result.quotes !== null &&
       `A Pinnacle não tem essa linha: a justa saiu de ${result.quotes} preços de outras casas e pode errar uns ${formatPercent(result.marginOfError, { decimals: 0 })}.`,
     estimated && "A Pinnacle não vende essa combinação pronta: a justa foi estimada com o preço dela para cada seleção.",
+    percent > 0 && margin > 0 && `A stake já desconta ${formatPercent(margin, { decimals: 1, minDecimals: 0 })} de erro da odd justa.`,
     result.canPush && "Essa linha pode devolver a aposta: o EV real é um pouco menor.",
   ].filter((n): n is string => !!n);
 
@@ -63,10 +64,8 @@ export function ValueVerdict({
     const heading = kind === "ok" ? "Vale a pena" : title;
     const why =
       percent <= 0
-        ? `A casa paga ${comma(odd)}, e só compensa acima de ${estimated ? short(high).replace(".", ",") : comma(fair)}`
-        : kind === "warn"
-          ? "A vantagem cabe no erro da referência"
-          : "A casa paga mais do que a odd justa";
+        ? `A casa paga ${comma(odd)}, e só compensa acima de ${short(high).replace(".", ",")}`
+        : "A casa paga mais do que a odd justa";
     return (
       <section aria-live="polite">
         <div className={cn("flex flex-wrap items-center justify-between gap-4 rounded-xl px-6 py-5", kind === "warn" ? "bg-warn-soft" : kind === "ok" ? "bg-success/10" : "bg-danger/10")}>
@@ -130,9 +129,9 @@ export function ValueVerdict({
         </h2>
         <p className="text-sm text-zinc-300">
           {percent <= 0
-            ? `A casa paga ${formatOdd(odd)}, e só compensa acima de ${estimated ? short(high) : formatOdd(fair)}.`
+            ? `A casa paga ${formatOdd(odd)}, e só compensa acima de ${short(high)}.`
             : stake !== null
-              ? <>Aposte <strong className="font-semibold tabular-nums text-foreground">{formatMoney(stake)}</strong>{kind === "warn" && ", ou pule: a vantagem cabe no erro da referência"}.</>
+              ? <>Aposte <strong className="font-semibold tabular-nums text-foreground">{formatMoney(stake)}</strong>.</>
               : "Defina sua banca em Configurações para ver o valor em reais."}
         </p>
       </div>

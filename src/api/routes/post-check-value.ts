@@ -16,7 +16,7 @@ export interface ValueResult {
   matches: { home: string; away: string; startsAt: string }[];
   /** Null = Pinnacle. Número = consenso de tantos preços de outras casas. */
   quotes: number | null;
-  /** EV positivo abaixo disso pode ser só erro da referência (0.04 = 4%). */
+  /** Quanto a justa pode errar (0.04 = 4%). A stake desconta esse erro. */
   marginOfError: number;
   /** Combinada do mesmo jogo: justa estimada, a margem vale para os dois lados. */
   estimated?: boolean;
