@@ -72,16 +72,17 @@ const FOOTER: NavItem[] = [
   { label: "Configurações", icon: GearSix, href: "/profile", also: ["/plano"] },
 ];
 
-// Uma fonte só pra largura: o <main> do AppShell desloca pelo mesmo número.
-export const SIDEBAR_WIDTH = 232;
-export const SIDEBAR_COLLAPSED_WIDTH = 72;
+// Uma fonte só pra largura: o AppShell põe a variável na casca, e a sidebar e
+// o <main> leem dela. Abaixo de 1440px fica estreita pra não espremer as tabelas.
+export const SIDEBAR_WIDTH = "[--sidebar-w:232px] min-[1440px]:[--sidebar-w:264px]";
+export const SIDEBAR_COLLAPSED_WIDTH = "[--sidebar-w:72px]";
 
 type Me = ReturnType<typeof useMe>["me"];
 
 function UserLines({ user, sub }: { user: Me; sub: string }) {
   return (
     <span className="min-w-0 flex-1 overflow-hidden">
-      <span className="block truncate text-[13px] font-semibold leading-tight">{user ? displayName(user) : "…"}</span>
+      <span className="block truncate text-sm font-semibold leading-tight">{user ? displayName(user) : "…"}</span>
       <span className="block truncate text-xs leading-tight text-ink3">{sub}</span>
     </span>
   );
@@ -114,7 +115,7 @@ export function AppSidebar({ collapsed = false, setCollapsed = () => {} }: AppSi
     const Icon = item.icon;
     const isActive = [item.href, ...(item.also ?? [])].some((path) => location.pathname.startsWith(path));
     const badge = item.badge === "tips" ? tipCounts?.pending : item.badge ? fila?.[item.badge] : undefined;
-    const badgeClass = cn("text-xs tabular-nums", item.badgeHighlight ? "font-semibold text-accent-text" : "text-ink3");
+    const badgeClass = cn("text-[13px] tabular-nums", item.badgeHighlight ? "font-semibold text-accent-text" : "text-ink3");
     return (
       <div key={item.href} className="relative">
         <NavLink
@@ -122,13 +123,13 @@ export function AppSidebar({ collapsed = false, setCollapsed = () => {} }: AppSi
           title={collapsed ? item.label : undefined}
           aria-label={collapsed ? item.label : undefined}
           className={cn(
-            "flex h-[34px] items-center gap-2.5 rounded-md text-sm transition-colors",
+            "flex h-10 items-center gap-3 rounded-md text-[15px] transition-colors",
             collapsed ? "justify-center" : "px-2.5",
             isActive ? "bg-surface2 font-medium text-foreground" : "text-ink2 hover:bg-surface2/60 hover:text-foreground",
           )}
         >
           <span className="relative shrink-0">
-            <Icon size={16} />
+            <Icon size={20} />
             {/* Recolhido não sobra largura pro número: vira só o ponto. */}
             {collapsed && !!badge && item.badgeHighlight && (
               <span className="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-accent" />
@@ -138,7 +139,7 @@ export function AppSidebar({ collapsed = false, setCollapsed = () => {} }: AppSi
             <>
               <span className="truncate">{item.label}</span>
               {!!badge && !item.badgeHref && <span className={cn("ml-auto", badgeClass)}>{badge}</span>}
-              {item.caret && <CaretRight size={12} className="ml-auto text-ink3" />}
+              {item.caret && <CaretRight size={14} className="ml-auto text-ink3" />}
             </>
           )}
         </NavLink>
@@ -159,12 +160,11 @@ export function AppSidebar({ collapsed = false, setCollapsed = () => {} }: AppSi
 
   return (
     <div
-      className="group fixed left-0 top-0 z-50 flex h-dvh flex-col border-r border-line bg-background px-3 pb-3 pt-5 transition-[width] duration-200"
-      style={{ width: collapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH }}
+      className="group fixed left-0 top-0 z-50 flex h-dvh w-[var(--sidebar-w)] flex-col border-r border-line bg-background px-3 pb-3 pt-5 transition-[width] duration-200"
     >
-      <div className={cn("mb-6 flex h-7 items-center", collapsed ? "justify-center" : "gap-2.5 px-2.5")}>
-        <LogoIcon className="h-7 w-7" />
-        {!collapsed && <span className="truncate text-[15px] font-semibold">Trackton</span>}
+      <div className={cn("mb-6 flex h-8 items-center", collapsed ? "justify-center" : "gap-2.5 px-2.5")}>
+        <LogoIcon className="h-8 w-8" />
+        {!collapsed && <span className="truncate text-[17px] font-semibold">Trackton</span>}
         {/* O botão de recolher só aparece com o mouse no menu (ou pelo teclado). */}
         {!collapsed && (
           <button
@@ -174,7 +174,7 @@ export function AppSidebar({ collapsed = false, setCollapsed = () => {} }: AppSi
             aria-label="Recolher menu"
             title="Recolher menu"
           >
-            <SidebarSimple size={16} />
+            <SidebarSimple size={18} />
           </button>
         )}
       </div>
@@ -187,13 +187,13 @@ export function AppSidebar({ collapsed = false, setCollapsed = () => {} }: AppSi
           aria-label="Expandir menu"
           title="Expandir menu"
         >
-          <SidebarSimple size={16} className="-scale-x-100" />
+          <SidebarSimple size={18} className="-scale-x-100" />
         </button>
       )}
 
-      <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">{MAIN.map(renderItem)}</nav>
+      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">{MAIN.map(renderItem)}</nav>
 
-      <div className="flex shrink-0 flex-col gap-0.5 pt-3">
+      <div className="flex shrink-0 flex-col gap-1 pt-3">
         {FOOTER.map(renderItem)}
         {/* O bloco inteiro abre o menu da conta (tema e sair). */}
         <DropdownMenu>
@@ -204,7 +204,7 @@ export function AppSidebar({ collapsed = false, setCollapsed = () => {} }: AppSi
               collapsed ? "justify-center" : "px-2.5",
             )}
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface2 text-[11px] font-semibold">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface2 text-xs font-semibold">
               {user ? initialsOf(displayName(user)) : "?"}
             </span>
             {!collapsed && <UserLines user={user} sub={planLabel} />}

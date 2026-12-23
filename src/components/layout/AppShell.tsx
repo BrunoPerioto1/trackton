@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
-import type { CSSProperties } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AppSidebar, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_WIDTH } from "./AppSidebar";
 import { BottomNav } from "./BottomNav";
 import { AccessExpiryBanner } from "./AccessExpiryBanner";
 import { useResultColorVars } from "@/hooks/use-performance-color";
+import { cn } from "@/lib/utils";
 
 const COLLAPSED_KEY = "sidebar_collapsed";
 
@@ -113,8 +113,7 @@ export function AppShell() {
       <div
         // clip contém o excesso horizontal sem criar um scroll container que
         // prende os headers e painéis sticky enquanto quem rola é a página.
-        className="min-h-dvh flex w-full bg-background overflow-x-clip"
-        style={{ "--sidebar-w": `${sidebarCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH}px` } as CSSProperties}
+        className={cn("min-h-dvh flex w-full bg-background overflow-x-clip", sidebarCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_WIDTH)}
       >
         <div className="hidden sm:block">
           <AppSidebar collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
