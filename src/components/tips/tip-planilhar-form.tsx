@@ -6,6 +6,7 @@ import { toInput, type TipPlanilharForm } from "./use-tip-planilhar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import type { TipItem } from "@/api/routes/get-tips";
+import { TipMarket } from "./TipLegs";
 
 const chipClass =
   "h-10 shrink-0 rounded-lg border border-border px-3 text-sm text-zinc-300 transition-colors hover:bg-foreground/[0.07]";
@@ -14,7 +15,7 @@ export function TipContextLine({ tip }: { tip: TipItem }) {
   const meta = [tip.house && houseDisplayName(tip.house), tip.odd !== null && `odd ${formatOdd(tip.odd)}`].filter(Boolean).join(" · ");
   return (
     <div className="space-y-0.5">
-      {tip.market && <p className="text-sm text-zinc-400">{tip.market}</p>}
+      <TipMarket tip={tip} className="text-sm text-zinc-400" />
       {meta && <p className="text-xs text-zinc-500">{meta}</p>}
     </div>
   );

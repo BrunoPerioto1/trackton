@@ -9,6 +9,8 @@ import { formatMoney, formatTime, houseDisplayName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TipItem } from "@/api/routes/get-tips";
 import { oddLabel } from "@/components/apostas/desktop/bet-display";
+import { tipLegs } from "@/lib/bet-legs";
+import { TipLegRows, tipTitle } from "../TipLegs";
 import type { TipBlock } from "./tip-blocks";
 
 // Círculo, hora, mercado e jogo, casa, stake, odd. A mesma grade no esqueleto.
@@ -76,6 +78,8 @@ export function TipList({ blocks, now, openId, onOpen, checkedIds, onToggle, onT
             {block.tips.map((tip) => {
               const checked = checkedIds.has(tip.id);
               const missing = pendingAccounts(tip);
+              const multi = tipLegs(tip) !== null;
+              const missingNote = missing.length > 0 && `Falta ${missing.map((a) => a.name).join(", ")}`;
               const active = checked || (!selecting && openId === tip.id);
               const activate = (shiftKey: boolean) => {
                 if (onToggle && (shiftKey || selecting)) onToggle(tip.id, shiftKey);
@@ -84,23 +88,32 @@ export function TipList({ blocks, now, openId, onOpen, checkedIds, onToggle, onT
               return (
                 <div
                   key={tip.id}
-                  className={cn(TIP_COLUMNS, "group h-14 cursor-pointer border-t border-line first-of-type:border-t-0", active ? "bg-soft" : "hover:bg-surface2/60")}
+                  className={cn(TIP_COLUMNS, "group min-h-14 cursor-pointer py-2 border-t border-line first-of-type:border-t-0", active ? "bg-soft" : "hover:bg-surface2/60")}
                   // Shift+clique selecionaria o texto entre os dois cliques.
                   onMouseDown={(e) => { if (e.shiftKey) e.preventDefault(); }}
                   onClick={(e) => activate(e.shiftKey)}
                 >
                   <span onClick={(e) => e.stopPropagation()} className={cn("flex focus-within:opacity-100", selecting ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
                     {onToggle && (
-                      <SelectCheckButton checked={checked} onClick={(e) => onToggle(tip.id, e.shiftKey)} label={`Selecionar ${tip.game ?? "tip"}`} />
+                      <SelectCheckButton checked={checked} onClick={(e) => onToggle(tip.id, e.shiftKey)} label={`Selecionar ${tipTitle(tip)}`} />
                     )}
                   </span>
                   <When tip={tip} now={now} />
                   <button type="button" onClick={(e) => { e.stopPropagation(); activate(e.shiftKey); }} className="min-w-0 text-left">
-                    <span className="block truncate text-[14px] font-medium">{tip.market ?? tip.game ?? "Jogo não identificado"}</span>
-                    <span className="block truncate text-[12px] text-ink3">
-                      {missing.length > 0 && <span className="text-warning">Falta {missing.map((a) => a.name).join(", ")} · </span>}
-                      {tip.game ?? "Jogo não identificado"}
-                    </span>
+                    {multi ? (
+                      <>
+                        <TipLegRows tip={tip} />
+                        {missingNote && <span className="block truncate text-[12px] text-warning">{missingNote}</span>}
+                      </>
+                    ) : (
+                      <>
+                        <span className="block truncate text-[14px] font-medium">{tip.market ?? tip.game ?? "Jogo não identificado"}</span>
+                        <span className="block truncate text-[12px] text-ink3">
+                          {missingNote && <span className="text-warning">{missingNote} · </span>}
+                          {tip.game ?? "Jogo não identificado"}
+                        </span>
+                      </>
+                    )}
                   </button>
                   <span className="truncate text-[13px] text-ink2">{tip.house ? houseDisplayName(tip.house) : "—"}</span>
                   <span className="truncate text-right text-[13px] tabular-nums text-ink2">

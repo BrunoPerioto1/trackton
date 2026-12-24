@@ -3,6 +3,7 @@ import { BottomSheet } from "@/components/apostas/BottomSheet";
 import { Button } from "@/components/ui/button";
 import { actionToast } from "@/lib/action-toast";
 import { formatKickoff, formatMoney, formatOdd, formatPercent, formatTime, houseDisplayName } from "@/lib/format";
+import { TipMarket, tipTitle } from "./TipLegs";
 import { cn } from "@/lib/utils";
 import type { TipItem } from "@/api/routes/get-tips";
 
@@ -50,10 +51,10 @@ export function TipMessageSheet({
     <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={tip.game ?? "Mensagem do canal"}
+      title={tip.game ? tipTitle(tip) : "Mensagem do canal"}
       subtitle={
         <>
-          {tip.market && <span className="block text-base leading-snug text-zinc-300">{tip.market}</span>}
+          <TipMarket tip={tip} className="text-base text-zinc-300" />
           <span className="mt-1 block text-sm text-zinc-500">{[casa, tip.sport, when].filter(Boolean).join(" · ")}</span>
         </>
       }

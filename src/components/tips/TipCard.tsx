@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { formatMoney, formatOdd, formatPercent, formatTime, houseDisplayName, kickoffParts } from "@/lib/format";
+import { tipLegs } from "@/lib/bet-legs";
 import { cn } from "@/lib/utils";
 import { tipTiming } from "@/lib/tip-schedule";
 import type { TipItem } from "@/api/routes/get-tips";
@@ -20,14 +21,6 @@ import { TipOverloadNote } from "./TipOverloadNote";
 // % da banca sugerido, nao retorno: sem sinal e sem verde, que liam como EV.
 function bankrollShare(value: number) {
   return `${formatPercent(value / 100, { decimals: 2 })} da banca`;
-}
-
-/** Seleções de uma múltipla: o canal junta jogos e mercados com " / ". */
-export function tipLegs(tip: Pick<TipItem, "game" | "market">): { game: string; market: string | null }[] {
-  const games = (tip.game ?? "").split(" / ").map((g) => g.trim()).filter(Boolean);
-  if (games.length < 2) return [];
-  const markets = (tip.market ?? "").split(" / ").map((m) => m.trim());
-  return games.map((game, i) => ({ game, market: markets.length === games.length ? markets[i] : null }));
 }
 
 const SOON_MS = 60 * 60_000;
@@ -104,7 +97,7 @@ export function TipCard({
   const pending = tip.status === "pending";
   const caiu = tip.status === "caiu";
   const legs = tipLegs(tip);
-  const multi = legs.length > 1;
+  const multi = legs !== null;
 
   return (
     <article className="flex gap-3.5 p-5">
@@ -115,10 +108,10 @@ export function TipCard({
             <p className="truncate text-sm text-zinc-500">
               {tip.house && `${houseDisplayName(tip.house)} · `}recebida {formatTime(tip.createdAt)}
             </p>
-            {multi ? (
+            {legs ? (
               <h3 className="mt-1 flex items-center gap-2 text-lg font-semibold leading-snug">
                 Múltipla
-                <span className="rounded-md bg-foreground/[0.08] px-2 py-0.5 text-[13px] font-medium text-zinc-300">{legs.length} jogos</span>
+                <span className="rounded-md bg-foreground/[0.08] px-2 py-0.5 text-[13px] font-medium text-zinc-300">{legs.count} jogos</span>
               </h3>
             ) : (
               <h3 className="mt-1 text-lg font-semibold leading-snug text-foreground">{tip.game ?? "Jogo não identificado"}</h3>
@@ -139,15 +132,15 @@ export function TipCard({
         </div>
 
         {/* Cada seleção numa linha, presa por um fio à esquerda: lê como um bloco só. */}
-        {multi && (
+        {legs && (
           <ul className={cn("space-y-3 border-l-2 border-foreground/15 pl-4", caiu && "opacity-60")}>
-            {legs.map((leg, i) => (
+            {legs.legs.map((leg, i) => (
               <li key={i}>
-                <p className="text-base text-foreground">{leg.game}</p>
+                {leg.game && <p className="text-base text-foreground">{leg.game}</p>}
                 {leg.market && <p className="text-[15px] text-zinc-400">{leg.market}</p>}
               </li>
             ))}
-            {!legs[0].market && tip.market && <li className="text-[15px] text-zinc-400">{tip.market}</li>}
+            {legs.shared && <li className="text-[15px] text-zinc-400">{legs.shared}</li>}
           </ul>
         )}
 

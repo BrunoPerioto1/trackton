@@ -11,6 +11,7 @@ import { TipAccountsConfirm, TipAccountsFields, TipHouseChoice } from "./tip-pla
 import { toInput, useTipPlanilhar } from "./use-tip-planilhar";
 import { evaluateOdd, parseFairOdd } from "@/lib/odd-calc";
 import { formatMoney, formatOdd, houseDisplayName, signColor } from "@/lib/format";
+import { TipMarket } from "./TipLegs";
 import { cn } from "@/lib/utils";
 import type { PlanilharTipDto, TipItem } from "@/api/routes/get-tips";
 import type { TipPlanilharInitial } from "./TipCardMobileItem";
@@ -67,7 +68,7 @@ export function TipPlanilharSheet({
       hideClose
       subtitle={
         <>
-          {tip.market && <span className="block text-base text-zinc-300">{tip.market}</span>}
+          <TipMarket tip={tip} className="text-base text-zinc-300" />
           {meta && <span className="mt-0.5 block text-sm text-zinc-500">{meta}</span>}
         </>
       }

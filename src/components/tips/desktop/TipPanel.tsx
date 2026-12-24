@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils";
 import type { PlanilharTipDto, TipItem } from "@/api/routes/get-tips";
 import { TipAccountsConfirm, TipAccountsFields, TipHouseChoice } from "../tip-planilhar-form";
 import { toInput, useTipPlanilhar } from "../use-tip-planilhar";
+import { tipLegs } from "@/lib/bet-legs";
+import { TipLegRows, TipMarket, tipTitle } from "../TipLegs";
 import { TipOverloadNote } from "../TipOverloadNote";
 import { TipOddDialog } from "./TipOddDialog";
 
@@ -231,7 +233,7 @@ export function TipPanel({ tip, now, ...actions }: { tip: TipItem; now: Date } &
     <div className="p-6">
       <div className="flex items-baseline justify-between gap-3 text-[12px]">
         <p className="min-w-0 truncate tabular-nums text-ink3">
-          {tip.game ?? "Jogo não identificado"}
+          {tipTitle(tip)}
           {tip.eventStartAt && ` · ${formatTime(tip.eventStartAt)}`}
         </p>
         {pending && relative && !late && (
@@ -249,7 +251,11 @@ export function TipPanel({ tip, now, ...actions }: { tip: TipItem; now: Date } &
         </div>
       )}
 
-      <h2 className="mt-4 text-[18px] font-semibold leading-snug">{tip.market ?? "Mercado não identificado"}</h2>
+      {tipLegs(tip) ? (
+        <TipMarket tip={tip} className="mt-4" />
+      ) : (
+        <h2 className="mt-4 text-[18px] font-semibold leading-snug">{tip.market ?? "Mercado não identificado"}</h2>
+      )}
 
       {tip.overload ? (
         <TipOverloadNote overload={tip.overload} className="mt-3 rounded-md px-3 py-2.5 [&_div]:text-[13px]" />
@@ -301,7 +307,7 @@ export function TipSelectionPanel({ tips }: { tips: TipItem[] }) {
         {tips.map((t) => (
           <li key={t.id} className="flex items-center justify-between gap-3 py-2">
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-medium">{t.market ?? t.game ?? "Tip"}</p>
+              {tipLegs(t) ? <TipLegRows tip={t} /> : <p className="truncate text-[13px] font-medium">{t.market ?? t.game ?? "Tip"}</p>}
               <p className="truncate text-[12px] tabular-nums text-ink3">
                 {t.house ? houseDisplayName(t.house) : "Casa não reconhecida"}
                 {t.odd != null && ` · odd ${t.odd.toFixed(2).replace(".", ",")}`}

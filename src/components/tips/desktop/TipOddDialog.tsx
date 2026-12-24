@@ -6,6 +6,7 @@ import { oddLabel } from "@/components/apostas/desktop/bet-display";
 import { useMe } from "@/hooks/queries/use-me";
 import { evaluateOdd, type OddVerdict } from "@/lib/odd-calc";
 import { formatMoney, formatPercent, parsePtBrNumber } from "@/lib/format";
+import { tipLine } from "../TipLegs";
 import { cn } from "@/lib/utils";
 import type { TipItem } from "@/api/routes/get-tips";
 
@@ -52,7 +53,7 @@ export function TipOddDialog({
       open
       onClose={onClose}
       title="A odd ainda vale?"
-      subtitle={[tip.market, tip.game].filter(Boolean).join(" · ")}
+      subtitle={tipLine(tip)}
       className="max-w-[364px]"
     >
       <form

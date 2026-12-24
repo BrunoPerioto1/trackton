@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatMoney, formatOdd, houseDisplayName, parsePtBrNumber, signColor } from "@/lib/format";
 import type { TipItem } from "@/api/routes/get-tips";
+import { TipMarket, tipTitle } from "./TipLegs";
 
 // Sem stake ou odd o lote recusa a tip (tipPlanilharDefaults): avisa antes,
 // em vez de deixar o toast de falha explicar depois.
@@ -18,8 +19,8 @@ function TipBatchList({ tips }: { tips: TipItem[] }) {
       {tips.map((tip) => (
         <li key={tip.id} className="flex items-start gap-3 rounded-xl bg-foreground/[0.04] px-4 py-3">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold leading-tight">{tip.game ?? "Jogo não identificado"}</p>
-            {tip.market && <p className="mt-0.5 truncate text-sm text-zinc-400">{tip.market}</p>}
+            <p className="truncate text-[15px] font-semibold leading-tight">{tipTitle(tip)}</p>
+            <TipMarket tip={tip} className="mt-0.5 text-sm text-zinc-400" />
             <p className="mt-1 text-xs text-zinc-500">
               {tip.house ? houseDisplayName(tip.house) : "Casa não reconhecida"}
               {tip.odd != null && ` · odd ${formatOdd(tip.odd)}`}
@@ -95,8 +96,8 @@ function TipBatchSheet({
                   <CheckBox checked={on} />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className="text-base font-semibold leading-snug">{tip.game ?? "Jogo não identificado"}</p>
-                  {tip.market && <p className="text-sm leading-snug text-zinc-400">{tip.market}</p>}
+                  <p className="text-base font-semibold leading-snug">{tipTitle(tip)}</p>
+                  <TipMarket tip={tip} className="text-sm text-zinc-400" />
                   <p className="mt-0.5 text-sm text-zinc-500">
                     {[tip.house ? houseDisplayName(tip.house) : null, tip.odd != null ? `odd ${formatOdd(tip.odd)}` : null].filter(Boolean).join(" · ")}
                   </p>

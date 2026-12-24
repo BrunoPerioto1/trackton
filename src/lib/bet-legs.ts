@@ -7,6 +7,8 @@
 // Na dúvida de qual palpite é de qual jogo, não chuta: lista os jogos e deixa os
 // palpites juntos, como vieram.
 
+import { shortMarket, withoutDefaults } from "./tip-market";
+
 export interface BetLeg {
   /** Nulo quando o bilhete só cita o time, sem o confronto. */
   game: string | null;
@@ -30,7 +32,9 @@ const ONLY_LABEL = /^(?:resultado final|total de \p{L}+|amb[ao]s marcam|vencedor
 
 // Tipo não tem linha nem resposta: "Mais de 2.5 gols" no fim é mais um palpite.
 const isLabel = (text: string) =>
-  !/\d|^(?:sim|não|empate)$|\b(?:vencem?|ganham?)\b/i.test(text.replace(/1x2|[1-4]º (?:tempo|quarto|set|mapa)/gi, ""));
+  !/\d|^(?:sim|não|empate)$|\b(?:vencem?|ganham?)\b/i.test(text.replace(/1x2|3 vias|vence sem sofrer gol|[1-4]º (?:tempo|quarto|set|mapa|período)/gi, ""));
+
+const PERIOD = / - [1-4]º (?:tempo|quarto|set|mapa|período)$/i;
 
 const split = (text: string) => text.split(/\s+\/\s+/).map((part) => part.trim()).filter(Boolean);
 
@@ -50,7 +54,11 @@ function selectionsOf(text: string, count: number): string[] | null {
   const bare = (part: string) => !part.includes(" - ") && !part.includes(":");
 
   // Palpites e depois os tipos: "Mais de 4,5 / River Plate - Total de gols / Resultado final".
-  if (parts.length === 2 * count - 1 && parts.every((part, i) => (i === count - 1 ? part.includes(" - ") : bare(part)))) {
+  // O tipo pode trazer o período ("Não sofre gol - 1º tempo") e o palpite a
+  // resposta ("Ironi Nesher não sofre gol: Não").
+  const fits = (part: string, i: number) =>
+    i === count - 1 ? part.includes(" - ") : !part.replace(i < count ? "" : PERIOD, "").includes(" - ");
+  if (parts.length === 2 * count - 1 && parts.every(fits)) {
     const [last, ...label] = parts[count - 1].split(" - ");
     const picks = [...parts.slice(0, count - 1), last];
     const labels = [label.join(" - "), ...parts.slice(count)];
@@ -123,4 +131,24 @@ export function betLegs({ game, market }: { game: string; market: string }): Bet
     }),
     shared: null,
   };
+}
+
+/**
+ * Mercado da tip de um jogo só, em texto curto. Na combinada com os tipos no fim
+ * ("FC Porto / Mais de 1,5 - Resultado final (1X2) / Total de gols do jogo") cada
+ * palpite recebe o tipo dele antes, e só se todos virarem mercado conhecido: em
+ * "Mais de 3.5 - Total de gols / Brasil último a marcar" o fim é outro palpite.
+ */
+export function singleGameMarket(market: string, sport: string | null): string {
+  const text = withoutDefaults(market, sport);
+  const total = split(text).length;
+  const selections = total >= 3 && total % 2 === 1 ? selectionsOf(text, (total + 1) / 2) : null;
+  const short = selections?.map((selection) => shortMarket(selection, sport));
+  return short?.every((part, i) => part !== selections?.[i]) ? short.join(" / ") : shortMarket(text, sport);
+}
+
+/** Seleções da tip, cada uma com o jogo dela, em texto curto. Nulo na tip de um jogo só. */
+export function tipLegs({ game, market, sport }: { game: string | null; market: string | null; sport: string | null }): BetLegs | null {
+  const legs = game ? betLegs({ game, market: withoutDefaults(market ?? "", sport) }) : null;
+  return legs && { ...legs, legs: legs.legs.map((leg) => ({ ...leg, market: leg.market && shortMarket(leg.market, sport) })) };
 }
