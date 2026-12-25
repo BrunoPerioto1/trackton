@@ -127,7 +127,7 @@ const ORDER: Record<SettlementLeg["outcome"], number> = { LOST: 0, HALF_LOST: 1,
 export const orderedLegs = (legs: readonly SettlementLeg[]) => [...legs].sort((a, b) => ORDER[a.outcome] - ORDER[b.outcome]);
 
 /** "Haverá o 5º set: Não - Haverá o set" → "Haverá o 5º set: Não". O canal repete o tipo no fim. */
-export const marketTitle = (market: string) => market.replace(/^(haver[áa] o \d.*?)\s+-\s+haver[áa] o set$/i, "$1");
+
 
 /** Tem o que mostrar? Proposta antiga ou mercado sem desenho segue na tabela. */
 export const hasVisual = (legs: readonly SettlementLeg[] | null | undefined): legs is SettlementLeg[] =>

@@ -11,7 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { formatMoney, formatOdd, formatPercent, formatTime, houseDisplayName, kickoffParts } from "@/lib/format";
-import { tipLegs } from "@/lib/bet-legs";
+import { shortLegs } from "@/lib/bet-legs";
 import { cn } from "@/lib/utils";
 import { tipTiming } from "@/lib/tip-schedule";
 import type { TipItem } from "@/api/routes/get-tips";
@@ -96,7 +96,7 @@ export function TipCard({
 }) {
   const pending = tip.status === "pending";
   const caiu = tip.status === "caiu";
-  const legs = tipLegs(tip);
+  const legs = shortLegs(tip);
   const multi = legs !== null;
 
   return (

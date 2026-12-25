@@ -44,6 +44,8 @@ export interface SettlementSuggestion {
   houseName?: string | null;
   game: string;
   market: string;
+  /** Opcional: a API anterior não manda. */
+  sport?: string | null;
   stake: number;
   odd: number;
   eventStartAt: string | null;
@@ -141,6 +143,8 @@ export interface SettlementReviewItem {
   houseName?: string | null;
   game: string;
   market: string;
+  /** Opcional: a API anterior não manda. */
+  sport?: string | null;
   stake: number | string;
   odd: number | string;
   eventStartAt: string | null;

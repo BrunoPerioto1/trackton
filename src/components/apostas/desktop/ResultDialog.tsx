@@ -7,6 +7,7 @@ import { type BetItem, ResultIdEnum } from "@/api/routes/get-bets";
 import { previewProfit } from "@/lib/bet-status";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { marketLine } from "./bet-display";
 
 const OPTIONS: { id: ResultIdEnum; label: string; dot: string }[] = [
   { id: ResultIdEnum.WON, label: "Ganha", dot: "bg-success" },
@@ -62,7 +63,7 @@ export function ResultDialog({
   }
 
   return (
-    <DeskModal open onClose={onClose} title="Mudar resultado" subtitle={aposta.market} className="max-w-[320px]">
+    <DeskModal open onClose={onClose} title="Mudar resultado" subtitle={marketLine(aposta)} className="max-w-[320px]">
       <DeskModalBody className="gap-0.5 px-2 py-3">
         <div role="radiogroup" aria-label="Resultado">
           {OPTIONS.map((o) => (

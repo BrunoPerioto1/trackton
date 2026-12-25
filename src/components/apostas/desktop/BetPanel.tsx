@@ -5,7 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DK_SECONDARY } from "@/components/desktop/styles";
 import { type BetItem, ResultIdEnum } from "@/api/routes/get-bets";
-import { betLegs } from "@/lib/bet-legs";
+import { shortLegs } from "@/lib/bet-legs";
 import { entryLabel } from "@/lib/bet-origin";
 import { mapResultToStatus, previewProfit, type Status } from "@/lib/bet-status";
 import { formatMoney, houseDisplayName } from "@/lib/format";
@@ -50,7 +50,7 @@ export function BetPanel({ bet, onEdit, onDuplicate, onDelete, onFinalize }: Bet
   const profit = bet.profit != null ? Number(bet.profit) : null;
   const pending = status === "pendente";
   const box = RESULT_BOX[status];
-  const legs = betLegs(bet);
+  const legs = shortLegs(bet);
   const entry = entryLabel(bet);
 
   return (
@@ -73,7 +73,7 @@ export function BetPanel({ bet, onEdit, onDuplicate, onDelete, onFinalize }: Bet
       {legs ? (
         <BetLegList legs={legs} className="mt-4 text-[14px] leading-snug" />
       ) : (
-        <h2 className="mt-4 text-[18px] font-semibold leading-snug">{bet.market}</h2>
+        <h2 className="mt-4 text-[18px] font-semibold leading-snug">{marketLine(bet)}</h2>
       )}
 
       <div className={cn("mt-4 flex h-[52px] items-center justify-between gap-3 rounded-md px-4", box.box)}>

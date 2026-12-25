@@ -15,7 +15,8 @@ import { tapHaptic } from "@/lib/haptics";
 import { aguardandoResultado, lucroSugerido, motivoCurto, resultSign } from "@/lib/settlement-view";
 import { cn } from "@/lib/utils";
 import { stagger } from "@/lib/motion";
-import { hasVisual, marketTitle } from "@/lib/market-visual";
+import { marketText } from "@/lib/bet-legs";
+import { hasVisual } from "@/lib/market-visual";
 import { MarketVisual } from "./MarketVisual";
 import type { useSelecao } from "./selection";
 
@@ -79,7 +80,7 @@ function PropostaLinha({ s, sel, onOpen }: { s: SettlementSuggestion; sel: Sel; 
     >
       <SelectSlot show={sel.selecting} checked={checked} />
       <div className="min-w-0 flex-1">
-        <p className="text-[17px] font-medium leading-snug">{marketTitle(s.market)}</p>
+        <p className="text-[17px] font-medium leading-snug">{marketText(s)}</p>
         <p className="mt-0.5 text-[15px] leading-snug text-zinc-500">{contexto}</p>
       </div>
       <div className="shrink-0 text-right tabular-nums">
@@ -100,7 +101,7 @@ function MaoLinha({ b, onLiquidar }: { b: SettlementReviewItem; onLiquidar: () =
   return (
     <li className="flex items-center gap-3 px-5 py-4">
       <div className="min-w-0 flex-1">
-        <p className="text-[17px] font-medium leading-snug">{b.market}</p>
+        <p className="text-[17px] font-medium leading-snug">{marketText(b)}</p>
         <p className="mt-0.5 text-[15px] leading-snug text-zinc-500 tabular-nums">
           {b.game} · {formatMoney(Number(b.stake), { cents: "auto" })} @ {formatOdd(b.odd)}
         </p>
@@ -124,7 +125,7 @@ const comoAposta = (b: SettlementReviewItem): BetItem => ({
   stake: b.stake,
   odd: b.odd,
   houseId: 0,
-  sport: "",
+  sport: b.sport ?? "",
   profit: null,
   betTime: b.eventStartAt ?? new Date().toISOString(),
   eventStartAt: b.eventStartAt,
@@ -180,7 +181,7 @@ function PropostaTela({
       />
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-6 pt-2">
         <div>
-          <h2 className="text-2xl font-semibold leading-tight tracking-tight">{marketTitle(s.market)}</h2>
+          <h2 className="text-2xl font-semibold leading-tight tracking-tight">{marketText(s)}</h2>
           <p className="mt-1 text-base tabular-nums text-zinc-400">
             @{formatOdd(s.odd, { decimals: 2 })} · {formatMoney(s.stake, { cents: "auto" })}
           </p>
@@ -204,7 +205,7 @@ function PropostaTela({
           {legs ? (
             <>
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-zinc-500">Por quê</p>
-              <div className="mt-2"><MarketVisual legs={legs} market={s.market} score={null} /></div>
+              <div className="mt-2"><MarketVisual legs={legs} market={s.market} sport={s.sport} score={null} /></div>
             </>
           ) : porques.length > 0 && (
             <>
@@ -236,7 +237,7 @@ function PropostaTela({
         </SheetButton>
       </div>
 
-      <BottomSheet open={menu} onOpenChange={setMenu} title={s.market}>
+      <BottomSheet open={menu} onOpenChange={setMenu} title={marketText(s)}>
         <RowGroup className="mb-4">
           <button
             type="button"

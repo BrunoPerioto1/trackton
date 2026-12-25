@@ -4,6 +4,7 @@
 // .ts explícito no caminho: o teste roda em node --test, que não resolve
 // extensão sozinho como o bundler.
 import { ResultIdEnum } from "../api/routes/result-id.ts";
+import { marketItems } from "./bet-legs";
 import type { SettlementSuggestion } from "../api/routes/get-settlement";
 
 /**
@@ -145,11 +146,11 @@ export function explicacaoLegivel(texto: string | null): string {
  * Pernas da aposta. "Criar aposta: A / B / C" vira o rótulo "Criar aposta" e
  * as três seleções; mercado simples é uma seleção só, sem rótulo.
  */
-export function selecoesDe(market: string): { rotulo: string | null; itens: string[] } {
+export function selecoesDe(bet: { game: string; market: string; sport?: string | null }): { rotulo: string | null; itens: string[] } {
   const partes = (texto: string) => texto.split(/\s+\/\s+/).map((t) => t.trim()).filter(Boolean);
-  const m = /^([^:/]{2,30}):\s*(.+)$/.exec(market);
+  const m = /^([^:/]{2,30}):\s*(.+)$/.exec(bet.market);
   if (m && partes(m[2]).length > 1) return { rotulo: m[1].trim(), itens: partes(m[2]) };
-  return { rotulo: null, itens: partes(market) };
+  return { rotulo: null, itens: marketItems(bet) };
 }
 
 /** "hoje, 20:59" / "ontem, 20:59" / "há 3 dias" / "12/09". */

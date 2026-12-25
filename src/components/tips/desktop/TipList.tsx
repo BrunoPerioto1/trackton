@@ -9,7 +9,7 @@ import { formatMoney, formatTime, houseDisplayName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TipItem } from "@/api/routes/get-tips";
 import { oddLabel } from "@/components/apostas/desktop/bet-display";
-import { tipLegs } from "@/lib/bet-legs";
+import { shortLegs } from "@/lib/bet-legs";
 import { TipLegRows, tipTitle } from "../TipLegs";
 import type { TipBlock } from "./tip-blocks";
 
@@ -78,7 +78,7 @@ export function TipList({ blocks, now, openId, onOpen, checkedIds, onToggle, onT
             {block.tips.map((tip) => {
               const checked = checkedIds.has(tip.id);
               const missing = pendingAccounts(tip);
-              const multi = tipLegs(tip) !== null;
+              const multi = shortLegs(tip) !== null;
               const missingNote = missing.length > 0 && `Falta ${missing.map((a) => a.name).join(", ")}`;
               const active = checked || (!selecting && openId === tip.id);
               const activate = (shiftKey: boolean) => {

@@ -18,6 +18,7 @@ import {
 } from "@phosphor-icons/react";
 import type { SettlementLeg } from "@/api/routes/get-settlement";
 import { usePerformanceColor } from "@/hooks/use-performance-color";
+import { shortMarket } from "@/lib/tip-market";
 import { beforeLine, legSentence, orderedLegs, slotCount, topTwo, unitLabel, usesBar } from "@/lib/market-visual";
 import { cn } from "@/lib/utils";
 
@@ -232,7 +233,7 @@ const STATUS = {
   UNKNOWN: { Glyph: Question, sign: 0, label: "Sem resultado" },
 } as const;
 
-function LegRow({ leg }: { leg: SettlementLeg }) {
+function LegRow({ leg, sport }: { leg: SettlementLeg; sport: string | null }) {
   const color = usePerformanceColor();
   const { Glyph, sign, label } = STATUS[leg.outcome];
   const sentence = legSentence(leg);
@@ -241,7 +242,7 @@ function LegRow({ leg }: { leg: SettlementLeg }) {
       <Glyph size={20} className="mt-px shrink-0 text-ink3" style={sign ? { color: color(sign) } : undefined} aria-label={label} />
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2">
         <div className="min-w-[180px] flex-1">
-          <p className="break-words text-[14px] font-semibold">{leg.title ?? sentence}</p>
+          <p className="break-words text-[14px] font-semibold">{leg.title ? shortMarket(leg.title, sport) : sentence}</p>
           <p className="mt-0.5 break-words text-[13px] tabular-nums text-ink3">
             {[leg.title && sentence, leg.game].filter(Boolean).join(" · ")}
           </p>
@@ -253,11 +254,11 @@ function LegRow({ leg }: { leg: SettlementLeg }) {
 }
 
 /** O "Por quê" desenhado. Quem chama confere `hasVisual` e cai no texto sem ele. */
-export function MarketVisual({ legs, market, score }: { legs: SettlementLeg[]; market: string; score: string | null }) {
+export function MarketVisual({ legs, market, sport = null, score }: { legs: SettlementLeg[]; market: string; sport?: string | null; score: string | null }) {
   if (legs.length > 1) {
     return (
       <ul>
-        {orderedLegs(legs).map((leg, i) => <LegRow key={i} leg={leg} />)}
+        {orderedLegs(legs).map((leg, i) => <LegRow key={i} leg={leg} sport={sport} />)}
       </ul>
     );
   }

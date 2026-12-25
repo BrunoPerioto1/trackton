@@ -1,6 +1,6 @@
 import { api } from '../apiClient';
 import { unwrap } from '../request';
-import { singleGameMarket, tipLegs } from '@/lib/bet-legs';
+import { singleGameMarket, shortLegs } from '@/lib/bet-legs';
 
 export type TipStatus = 'pending' | 'planilhada' | 'caiu';
 
@@ -113,8 +113,8 @@ export async function getTips(
   const { data, ...page } = response.data;
   return {
     ...page,
-    // Múltipla fica crua: quem separa por jogo (tipLegs) precisa do texto inteiro e encurta cada parte.
-    data: data.map((tip) => (tip.market && !tipLegs(tip) ? { ...tip, market: singleGameMarket(tip.market, tip.sport) } : tip)),
+    // Múltipla fica crua: quem separa por jogo (shortLegs) precisa do texto inteiro e encurta cada parte.
+    data: data.map((tip) => (tip.market && !shortLegs(tip) ? { ...tip, market: singleGameMarket(tip.market, tip.sport) } : tip)),
   };
 }
 

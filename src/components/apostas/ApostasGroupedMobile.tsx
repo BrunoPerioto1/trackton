@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { AnimatedSignedCurrency } from "@/components/ui/animated-currency";
 import { mapResultToStatus, settledProfit, statusLabel } from "@/lib/bet-status";
 import { betDate, type MonthGroup } from "@/lib/bet-grouping";
-import { betLegs } from "@/lib/bet-legs";
+import { shortLegs, singleGameMarket } from "@/lib/bet-legs";
 import { groupSameGame } from "@/lib/bet-same-game";
 import { formatMoney, formatOdd, formatTime, houseDisplayName } from "@/lib/format";
 import { tapHaptic } from "@/lib/haptics";
@@ -48,7 +48,7 @@ function BetOutcome({ bet }: { bet: BetItem }) {
 
 /** Título do bloco: o jogo, ou "Múltipla" com a contagem. */
 function GameTitle({ bet }: { bet: BetItem }) {
-  const legs = betLegs(bet);
+  const legs = shortLegs(bet);
   if (legs) return <MultiTitle count={legs.count} className="min-w-0 text-lg font-semibold" />;
   return <p className="min-w-0 truncate text-lg font-semibold">{bet.game}</p>;
 }
@@ -70,7 +70,7 @@ function BetLine({
   onSwipeResult?: (id: number, resultId: ResultIdEnum) => void;
 }) {
   const selected = selection.isSelected(bet.id);
-  const legs = betLegs(bet);
+  const legs = shortLegs(bet);
   // Segurar uma aposta entra no modo seleção já com ela marcada.
   const longPress = useLongPress(() => {
     tapHaptic();
@@ -144,7 +144,7 @@ function BetLine({
           {legs ? (
             <BetLegList legs={legs} className="mb-2 text-[15px] leading-snug" />
           ) : (
-            <p className="text-[17px] leading-snug text-foreground">{bet.market}</p>
+            <p className="text-[17px] leading-snug text-foreground">{singleGameMarket(bet.market, bet.sport)}</p>
           )}
           <p className="mt-0.5 truncate text-[15px] text-zinc-500 tabular-nums">{meta}</p>
         </div>

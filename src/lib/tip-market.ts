@@ -37,7 +37,7 @@ function unitOf(label: string): string | null {
 
 // Só o nome do time: frase, lista, placar ou linha no meio não ganha "vence".
 const isTeam = (pick: string) =>
-  pick.length > 2 && !/[,:/+]|\d+ ?x ?\d+|\b(?:venc\w*|ganha\w*|ou|e|mais|menos|sim|não|empate|anula|marcam?|jogos?)\b/i.test(pick);
+  pick.length > 2 && !/[,:/+]|\d+ ?x ?\d+|\b(?:venc\w*|ganha\w*|ou|e|mais|menos|sim|não|empate|anula|marca[mr]?|para|jogos?|tempos?)\b/i.test(pick);
 function winner(pick: string): string | null {
   if (/^empate$/i.test(pick)) return "Empate";
   const team = pick.replace(/ vence$/i, "");

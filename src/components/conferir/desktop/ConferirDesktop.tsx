@@ -11,6 +11,7 @@ import { ResultIdEnum } from "@/api/routes/result-id";
 import type { SettlementReviewItem, SettlementSuggestion } from "@/api/routes/get-settlement";
 import { lucroSugerido } from "@/lib/settlement-view";
 import { formatInt, formatMoney } from "@/lib/format";
+import { marketText } from "@/lib/bet-legs";
 import { cn } from "@/lib/utils";
 import { oddLabel } from "@/components/apostas/desktop/bet-display";
 import { ManualDetailDesktop, SelectionDetail, SuggestionDetailDesktop, type NavProps } from "./ConferirDetail";
@@ -127,7 +128,7 @@ export function ConferirDesktop({
         total={{ label: `Lucro se confirmar ${n === 1 ? "essa" : `as ${n}`}`, value: formatMoney(profit, { signed: true }), tone: profit ? color(profit) : undefined }}
         rows={chosen.map((s) => {
           const sign = verdictOf(s).sign;
-          return { id: s.betId, title: s.market, subtitle: scoreLine(s), value: formatMoney(lucroSugerido(s), { signed: sign !== 0 }), tone: sign ? color(sign) : undefined };
+          return { id: s.betId, title: marketText(s), subtitle: scoreLine(s), value: formatMoney(lucroSugerido(s), { signed: sign !== 0 }), tone: sign ? color(sign) : undefined };
         })}
         onClear={onClear}
         actions={
@@ -149,7 +150,7 @@ export function ConferirDesktop({
       <SelectionDetail
         title={`${formatInt(n)} selecionada${n === 1 ? "" : "s"}`}
         total={{ label: "Valor apostado", value: formatMoney(stake) }}
-        rows={chosen.map((b) => ({ id: b.betId, title: b.market, subtitle: `${b.game} · odd ${oddLabel(Number(b.odd))}`, value: formatMoney(Number(b.stake), { cents: "auto" }) }))}
+        rows={chosen.map((b) => ({ id: b.betId, title: marketText(b), subtitle: `${b.game} · odd ${oddLabel(Number(b.odd))}`, value: formatMoney(Number(b.stake), { cents: "auto" }) }))}
         onClear={onClear}
         actions={([ResultIdEnum.CANCELED, ResultIdEnum.LOST, ResultIdEnum.WON] as const).map((resultId) => (
           <button

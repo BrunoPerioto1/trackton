@@ -3,19 +3,14 @@ import { format, isToday, isYesterday } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { BetItem } from "@/api/routes/get-bets";
 import { betDate } from "@/lib/bet-grouping";
-import { betLegs } from "@/lib/bet-legs";
+import { marketText, shortLegs } from "@/lib/bet-legs";
 import { mapResultToStatus } from "@/lib/bet-status";
 import { formatMoney, formatOdd } from "@/lib/format";
 
-/** Na múltipla a linha junta os palpites: "Como vence + Genoa marca". */
-export function marketLine(bet: BetItem): string {
-  const legs = betLegs(bet);
-  if (!legs) return bet.market;
-  return legs.legs.map((l) => l.market).filter(Boolean).join(" + ") || legs.shared || bet.market;
-}
+export const marketLine = (bet: BetItem): string => marketText(bet);
 
 export function gameTitle(bet: BetItem): string {
-  const legs = betLegs(bet);
+  const legs = shortLegs(bet);
   return legs ? `Múltipla de ${legs.count} jogos` : bet.game;
 }
 

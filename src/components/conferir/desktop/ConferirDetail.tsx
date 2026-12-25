@@ -9,7 +9,8 @@ import { aguardandoResultado, explicacaoLegivel, lucroSugerido, motivoCurto, sel
 import { formatDate, formatMoney, formatTime, houseDisplayName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { oddLabel } from "@/components/apostas/desktop/bet-display";
-import { hasVisual, marketTitle } from "@/lib/market-visual";
+import { marketText } from "@/lib/bet-legs";
+import { hasVisual } from "@/lib/market-visual";
 import { MarketVisual } from "../MarketVisual";
 import { explanationParts, scoreLine, VERDICT, verdictOf } from "./conferir-display";
 
@@ -71,7 +72,7 @@ export function SuggestionDetailDesktop({
   const color = usePerformanceColor();
   const verdict = verdictOf(s);
   const tone = verdict.sign ? color(verdict.sign) : undefined;
-  const { rotulo, itens } = selecoesDe(s.market);
+  const { rotulo, itens } = selecoesDe(s);
   const found = explanationParts(s.explanation ?? "");
   const value = verdict.sign ? formatMoney(lucroSugerido(s), { signed: true }) : formatMoney(s.stake);
   const tabIndex = inert ? -1 : undefined;
@@ -95,7 +96,7 @@ export function SuggestionDetailDesktop({
       }
     >
       <Title
-        title={multiple ? `Múltipla · ${drawn.length} seleções` : marketTitle(s.market)}
+        title={multiple ? `Múltipla · ${drawn.length} seleções` : marketText(s)}
         subtitle={[s.game, s.eventStartAt && `${formatDate(s.eventStartAt)} ${formatTime(s.eventStartAt)}`, s.houseName && houseDisplayName(s.houseName), `odd ${oddLabel(s.odd)}`, formatMoney(s.stake, { cents: "auto" })]
           .filter(Boolean)
           .join(" · ")}
@@ -117,7 +118,7 @@ export function SuggestionDetailDesktop({
       <h3 className="mt-8 text-[14px] font-semibold">Por quê</h3>
       {drawn ? (
         <div className="mt-2">
-          <MarketVisual legs={drawn} market={s.market} score={score} />
+          <MarketVisual legs={drawn} market={s.market} sport={s.sport} score={score} />
           {/* O texto da casa continua à mão pra conferir a leitura das seleções. */}
           {multiple && (
             <p className="border-t border-line py-3.5 text-[13px] text-ink3">
@@ -172,7 +173,7 @@ export function ManualDetailDesktop({
       }
     >
       <Title
-        title={b.market}
+        title={marketText(b)}
         subtitle={[b.game, b.eventStartAt && `${formatDate(b.eventStartAt)} ${formatTime(b.eventStartAt)}`, b.houseName && houseDisplayName(b.houseName), `odd ${oddLabel(Number(b.odd))}`, formatMoney(Number(b.stake), { cents: "auto" })]
           .filter(Boolean)
           .join(" · ")}
@@ -218,10 +219,10 @@ export function ManualDetailDesktop({
           Abrir em Apostas <ArrowUpRight size={12} />
         </Link>
       </p>
-      {selecoesDe(b.market).itens.length > 1 && (
+      {selecoesDe(b).itens.length > 1 && (
         <dl className="mt-6">
-          <Line label={selecoesDe(b.market).rotulo ?? "Seleções"}>
-            {selecoesDe(b.market).itens.map((item, i) => <span key={i} className="block">{item}</span>)}
+          <Line label={selecoesDe(b).rotulo ?? "Seleções"}>
+            {selecoesDe(b).itens.map((item, i) => <span key={i} className="block">{item}</span>)}
           </Line>
         </dl>
       )}

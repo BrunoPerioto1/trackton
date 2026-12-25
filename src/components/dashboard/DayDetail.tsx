@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { outcomeOf, type Outcome } from "@/lib/bet-outcome";
 import { performanceColor, type DashboardPreferences } from "@/lib/dashboard-preferences";
+import { marketText } from "@/lib/bet-legs";
 import { formatMoney, formatOdd, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -208,7 +209,7 @@ function BetRows({ data, tab, colors }: { data: DayData; tab: Outcome | "all"; c
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="truncate text-[15px] text-zinc-100">{bet.game}</span>
               <span className="truncate text-[13px] text-zinc-500">
-                {bet.market} · @{formatOdd(bet.odd, { decimals: 2 })}
+                {marketText(bet)} · @{formatOdd(bet.odd, { decimals: 2 })}
               </span>
             </span>
             <span className="flex shrink-0 flex-col items-end gap-1 tabular-nums">
@@ -405,7 +406,7 @@ function DaySheet({
               return (
                 <li key={bet.id} className="flex items-center gap-3 px-4 py-3.5">
                   <span className="min-w-0 flex-1">
-                    <span className="block text-base font-medium leading-snug text-foreground">{bet.market}</span>
+                    <span className="block text-base font-medium leading-snug text-foreground">{marketText(bet)}</span>
                     <span className="mt-0.5 block truncate text-sm text-zinc-500">
                       {[bet.game, bet.houseName, `@${formatOdd(bet.odd, { decimals: 2 })}`].filter(Boolean).join(" · ")}
                     </span>

@@ -134,7 +134,7 @@ export function betLegs({ game, market }: { game: string; market: string }): Bet
 }
 
 /**
- * Mercado da tip de um jogo só, em texto curto. Na combinada com os tipos no fim
+ * Mercado de um jogo só, em texto curto. Na combinada com os tipos no fim
  * ("FC Porto / Mais de 1,5 - Resultado final (1X2) / Total de gols do jogo") cada
  * palpite recebe o tipo dele antes, e só se todos virarem mercado conhecido: em
  * "Mais de 3.5 - Total de gols / Brasil último a marcar" o fim é outro palpite.
@@ -147,8 +147,24 @@ export function singleGameMarket(market: string, sport: string | null): string {
   return short?.every((part, i) => part !== selections?.[i]) ? short.join(" / ") : shortMarket(text, sport);
 }
 
-/** Seleções da tip, cada uma com o jogo dela, em texto curto. Nulo na tip de um jogo só. */
-export function tipLegs({ game, market, sport }: { game: string | null; market: string | null; sport: string | null }): BetLegs | null {
+/** Seleções da tip ou da aposta, cada uma com o jogo dela, em texto curto. Nulo na de um jogo só. */
+export function shortLegs({ game, market, sport }: { game: string | null; market: string | null; sport: string | null }): BetLegs | null {
   const legs = game ? betLegs({ game, market: withoutDefaults(market ?? "", sport) }) : null;
   return legs && { ...legs, legs: legs.legs.map((leg) => ({ ...leg, market: leg.market && shortMarket(leg.market, sport) })) };
+}
+
+type MarketOf = { game: string; market: string; sport?: string | null };
+
+/** Os palpites da aposta em texto curto, um por item. */
+export function marketItems({ game, market, sport = null }: MarketOf): string[] {
+  const legs = shortLegs({ game, market, sport });
+  if (!legs) return split(singleGameMarket(market, sport));
+  const picks = legs.legs.flatMap((leg) => leg.market ?? []);
+  return picks.length ? picks : [legs.shared ?? market];
+}
+
+/** Os palpites numa linha só. Na múltipla, junta: "Como vence + Genoa marca". */
+export function marketText(bet: MarketOf): string {
+  const { game, market, sport = null } = bet;
+  return shortLegs({ game, market, sport }) ? marketItems(bet).join(" + ") : singleGameMarket(market, sport);
 }

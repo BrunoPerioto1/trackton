@@ -7,6 +7,7 @@ import { ArrowRight } from "@phosphor-icons/react";
 import { getBets, ResultIdEnum, type BetItem } from "@/api/routes/get-bets";
 import { outcomeOf, type Outcome } from "@/lib/bet-outcome";
 import { performanceColor, type DashboardPreferences } from "@/lib/dashboard-preferences";
+import { marketText } from "@/lib/bet-legs";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { DK_CARD } from "@/components/desktop/styles";
 import { DeskError } from "@/components/desktop/kit";
@@ -146,7 +147,7 @@ export function DayCard({
             {shown.slice(0, DAY_ROWS).map((bet) => (
               <li key={bet.id} className="flex h-[53px] items-center gap-3">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium leading-5">{bet.market}</span>
+                  <span className="block truncate text-sm font-medium leading-5">{marketText(bet)}</span>
                   <span className="block truncate text-xs leading-4 text-ink3">{[bet.game, bet.houseName].filter(Boolean).join(" · ")}</span>
                 </span>
                 <span className="shrink-0 text-sm tabular-nums">

@@ -8,7 +8,7 @@ import { formatMoney, formatTime, formatOdd, houseDisplayName, signColor } from 
 import { colorByResultId, mapResultToStatus } from "@/lib/bet-status";
 import { betDate } from "@/lib/bet-grouping";
 import { type BetItem, ResultIdEnum } from "@/api/routes/get-bets";
-import { betLegs } from "@/lib/bet-legs";
+import { shortLegs, singleGameMarket } from "@/lib/bet-legs";
 import { BetLegList } from "./BetLegs";
 import { BottomSheet } from "./BottomSheet";
 import { LiquidarSheet } from "./LiquidarSheet";
@@ -38,11 +38,11 @@ export function ApostaDetailSheet({
   const house = aposta.houseName ? houseDisplayName(aposta.houseName) : null;
   const when = betDate(aposta);
   const retorno = pending ? stake * odd : profit != null ? stake + profit : null;
-  const legs = betLegs(aposta);
+  const legs = shortLegs(aposta);
   const selection = legs ? (
     <BetLegList legs={legs} className="text-base leading-snug" />
   ) : (
-    <p className="text-[17px] font-medium leading-snug">{aposta.market}</p>
+    <p className="text-[17px] font-medium leading-snug">{singleGameMarket(aposta.market, aposta.sport)}</p>
   );
   const resultColor = colorByResultId[String(aposta.resultId)];
   const resultWord: Record<string, string> = {
